@@ -1,0 +1,229 @@
+{
+  "schema_id": "betelgeuze.step11_stage2_2_eligibility_summary/1.0.0",
+  "stage": "step11_stage2_2",
+  "generated_at_utc": "2026-12-27T05:43:49.361586Z",
+  "status": "COMPLETED_NON_SEALING",
+  "claim_flags": {
+    "claim_safe": false,
+    "calibrated": false,
+    "scientifically_validated": false,
+    "scientific_validity_green": false,
+    "product_qualified": false
+  },
+  "G4_STATUS": "BLOCKED",
+  "G6_STATUS": "BLOCKED",
+  "STAGE2_TRAINING_AUTHORIZED": false,
+  "locked_v1_exists": false,
+  "vault_sealed": false,
+  "protocol_bindings": {
+    "protocol_v2_1_sha256": "0909eda3c2e355ecdbbcc3acd0fbb89a2b146e79a6bf43f00d0ad3d31a2863d8",
+    "parent_protocol_v2_sha256": "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1",
+    "v1_preregistration_sha256": "6743f3d296c278595f142af58793e60c5a512bbcb63d0c1ca84dfc7e2f95b195",
+    "v2_preregistration_sha256": "2654269a6fe06a42503c4c4d9993042898239c9c5483706500d1cf0af7740cba",
+    "v2_1_amendment_md_sha256": "4f719bca5fb458ef7dbeae27fc739e38baecd8f754bb192183069f4219106df9",
+    "target_n": 150,
+    "hard_min_n": 100,
+    "temporal_window": "2015-01-01..2026-12-23",
+    "governing_reference_scope": "strict_current_g4_scope",
+    "governing_full_chain_rule": "span_b"
+  },
+  "worker_evidence_provenance": {
+    "w1_contract": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_2_w1_protocol_v2_1_contract.json",
+      "sha256": "e51a4273d185cf09808f13142a5e903a7ce5b96552d0f443c4504e3f034a2dcc",
+      "bytes": 58332
+    },
+    "w1_population_freeze": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_2_w1_population_freeze.json",
+      "sha256": "cebea7df141bdf49ab50efc3c87c4f1b73994325b17e3bd2985a373f33a61131",
+      "bytes": 53670
+    },
+    "w2_structural_pb_audit": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_2_w2_structural_pb_audit.json",
+      "sha256": "a5f138bdab860cf3ea5218a5e39ecb82eda6bb6e91467a66ef4640d7b37b5bde",
+      "bytes": 1186004
+    },
+    "w3_leakage_and_attribution": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_2_w3_leakage_and_attribution.json",
+      "sha256": "846584d840f6aa05e7424f2157034dd27673b33730d54c78aeb94adaced982f4",
+      "bytes": 869819
+    },
+    "frozen_population_1801_manifest_sha256": "a751eb77d771a46519249684dedb253e3cf51018b27d7e542b3a39bf8718267b",
+    "w2_persistent_detail_sha256": "36fc6c11586f8509097ce6bf56e04f65568b64961aa3c855d6433d49d655de93",
+    "w3_full_candidate_detail_sha256": "bbba439226c25c5a8a7cceae5c338ba7470628c3a9b5b290552f03a7c8997dd8"
+  },
+  "end_to_end_funnel": {
+    "frozen_option_a_entries": 1801,
+    "preliminary_span_b_clusters": 479,
+    "download_ok": 1801,
+    "download_failed": 0,
+    "cryst_passed": 623,
+    "cryst_failed": 1178,
+    "pb_passed": 573,
+    "pb_failed": 50,
+    "preliminary_clusters_with_ge1_pb_pass": 196,
+    "clusters_rescued_via_non_first_sorted_entry": 57,
+    "pb_binding_chain_assigned": 573,
+    "pb_binding_chain_unknown": 0,
+    "governing_leakage_rejected_union": 87,
+    "governing_rejection_channels": {
+      "binding_chain_attribution_unknown": 0,
+      "binding_site_gapped_fallback_partial_3d_site_unverified_ge_0.40": 31,
+      "binding_site_gapped_true_crystal_ge_0.40": 10,
+      "binding_site_sequence_missing": 0,
+      "full_chain_span_b_strict_current_g4_scope": 0,
+      "ligand_ecfp4_ge_0.85_strict_current_g4_scope": 0,
+      "ligand_exact_smiles_or_inchikey_strict_current_g4_scope": 0,
+      "ligand_parse_failed": 0,
+      "lit_pcba_ligand_overlap": 51,
+      "manifest_structural_or_ligand_metadata_revalidation": 0,
+      "pdb_id_overlap_strict_current_g4_scope": 0,
+      "polymer_chain_sequences_missing": 0
+    },
+    "clean_eligible_structures": 486,
+    "K_realized_governing_span_b": 178,
+    "reference_linked_final_clusters": 0,
+    "preliminary_clusters_split_into_multiple_final": 3,
+    "final_clusters_merging_multiple_preliminary": 0
+  },
+  "lock1_classification": {
+    "n_independent_clusters": 178,
+    "hard_min": 100,
+    "target": 150,
+    "hard_min_independent_clusters": 100,
+    "target_independent_clusters": 150,
+    "status": "TARGET_MET_PENDING_OTHER_GATES",
+    "lock1_sealing_allowed": false,
+    "cluster_count_gate_passed": true,
+    "requires_protocol_amendment_with_new_digest": false,
+    "pending_other_gates": [
+      "posebusters_100pct_gate",
+      "zero_leakage_all_channels_gate",
+      "provenance_and_manifest_gate",
+      "owner_approval"
+    ],
+    "reason": "n_independent_clusters=178 >= target=150; cluster-count gate passed but Lock-1 sealing remains disallowed until all other PoseBusters, leakage, provenance, and owner gates pass",
+    "protocol_sha256": "fd2f031a92cf2ecc38cd26022fcc8a6f0dc2454a1c68c5c59537167b8a3098d1",
+    "locked_v1_exists": false,
+    "vault_sealed": false,
+    "STAGE2_TRAINING_AUTHORIZED": false,
+    "claim_flags": {
+      "claim_safe": false,
+      "calibrated": false,
+      "scientifically_validated": false,
+      "scientific_validity_green": false,
+      "product_qualified": false
+    },
+    "G4_STATUS": "BLOCKED",
+    "G6_STATUS": "BLOCKED",
+    "allowed_state_strings": [
+      "BLOCKED_HARD_MIN_NOT_MET",
+      "HARD_MIN_MET_TARGET_NOT_MET",
+      "TARGET_MET_PENDING_OTHER_GATES"
+    ],
+    "contract_module": "/home/betelgeuze/\ubd84\uc790\ub3d9\uc5ed\ud559/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/step11_sealed_r5_protocol_v2_contract.py"
+  },
+  "stage2_1_forecast_comparison": {
+    "available": true,
+    "option_a_sha256": "7e15a836a578f81274c5a5f3562974053c5a41d75aa7b732da30373ee954a2e3",
+    "predicted_median_expected_K": null,
+    "predicted_median_95_pi": null,
+    "predicted_p_ge_150": null,
+    "stage2_1_empirical_rho": 0.3352278514288797,
+    "stage2_2_realized_structural_pb_rho": 0.4786709307733382,
+    "stage2_2_realized_K_span_b": 178,
+    "realized_K_inside_stage2_1_95_pi": false
+  },
+  "critical_scientific_sensitivities": {
+    "domain_length_asymmetry_caveat": "Under governing Protocol v2.1 Span B (fident>=0.30 AND min(qcov,tcov)>=0.80), K_realized=178 exceeds TARGET_N=150. However, Span B permits single-domain or truncated constructs sharing high sequence identity over one full domain with a longer/shorter prior_g4 chain (e.g., 344/688 aa or 369/478 aa at 100% identity). Tightening full-chain exclusion to Span A (max(qcov,tcov)>=0.80) yields 130 clusters, global_pairwise<0.30 yields 106 clusters, and requiring BOTH Span A and global_pairwise<0.30 yields 101 clusters (all >=100 hard min, all <150 target). This domain-asymmetry trade-off MUST be explicitly resolved before any future Lock-1 sealing.",
+    "governing_span_b_strict_prior_g4": {
+      "clean_structures": 486,
+      "final_independent_clusters": 178,
+      "meets_hard_min_100": true,
+      "meets_target_150": true
+    },
+    "span_a_strict_prior_g4": {
+      "clean_structures": 311,
+      "final_independent_clusters": 130,
+      "meets_hard_min_100": true,
+      "meets_target_150": false
+    },
+    "global_pairwise_strict_prior_g4": {
+      "clean_structures": 299,
+      "final_independent_clusters": 106,
+      "meets_hard_min_100": true,
+      "meets_target_150": false
+    },
+    "span_a_and_global_pairwise_combined_strict_prior_g4": {
+      "clean_structures": 260,
+      "final_independent_clusters": 101,
+      "meets_hard_min_100": true,
+      "meets_target_150": false
+    },
+    "local_strict_unrestricted_coverage_prior_g4": {
+      "clean_structures": 140,
+      "final_independent_clusters": 39,
+      "meets_hard_min_100": false,
+      "meets_target_150": false
+    },
+    "verified_g4_scope_sensitivity": {
+      "verified_clean_among_pb": 501,
+      "strict_clean_also_verified_clean": 486
+    },
+    "binding_site_gapped_summary": {
+      "rejected_union": 39,
+      "rejected_true_crystal_308": 10,
+      "rejected_fallback_4775_partial_3d_site_unverified": 31,
+      "nocov_sensitivity_union": 81,
+      "fallback_label": "PARTIAL_3D_SITE_UNVERIFIED"
+    }
+  },
+  "p4_p5b_cross_audit_summary": {
+    "P4": {
+      "train_pdb_count": 3744,
+      "exact_pdb_overlap": 0,
+      "exact_smiles_overlap": 0,
+      "exact_inchikey_overlap": 0,
+      "ecfp4_ge_0_85_overlap": 0,
+      "span_b_fwd_hits": 0,
+      "span_b_rev_hits": 0,
+      "local_ge_0_30_fwd_hits": 392,
+      "domain_ge_0_30_aln_ge_50_fwd_hits": 208,
+      "high_domain_ge_0_50_aln_ge_50_fwd_hits": 36
+    },
+    "P5b": {
+      "train_pdb_count": 3413,
+      "exact_pdb_overlap": 0,
+      "exact_smiles_overlap": 0,
+      "exact_inchikey_overlap": 0,
+      "ecfp4_ge_0_85_overlap": 0,
+      "span_b_fwd_hits": 0,
+      "span_b_rev_hits": 0,
+      "local_ge_0_30_fwd_hits": 379,
+      "domain_ge_0_30_aln_ge_50_fwd_hits": 191,
+      "high_domain_ge_0_50_aln_ge_50_fwd_hits": 25
+    }
+  },
+  "central_verification_checks": {
+    "zero_torch_runtime": true,
+    "locked_v1_absent": true,
+    "w1_non_sealing": true,
+    "w3_non_sealing": true,
+    "v1_prereg_unchanged": true,
+    "v2_prereg_unchanged": true,
+    "manifest_sha256_consistent_w1_w2_w3": true,
+    "w2_detail_sha256_consistent_w2_w3": true,
+    "w1_entry_and_cluster_counts": true,
+    "w2_denominator_conservation": true,
+    "w2_to_w3_pb_pass_exact_match": true,
+    "w2_historical_cross_checks_zero_mismatch": true,
+    "w3_eligibility_conservation": true,
+    "w3_no_self_exclusion_channels_in_governing": true,
+    "w3_lit_pcba_complete_zero_invalid": true,
+    "w3_final_clusters_clean_and_novel": true,
+    "w3_sensitivity_cross_check_matches": true,
+    "lock1_matches_contract_state_machine": true,
+    "evidence_json_sizes_under_2mib": true
+  },
+  "all_central_checks_passed": true
+}
