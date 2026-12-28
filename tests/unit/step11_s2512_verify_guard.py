@@ -1,4 +1,5 @@
-"""Standalone proof that the Stage 2.5.12 synthetic guard blocks real calls.
+"""Standalone proof that the Stage 2.5.12 synthetic guard blocks real calls
+and retains lifetime blocked evidence across call-list resets.
 
 Run this BEFORE pytest.  It installs the import guard, then deliberately
 attempts each forbidden surface and records the blocked result.  The script
@@ -27,7 +28,21 @@ import step11_s2512_guard as guard  # noqa: E402
 
 def main() -> int:
     native = guard.install_guard()
+    baseline = guard.guard_snapshot()
+    baseline_blocked = baseline["blocked_count"]
+    baseline_native_calls = baseline["native_call_count"]
     checks: list[dict[str, object]] = []
+
+    checks.append(
+        {
+            "check": "guard_install_clean_baseline",
+            "passed": (
+                baseline["blocked_count"] == 0
+                and baseline["blocked_lifetime_count"] == 0
+                and baseline["blocked"] == []
+            ),
+        }
+    )
 
     checks.append(
         {
@@ -107,11 +122,63 @@ def main() -> int:
         blocked_network = True
     checks.append({"check": "network_blocked", "passed": blocked_network})
 
+    expected_new_kinds = ["import", "import", "subprocess", "os_system", "network"]
+    pre_reset = guard.guard_snapshot()
+    recorded_kinds = [
+        entry["kind"] for entry in pre_reset["blocked"][baseline_blocked:]
+    ]
+    checks.append(
+        {
+            "check": "forbidden_surfaces_recorded_as_lifetime_blocks",
+            "passed": (
+                pre_reset["blocked_lifetime_count"] == baseline_blocked + 5
+                and pre_reset["blocked_count"] == baseline_blocked + 5
+                and len(pre_reset["blocked"]) == baseline_blocked + 5
+                and recorded_kinds == expected_new_kinds
+            ),
+        }
+    )
+
+    # Counterexample: a blocked call followed by reset_call_log() must not
+    # erase the lifetime count or evidence, while the per-run call list clears.
+    guard.reset_call_log()
     snapshot = guard.guard_snapshot()
+    checks.append(
+        {
+            "check": "reset_call_log_preserves_blocked_lifetime_evidence",
+            "passed": (
+                pre_reset["native_call_count"] == baseline_native_calls + 1
+                and snapshot["native_calls"] == []
+                and snapshot["native_call_count"] == 0
+                and snapshot["total_native_calls"]
+                == pre_reset["total_native_calls"]
+                and snapshot["blocked_lifetime_count"]
+                == pre_reset["blocked_lifetime_count"]
+                == baseline_blocked + 5
+                and snapshot["blocked_count"] == snapshot["blocked_lifetime_count"]
+                and snapshot["blocked"] == pre_reset["blocked"]
+            ),
+        }
+    )
+
+    intentional_kinds = [
+        entry["kind"] for entry in snapshot["blocked"][baseline_blocked:]
+    ]
     result = {
         "status": "VERIFIED_OK" if all(c["passed"] for c in checks) else "FAILED",
         "checks": checks,
         "guard": snapshot,
+        "intentional_selftest_blocks": {
+            "count": snapshot["blocked_lifetime_count"],
+            "baseline_blocked_count": baseline_blocked,
+            "delta_from_baseline": snapshot["blocked_lifetime_count"]
+            - baseline_blocked,
+            "kinds": intentional_kinds,
+            "note": (
+                "deliberate selftest violations are separate from the guarded "
+                "pytest run, whose runner requires lifetime blocked count 0"
+            ),
+        },
     }
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["status"] == "VERIFIED_OK" else 1

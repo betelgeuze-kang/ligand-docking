@@ -32,6 +32,27 @@ ALIASES = {
     ),
     "test_docking_trace_synthetic.py": "step11_s2512_trace_synthetic_guarded.py",
 }
+GUARD_BLOCKED_EXIT_CODE = 3
+
+
+def _blocked_rejection_reasons(snapshot: dict[str, object]) -> list[str]:
+    reasons: list[str] = []
+    blocked_count = snapshot.get("blocked_count")
+    lifetime_count = snapshot.get("blocked_lifetime_count")
+    if type(blocked_count) is not int or blocked_count != 0:
+        reasons.append("blocked_count_nonzero_or_invalid")
+    if type(lifetime_count) is not int or lifetime_count != 0:
+        reasons.append("blocked_lifetime_count_nonzero_or_invalid")
+    if (
+        type(blocked_count) is int
+        and type(lifetime_count) is int
+        and blocked_count != lifetime_count
+    ):
+        reasons.append("blocked_count_lifetime_mismatch")
+    blocked = snapshot.get("blocked")
+    if not isinstance(blocked, list) or blocked:
+        reasons.append("blocked_evidence_nonempty_or_invalid")
+    return reasons
 
 
 def _rewrite_target(argument: str) -> str:
@@ -118,11 +139,24 @@ def main(argv: list[str]) -> int:
     exit_code = int(pytest.main(args))
     snapshot = guard.guard_snapshot()
     snapshot["pytest_exit_code"] = exit_code
+    rejection_reasons = _blocked_rejection_reasons(snapshot)
+    runner_exit_code = (
+        exit_code if exit_code != 0 else GUARD_BLOCKED_EXIT_CODE
+    ) if rejection_reasons else exit_code
+    snapshot["guard_blocked_rejection"] = bool(rejection_reasons)
+    snapshot["guard_rejection_reasons"] = rejection_reasons
+    snapshot["runner_exit_code"] = runner_exit_code
     text = json.dumps(snapshot, ensure_ascii=False, indent=2, sort_keys=True)
     if snapshot_text:
         Path(snapshot_text).write_text(text + "\n", encoding="utf-8")
     print("\nGUARD_SNAPSHOT " + text)
-    return exit_code
+    if rejection_reasons:
+        print(
+            "guarded runner rejected blocked execution surface: "
+            + ", ".join(rejection_reasons),
+            file=sys.stderr,
+        )
+    return runner_exit_code
 
 
 if __name__ == "__main__":

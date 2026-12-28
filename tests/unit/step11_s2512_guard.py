@@ -55,12 +55,14 @@ class _GuardState:
     total_native_calls = 0
     native_calls: list[dict[str, Any]] = []
     blocked: list[dict[str, Any]] = []
+    blocked_lifetime_count = 0
 
 
 STATE = _GuardState()
 
 
 def _record_block(kind: str, detail: Any) -> None:
+    STATE.blocked_lifetime_count += 1
     STATE.blocked.append({"kind": kind, "detail": str(detail)[:300]})
 
 
@@ -276,11 +278,33 @@ def _patch_external_execution() -> None:
         pass
 
 
+def _preload_numpy_testing_without_subprocess() -> None:
+    """Load numpy.testing without running its optional ``lscpu`` probe.
+
+    scipy imports ``numpy.testing`` on first use, whose module initialization
+    probes ``lscpu`` through ``subprocess.run``.  Deny just that setup probe so
+    it neither executes a real subprocess nor pollutes the guard's lifetime
+    blocked evidence before the tests start.
+    """
+
+    original_run = subprocess.run
+
+    def _deny_setup_subprocess(*args: Any, **kwargs: Any) -> Any:
+        raise OSError("guard setup forbids subprocess probes")
+
+    subprocess.run = _deny_setup_subprocess  # type: ignore[assignment]
+    try:
+        import numpy.testing  # noqa: F401
+    finally:
+        subprocess.run = original_run  # type: ignore[assignment]
+
+
 def install_guard() -> types.ModuleType:
     """Install all guards idempotently and return the synthetic native module."""
 
     if STATE.installed:
         return sys.modules[NATIVE_MODULE]
+    _preload_numpy_testing_without_subprocess()
     _patch_external_execution()
     module = _fake_native_module()
     sys.modules[NATIVE_MODULE] = module
@@ -303,8 +327,9 @@ def set_synthetic_count(count: int) -> None:
 
 
 def reset_call_log() -> None:
+    """Clear the per-run call list while retaining lifetime blocked evidence."""
+
     STATE.native_calls.clear()
-    STATE.blocked.clear()
 
 
 def guard_snapshot() -> dict[str, Any]:
@@ -319,6 +344,7 @@ def guard_snapshot() -> dict[str, Any]:
         "total_native_calls": STATE.total_native_calls,
         "native_calls": list(STATE.native_calls),
         "blocked_count": len(STATE.blocked),
+        "blocked_lifetime_count": STATE.blocked_lifetime_count,
         "blocked": list(STATE.blocked),
         "synthetic_count": STATE.synthetic_count,
     }

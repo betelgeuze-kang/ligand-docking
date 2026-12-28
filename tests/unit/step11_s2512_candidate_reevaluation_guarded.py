@@ -10,6 +10,7 @@ import types
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 
 _UNIT_DIR = Path(__file__).resolve().parent
@@ -543,7 +544,12 @@ def _install_fake_r4(
 
     class _Model:
         def score_pose(self, r2_ctx, coords, score_terms, *, base_score=None):
-            calls.append({"base_score": base_score})
+            calls.append(
+                {
+                    "base_score": base_score,
+                    "coords": np.asarray(coords, dtype=np.float64).copy(),
+                }
+            )
             if scorer is not None:
                 return scorer(base_score)
             return {
@@ -615,6 +621,51 @@ def _run_synthetic(**overrides: Any) -> dict[str, Any]:
         rescorer_model="r4",
         **overrides,
     )
+
+
+def _install_extra_h_native(
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    scores: tuple[float, ...] = (3.0, 1.0, 2.0),
+    extra_atoms: int = 2,
+) -> None:
+    """Wrap the guard's pure fake native with extra trailing H coordinates.
+
+    The extra rows emulate the protonated-ligand tail retained in
+    ``full_pose_coords`` while the public candidate ``coordinates`` output is
+    truncated to the original ligand atom count.  Scores are deliberately
+    reordered so the sorted candidate order differs from ``proposal_index``.
+    """
+
+    from step11_s2512_guard import _fake_run_rust_ils_docking
+
+    native = sys.modules["betelgeuze_engine_v2_native"]
+    assert getattr(native, "__synthetic_guard__", None) is not None
+    _install_native_clones(monkeypatch, count=len(scores))
+
+    def _fake_with_extra_h(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        result = _fake_run_rust_ils_docking(*args, **kwargs)
+        for proposal_index, pose in enumerate(result["poses"]):
+            coords = np.asarray(pose["coordinates"], dtype=np.float64).copy()
+            coords[:, 0] += float(proposal_index) * 10.0
+            tail = np.array(
+                [
+                    [700.0 + proposal_index, 0.0, 0.0],
+                    [800.0 + proposal_index, 0.0, 0.0],
+                ][:extra_atoms],
+                dtype=np.float64,
+            )
+            pose["coordinates"] = np.vstack([coords, tail]).tolist()
+            pose["total_score"] = float(scores[proposal_index])
+            pose["grid_energy"] = float(scores[proposal_index])
+            pose["score_terms"] = {
+                "internal": 0.25,
+                "receptor_ligand": float(scores[proposal_index]),
+                "total": float(scores[proposal_index]),
+            }
+        return result
+
+    monkeypatch.setattr(native, "run_rust_ils_docking", _fake_with_extra_h)
 
 
 def test_default_off_and_opt_in_artifact_contract(
@@ -1282,3 +1333,209 @@ def test_trace_truncation_is_explicit_and_never_captures_dropped_r4_events(
             assert call_record is not None
             assert call_record["status"] == "success"
             assert call_record["candidate_id"] == event["candidate_id"]
+
+
+def test_r4_pose_coords_restores_trailing_hydrogens_from_full_pose() -> None:
+    full = np.array(
+        [
+            [10.0, 0.0, 0.0],
+            [11.0, 0.0, 0.0],
+            [12.0, 0.0, 0.0],
+            [13.0, 0.0, 0.0],
+            [14.0, 0.0, 0.0],
+        ],
+        dtype=np.float64,
+    )
+    item_coords = [[1.0, 0.0, 0.0], [2.0, 0.0, 0.0], [3.0, 0.0, 0.0]]
+    item = {"proposal_index": 1, "coordinates": item_coords}
+    other = np.array([[9.0, 9.0, 9.0]], dtype=np.float64)
+
+    restored = dp._r4_pose_coords_for_item(item, 0, [other, full])
+
+    assert np.array_equal(restored[:3], np.asarray(item_coords))
+    assert np.array_equal(restored[3:], full[3:])
+    assert item["coordinates"] == item_coords
+    assert np.array_equal(full[3:], np.array([[13.0, 0.0, 0.0], [14.0, 0.0, 0.0]]))
+    assert np.array_equal(other, np.array([[9.0, 9.0, 9.0]]))
+
+
+def test_r4_pose_coords_uses_full_pose_when_item_has_no_coordinates() -> None:
+    full_a = np.array([[1.0, 1.0, 1.0]], dtype=np.float64)
+    full_b = np.array([[2.0, 2.0, 2.0], [3.0, 3.0, 3.0]], dtype=np.float64)
+
+    restored = dp._r4_pose_coords_for_item({"proposal_index": 1}, 0, [full_a, full_b])
+
+    assert np.array_equal(restored, full_b)
+
+
+def test_r4_pose_coords_uses_fallback_index_without_proposal_index() -> None:
+    full_a = np.array([[1.0, 1.0, 1.0], [2.0, 2.0, 2.0]], dtype=np.float64)
+    full_b = np.array([[3.0, 3.0, 3.0], [4.0, 4.0, 4.0], [5.0, 5.0, 5.0]], dtype=np.float64)
+    item = {"coordinates": [[7.0, 7.0, 7.0], [8.0, 8.0, 8.0]]}
+
+    restored = dp._r4_pose_coords_for_item(item, 1, [full_a, full_b])
+
+    assert np.array_equal(
+        restored,
+        np.array([[7.0, 7.0, 7.0], [8.0, 8.0, 8.0], [5.0, 5.0, 5.0]], dtype=np.float64),
+    )
+
+
+def test_r4_pose_coords_equal_length_keeps_item_coordinates() -> None:
+    full = np.array([[9.0, 9.0, 9.0], [8.0, 8.0, 8.0], [7.0, 7.0, 7.0]], dtype=np.float64)
+    item_coords = [[1.0, 1.0, 1.0], [2.0, 2.0, 2.0], [3.0, 3.0, 3.0]]
+
+    restored = dp._r4_pose_coords_for_item(
+        {"proposal_index": 0, "coordinates": item_coords}, 0, [full]
+    )
+
+    assert np.array_equal(restored, np.asarray(item_coords, dtype=np.float64))
+
+
+@pytest.mark.parametrize("bad_index", [None, True, False, "0", 1.0, -1, 1])
+def test_r4_pose_coords_rejects_invalid_proposal_index(bad_index: Any) -> None:
+    full = np.ones((2, 3), dtype=np.float64)
+    item = {"proposal_index": bad_index, "coordinates": [[0.0, 0.0, 0.0]]}
+
+    with pytest.raises(ValueError, match="proposal_index"):
+        dp._r4_pose_coords_for_item(item, 0, [full])
+
+
+def test_r4_pose_coords_rejects_missing_full_pose_list() -> None:
+    item = {"coordinates": [[0.0, 0.0, 0.0]]}
+
+    with pytest.raises(ValueError, match="proposal_index"):
+        dp._r4_pose_coords_for_item(item, 0, [])
+
+
+def test_r4_pose_coords_rejects_item_coordinates_longer_than_full_pose() -> None:
+    full = np.ones((2, 3), dtype=np.float64)
+    item = {
+        "proposal_index": 0,
+        "coordinates": [[0.0, 0.0, 0.0], [1.0, 1.0, 1.0], [2.0, 2.0, 2.0]],
+    }
+
+    with pytest.raises(ValueError, match="longer than the full pose"):
+        dp._r4_pose_coords_for_item(item, 0, [full])
+
+
+@pytest.mark.parametrize("bad_index", [None, True, "0", 1.0, 1])
+def test_score_r4_candidate_pool_rejects_invalid_proposal_index(
+    monkeypatch: pytest.MonkeyPatch,
+    bad_index: Any,
+) -> None:
+    loaded: list[bool] = []
+    monkeypatch.setattr(
+        dp,
+        "_load_r4_rescorer_runtime",
+        lambda: loaded.append(True),
+    )
+    item = {
+        "candidate_id": "bad_index",
+        "score": 1.0,
+        "score_terms": {},
+        "proposal_index": bad_index,
+        "coordinates": [[0.0, 0.0, 0.0]],
+    }
+
+    errors, metadata, elapsed = dp._score_r4_candidate_pool(
+        [item],
+        full_pose_coords=[np.ones((2, 3), dtype=np.float64)],
+        r2_ctx=object(),
+    )
+
+    assert elapsed >= 0.0
+    assert "bad_index" in errors
+    assert "proposal_index" in errors["bad_index"]
+    assert loaded == []
+    assert metadata["r4_call_target_ids"] == []
+    assert metadata["r4_call_candidate_ids"] == []
+
+
+def test_apply_r4_rejects_invalid_proposal_index_without_scoring(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[bool] = []
+    loaded: list[bool] = []
+
+    def load_runtime() -> tuple[object, object, Path]:
+        loaded.append(True)
+        return object(), object(), Path("/synthetic/r4-weights.json")
+
+    monkeypatch.setattr(
+        dp,
+        "_load_r4_rescorer_runtime",
+        load_runtime,
+    )
+    monkeypatch.setattr(
+        dp,
+        "_call_r4_score_pose",
+        lambda *args, **kwargs: calls.append(True),
+    )
+    item = {
+        "candidate_id": "bad_index",
+        "score": 1.0,
+        "score_terms": {},
+        "proposal_index": 2,
+        "coordinates": [[0.0, 0.0, 0.0]],
+    }
+
+    with pytest.raises(ValueError, match="proposal_index"):
+        dp._apply_r4_to_selected_poses(
+            [item],
+            full_pose_coords=[np.ones((2, 3), dtype=np.float64)],
+            r2_ctx=object(),
+        )
+
+    assert calls == []
+    assert loaded == []
+    assert item["coordinates"] == [[0.0, 0.0, 0.0]]
+
+
+@pytest.mark.parametrize("pool", [None, "all"], ids=["off", "on"])
+def test_r4_restores_extra_hydrogen_tail_for_reordered_candidates(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    pool: Any,
+) -> None:
+    scores = (3.0, 1.0, 2.0)
+    _install_extra_h_native(monkeypatch, scores=scores, extra_atoms=2)
+    calls = _install_fake_r4(monkeypatch, tmp_path / "r4", scorer=_rank_scorer)
+    kwargs: dict[str, Any] = {
+        "out_dir": tmp_path / ("on" if pool is not None else "off"),
+        "top_k": 3,
+        "ils_n_polish": 3,
+    }
+    if pool is not None:
+        kwargs["candidate_reevaluation_pool"] = pool
+
+    result = _run_synthetic(**kwargs)
+
+    assert result["status"] == "ok", result.get("error")
+    assert len(calls) == 3
+    top_poses = json.loads(
+        (kwargs["out_dir"] / "top_poses.json").read_text(encoding="utf-8")
+    )
+    output_by_score = {
+        float(pose["score"]): np.asarray(pose["coordinates"], dtype=np.float64)
+        for pose in top_poses["poses"]
+    }
+    assert {float(call["base_score"]) for call in calls} == set(scores)
+    for call in calls:
+        base_score = float(call["base_score"])
+        proposal_index = scores.index(base_score)
+        coords = call["coords"]
+        assert coords.shape == (11, 3)
+        assert np.array_equal(coords[:9], output_by_score[base_score])
+        assert np.array_equal(
+            coords[9:],
+            np.array(
+                [
+                    [700.0 + proposal_index, 0.0, 0.0],
+                    [800.0 + proposal_index, 0.0, 0.0],
+                ],
+                dtype=np.float64,
+            ),
+        )
+    for pose in top_poses["poses"]:
+        assert np.asarray(pose["coordinates"]).shape == (9, 3)

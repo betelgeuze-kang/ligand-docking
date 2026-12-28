@@ -1007,24 +1007,46 @@ def _r4_pose_coords_for_item(
     index: int,
     full_pose_coords: Sequence[Any],
 ) -> np.ndarray:
+    proposal_index = item.get("proposal_index", index)
+    if (
+        isinstance(proposal_index, bool)
+        or not isinstance(proposal_index, int)
+        or proposal_index < 0
+        or proposal_index >= len(full_pose_coords)
+    ):
+        raise ValueError(
+            "candidate coordinates unavailable and proposal_index "
+            "is missing or out of range"
+        )
+    full_pose = np.asarray(
+        full_pose_coords[proposal_index], dtype=np.float64
+    )
     item_coords = item.get("coordinates")
     if item_coords is not None:
-        pose_coords = np.asarray(item_coords, dtype=np.float64)
-    else:
-        proposal_index = item.get("proposal_index", index)
+        item_pose = np.asarray(item_coords, dtype=np.float64)
         if (
-            isinstance(proposal_index, bool)
-            or not isinstance(proposal_index, int)
-            or proposal_index < 0
-            or proposal_index >= len(full_pose_coords)
+            item_pose.ndim != 2
+            or item_pose.shape[1] != 3
+            or item_pose.shape[0] == 0
+            or not np.all(np.isfinite(item_pose))
         ):
             raise ValueError(
-                "candidate coordinates unavailable and proposal_index "
-                "is missing or out of range"
+                "R4 coordinates must be a non-empty finite (N, 3) array"
             )
-        pose_coords = np.asarray(
-            full_pose_coords[proposal_index], dtype=np.float64
-        )
+        # ``item['coordinates']`` is the output ligand prefix sliced to the
+        # original ligand atom count.  Restore any extra hydrogen atoms that
+        # follow that prefix in the full native pose before scoring R4.
+        if item_pose.shape[0] == full_pose.shape[0]:
+            pose_coords = item_pose.copy()
+        elif item_pose.shape[0] < full_pose.shape[0]:
+            pose_coords = full_pose.copy()
+            pose_coords[: item_pose.shape[0]] = item_pose
+        else:
+            raise ValueError(
+                "R4 candidate coordinates cannot be longer than the full pose"
+            )
+    else:
+        pose_coords = full_pose.copy()
     if (
         pose_coords.ndim != 2
         or pose_coords.shape[1] != 3
@@ -1062,13 +1084,13 @@ def _apply_r4_to_selected_poses(
                     "while reuse_existing=True"
                 )
         else:
+            base_score, pose_coords, score_terms = (
+                _validate_r4_call_inputs(item, index, full_pose_coords)
+            )
             if not runtime_loaded:
                 module, model, loaded_path = _load_r4_rescorer_runtime()
                 weights_path = loaded_path
                 runtime_loaded = True
-            base_score, pose_coords, score_terms = (
-                _validate_r4_call_inputs(item, index, full_pose_coords)
-            )
             candidate_id = str(item.get("candidate_id", ""))
             record: dict[str, Any] | None = None
             if call_records is not None:
