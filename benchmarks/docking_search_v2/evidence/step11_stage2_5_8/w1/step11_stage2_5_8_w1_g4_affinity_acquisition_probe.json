@@ -1,0 +1,2013 @@
+{
+  "schema_id": "betelgeuze.stage11_stage2_5_8_w1_g4_affinity_acquisition_probe/1.0.0",
+  "audit_kind": "G4_TEMPERATURE_CONTROLLED_PUBLIC_METADATA_AND_PRIMARY_SOURCE_STEREO_RECHECK",
+  "stage": "2.5.8",
+  "task": "W1_P1_1_G4_NEW_EXPERIMENTAL_AFFINITY_ACQUISITION_ROUTE_PROBE_AND_DEV_ROW_SOURCE_RECHECK",
+  "task_scope": "P1-1: bounded public-metadata/change check of allowed BindingDB_direct release and primary-source stereo/metadata recheck for DEV_ONLY 410527/410529; no new bulk download, auth, payment, promotion, contract change, IC50 substitution or training/sealing.",
+  "generated_at_utc": "2026-12-28T06:16:56Z",
+  "branch": "codex/step11-s25-w1-g4",
+  "base_commit": "c6f1dc5ea5e544dbab27d136d5ab662b18272b83",
+  "script_path": "benchmarks/docking_search_v2/step11_stage2_5_8_w1_g4_affinity_acquisition_audit.py",
+  "script_sha256": "594a93a2885556c80c612e6b8b19baaf062ea4478c386e166406de1445ccc488",
+  "non_sealing_zero_torch_zero_network": {
+    "no_network_in_script": true,
+    "no_torch_import": true,
+    "small_public_metadata_cached_outside_script": true,
+    "sealed_vault_locked_v1_absent": true,
+    "no_training_docking_inference_gpu_sealing": true
+  },
+  "frozen_invariants": {
+    "official_Ki_count": 2,
+    "official_Ki_floor": 200,
+    "official_Ki_shortfall": 198,
+    "official_Kd_count": 0,
+    "official_Kd_floor": 200,
+    "official_Kd_shortfall": 200,
+    "official_strict_verbatim_K": 101,
+    "G4_STATUS": "BLOCKED",
+    "G6_STATUS": "BLOCKED",
+    "claim_flags": {
+      "calibrated": false,
+      "claim_safe": false,
+      "product_qualified": false,
+      "scientific_validity_green": false,
+      "scientifically_validated": false
+    },
+    "locked_v1_absent": true,
+    "frozen_contract_license_whitelist": [
+      "BindingDB_direct (CC BY 4.0)",
+      "RCSB_PDB (CC0 1.0)"
+    ],
+    "chembl_license_rejected": "CC BY-SA 3.0",
+    "frozen_policy_unchanged": true,
+    "no_dev_promotion": true,
+    "no_ic50_or_endpoint_substitution": true
+  },
+  "input_evidence_verification": {
+    "all_verified": true,
+    "files": [
+      {
+        "stage": "1",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage1_g4_g6_contract.json",
+        "bytes": 5354,
+        "sha256": "249b3d789d93075ba91353660fc173097c333a3622a5cc3e46968ca19564e87f",
+        "role": "frozen G4/G6 contract, license whitelist and leakage thresholds"
+      },
+      {
+        "stage": "2.5",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5/w1/step11_stage2_5_w1_g4_affinity_audit.json",
+        "bytes": 224262,
+        "sha256": "8e2923cee8e202514e5e1cbf03ce2b197b0ea76d201d6955932044f9c5c7f58e",
+        "role": "frozen Stage 2.5 G4 baseline (Ki 2/200, Kd 0/200, gate BLOCKED)"
+      },
+      {
+        "stage": "2.5.1",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w1/step11_stage2_5_1_w1_chembl_g4_audit.json",
+        "bytes": 372399,
+        "sha256": "35fc008929bdca908f73ed8df47821de11e1ebe2c2d58c1f234ce6acfb85a91b",
+        "role": "frozen ChEMBL_37 strict audit reference (15 kept, all license/leakage rejected)"
+      },
+      {
+        "stage": "2.5.2",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_2/w1/step11_stage2_5_2_w1_g4_recovery_audit.json",
+        "bytes": 214440,
+        "sha256": "ca62461fb6d06040541e277a64b60f9a48af0a8ffccd4d36e6ef12582c5733df",
+        "role": "frozen BindingDB recovery funnel and the two DEV_ONLY rows 410527/410529"
+      },
+      {
+        "stage": "2.5.4",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_4/w1/step11_stage2_5_4_w1_p1_source_verification_audit.json",
+        "bytes": 177991,
+        "sha256": "497fd96da074ffc131caca2710134b13b020de0f1cd4545b69c4fc90b7362a89",
+        "role": "frozen primary-source verification audit for the two DEV_ONLY rows"
+      },
+      {
+        "stage": "2.5.4",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_4/w1/p1_row_stereochemistry_verdicts.csv",
+        "bytes": 3910,
+        "sha256": "1c1232f7dcf9e0f9aa01662f99e75a6b253c0674dad459d8dc59bd99069255d7",
+        "role": "prior per-row stereochemistry verdicts and source identifiers"
+      },
+      {
+        "stage": "2.5.5",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json",
+        "bytes": 67114,
+        "sha256": "52c4e66b90a24c392196958e54d153998ba1e6e349dcf8b09109d9a0d1a7b879",
+        "role": "prior follow-up audit and two-row evidence provenance"
+      },
+      {
+        "stage": "2.5.5",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_two_row_evidence.csv",
+        "bytes": 2157,
+        "sha256": "ba0c434768bf45d3da86c27784f57d2154df954aa021a521d823b9db1ff834a5",
+        "role": "prior two-row scientific/compound-label evidence table"
+      },
+      {
+        "stage": "2.5.6",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/step11_stage2_5_6_w1_g4_sample_acquisition_strategy.json",
+        "bytes": 99994,
+        "sha256": "da9fd92462976378e71f404a619b2279247dfb3afab8e33d918b5bfb9b054125",
+        "role": "frozen public source acquisition strategy and access-gated source ledger"
+      },
+      {
+        "stage": "2.5.6",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/public_source_verification_and_reacquisition.csv",
+        "bytes": 17298,
+        "sha256": "289c83918d6cc999174a64c4ac8d9955cf9b19dd0b3597f687ffa29589974480",
+        "role": "prior source access/verification table (12 sources)"
+      },
+      {
+        "stage": "2.5.7",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/step11_stage2_5_7_w1_g4_acquisition_feasibility_audit.json",
+        "bytes": 174796,
+        "sha256": "f87d9099587d98c18837add149118854b5090bad264c7a4b17a0ee2be1f325c5",
+        "role": "frozen Stage 2.5.7 G4 acquisition feasibility audit (latest frozen prior audit)"
+      },
+      {
+        "stage": "2.5.7",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/g4_acquisition_route_decision_table.csv",
+        "bytes": 16912,
+        "sha256": "d1630bd3bb4e6d75dcf3a83c7bff8719348b4eed5eed67bb9d7c56868f93d4ed",
+        "role": "frozen 21-route acquisition feasibility decision table"
+      }
+    ]
+  },
+  "prior_frozen_audit_timeline": [
+    {
+      "stage": "2.5",
+      "generated_at_utc": "2026-12-27T13:53:17Z",
+      "base_commit": "e93e1b2a263e342514c62dccf08ebf418db9c873",
+      "evidence_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5/w1/step11_stage2_5_w1_g4_affinity_audit.json",
+      "evidence_sha256": "8e2923cee8e202514e5e1cbf03ce2b197b0ea76d201d6955932044f9c5c7f58e",
+      "role": "frozen Stage 2.5 G4 baseline (Ki 2/200, Kd 0/200, gate BLOCKED)"
+    },
+    {
+      "stage": "2.5.1",
+      "generated_at_utc": "2026-12-27T15:44:05Z",
+      "base_commit": "e93e1b2a2",
+      "evidence_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w1/step11_stage2_5_1_w1_chembl_g4_audit.json",
+      "evidence_sha256": "35fc008929bdca908f73ed8df47821de11e1ebe2c2d58c1f234ce6acfb85a91b",
+      "role": "frozen ChEMBL_37 strict audit reference (15 kept, all license/leakage rejected)"
+    },
+    {
+      "stage": "2.5.2",
+      "generated_at_utc": "2026-12-27T18:18:55Z",
+      "base_commit": "71db2b8c1bec9a2f7f64f7605d07cacc2f1f6ec7",
+      "evidence_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_2/w1/step11_stage2_5_2_w1_g4_recovery_audit.json",
+      "evidence_sha256": "ca62461fb6d06040541e277a64b60f9a48af0a8ffccd4d36e6ef12582c5733df",
+      "role": "frozen BindingDB recovery funnel and the two DEV_ONLY rows 410527/410529"
+    },
+    {
+      "stage": "2.5.4",
+      "generated_at_utc": "2026-12-27T23:06:12Z",
+      "base_commit": "00dd7e456321b926a706f151275629b5452aa95c",
+      "evidence_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_4/w1/step11_stage2_5_4_w1_p1_source_verification_audit.json",
+      "evidence_sha256": "497fd96da074ffc131caca2710134b13b020de0f1cd4545b69c4fc90b7362a89",
+      "role": "frozen primary-source verification audit for the two DEV_ONLY rows"
+    },
+    {
+      "stage": "2.5.5",
+      "generated_at_utc": "2026-12-28T01:59:57Z",
+      "base_commit": null,
+      "evidence_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json",
+      "evidence_sha256": "52c4e66b90a24c392196958e54d153998ba1e6e349dcf8b09109d9a0d1a7b879",
+      "role": "prior follow-up audit and two-row evidence provenance"
+    },
+    {
+      "stage": "2.5.6",
+      "generated_at_utc": "2026-12-28T02:22:41+00:00",
+      "base_commit": "1c67def7310a3dfc91204b12bac861970dec8e09",
+      "evidence_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/step11_stage2_5_6_w1_g4_sample_acquisition_strategy.json",
+      "evidence_sha256": "da9fd92462976378e71f404a619b2279247dfb3afab8e33d918b5bfb9b054125",
+      "role": "frozen public source acquisition strategy and access-gated source ledger"
+    },
+    {
+      "stage": "2.5.7",
+      "generated_at_utc": "2026-12-28T04:50:47Z",
+      "base_commit": "758461a2614cbe037a77317440bfbdcaf6bf26d8",
+      "evidence_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/step11_stage2_5_7_w1_g4_acquisition_feasibility_audit.json",
+      "evidence_sha256": "f87d9099587d98c18837add149118854b5090bad264c7a4b17a0ee2be1f325c5",
+      "role": "frozen Stage 2.5.7 G4 acquisition feasibility audit (latest frozen prior audit)"
+    }
+  ],
+  "latest_prior_frozen_audit": {
+    "stage": "2.5.7",
+    "generated_at_utc": "2026-12-28T04:50:47Z",
+    "base_commit": "758461a2614cbe037a77317440bfbdcaf6bf26d8",
+    "evidence_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/step11_stage2_5_7_w1_g4_acquisition_feasibility_audit.json",
+    "evidence_sha256": "f87d9099587d98c18837add149118854b5090bad264c7a4b17a0ee2be1f325c5",
+    "role": "frozen Stage 2.5.7 G4 acquisition feasibility audit (latest frozen prior audit)"
+  },
+  "live_source_cache_files": [
+    {
+      "cache_path_relative": "bindingdb_all_202612_head.headers.txt",
+      "bytes": 263,
+      "sha256": "e66c0f73b899b4cb452c475ff2b01dc3585c38d190b23a20072a941bcf3531de"
+    },
+    {
+      "cache_path_relative": "bindingdb_all_202612_md5_live.body",
+      "bytes": 32,
+      "sha256": "a52f2439b62494d28ab58b13d73f39701f239554e60093e2f5557c996b49b0f8"
+    },
+    {
+      "cache_path_relative": "bindingdb_catalog_live.body",
+      "bytes": 33350,
+      "sha256": "056466bfac261fd3e048b4180cadd013984f7ca5c5967c49a50641a47e7a243d"
+    },
+    {
+      "cache_path_relative": "bindingdb_info_live.body",
+      "bytes": 24370,
+      "sha256": "12585468950d0d8633fcd374c03bc7fcd84adcfabdf4f2e0614ec22886de6118"
+    },
+    {
+      "cache_path_relative": "bindingdb_release_notes_20261223.body",
+      "bytes": 5421,
+      "sha256": "113bd7840b08f03df72dca11f64b635c12096308f3fd979b669bd73603b2666c"
+    },
+    {
+      "cache_path_relative": "bindingdb_rest_api_docs.html",
+      "bytes": 16945,
+      "sha256": "2c174dc707c5ea9dabafb3b1206aa8dcbafe4be5b20a0453f9a1fcd7361e4d2e"
+    },
+    {
+      "cache_path_relative": "bindingdb_rest_pdb_3I4A_2JAJ.json",
+      "bytes": 36897,
+      "sha256": "0f2b892000bb7148fe3d2c15b5d87f1f09cec8685596a5d60a3e2110328d86ff"
+    },
+    {
+      "cache_path_relative": "live_primary/2JAJ.cif.gz",
+      "bytes": 123644,
+      "sha256": "9daa1108b8958e40ba9009282369f19330186c551447d64ef79003c087466758"
+    },
+    {
+      "cache_path_relative": "live_primary/3I4A.cif.gz",
+      "bytes": 121859,
+      "sha256": "bfc2a97413c135447cb2294dee561048b4aa5441b422c1583d309643c2c6ae71"
+    },
+    {
+      "cache_path_relative": "live_primary/crossref_doi.json",
+      "bytes": 6488,
+      "sha256": "0eb256571c7781d122ac438bca20ac75b208686ed58369a3c11bd987a4b24384"
+    },
+    {
+      "cache_path_relative": "live_primary/europepmc_search.json",
+      "bytes": 928,
+      "sha256": "72de1b8abcaf0b5c486f0894a9c223fc7d7324a279866f2246c0eaf8a5326b63"
+    },
+    {
+      "cache_path_relative": "live_primary/fetch_manifest.json",
+      "bytes": 6595,
+      "sha256": "fe9a5700e19fffa498ff7ec3fb17fedd7cad19ff1880f2c9e35bd2221b303182"
+    },
+    {
+      "cache_path_relative": "live_primary/fetch_manifest_extra.json",
+      "bytes": 324,
+      "sha256": "f46c4184a540bd9661b9d401adb2d9ddcc19fc35dd697eca58a2e2487b6b1f4d"
+    },
+    {
+      "cache_path_relative": "live_primary/pubchem_aid1803038_csv.csv",
+      "bytes": 2610,
+      "sha256": "cc7ed46c73c445f6d5619995eed267b54235363c807870e8d5a6522a23144631"
+    },
+    {
+      "cache_path_relative": "live_primary/pubchem_aid1803038_summary.json",
+      "bytes": 2410,
+      "sha256": "7f4c8e57d5b228cd19014fe2b69eff48168fe37ef72c3e21adca43381d122316"
+    },
+    {
+      "cache_path_relative": "live_primary/pubchem_cid_11413609_props.json",
+      "bytes": 499,
+      "sha256": "f200fd57b996428ef8fa477863f0c47ff15d22307d2354c6c516acb01bb64cbe"
+    },
+    {
+      "cache_path_relative": "live_primary/pubchem_cid_44593548_props.json",
+      "bytes": 457,
+      "sha256": "9dc78d3f04dd12f9846047f7aaacc58f9044567b5a935cf761eee181ea1d806f"
+    },
+    {
+      "cache_path_relative": "live_primary/pubchem_sid_251911201.json",
+      "bytes": 4360,
+      "sha256": "c8bf8155938cbe3cbc5d66b69e95aaf99f1c20f26f2e90007ef4cc3eb14a3596"
+    },
+    {
+      "cache_path_relative": "live_primary/pubchem_sid_252826949.json",
+      "bytes": 3827,
+      "sha256": "1c390d41baed0975dfd4f71caf3f31c368caad3af07a69ad5f59df6de291879a"
+    },
+    {
+      "cache_path_relative": "live_primary/pubmed_21740101_summary.json",
+      "bytes": 1724,
+      "sha256": "097cdfb1e8cceade87b44001a26798bc202172d6d1cde8028b6b3c1b396c0e5a"
+    },
+    {
+      "cache_path_relative": "live_primary/rcsb_chemcomp_D20.json",
+      "bytes": 7314,
+      "sha256": "742b0ca837bd6dafd9b3720f96ad6da93c0aee63428bf1031a037c47faa99945"
+    },
+    {
+      "cache_path_relative": "live_primary/rcsb_chemcomp_LN5.json",
+      "bytes": 7202,
+      "sha256": "1113df5c2a312ec6465b467377ada4037dca3e03b8041221f0bf6ad47cf4e613"
+    },
+    {
+      "cache_path_relative": "live_primary/rcsb_entry_2JAJ.json",
+      "bytes": 18124,
+      "sha256": "e258ee6dcb46c143c4dfe42b2f3bbcd9ac41340e9f0408f40f8d8e952bbd5b36"
+    },
+    {
+      "cache_path_relative": "live_primary/rcsb_entry_3I4A.json",
+      "bytes": 15002,
+      "sha256": "d87dba36f85fc21d4bd488734b015222b62f7ea4b70854791398092a31331865"
+    }
+  ],
+  "frozen_reference_cache_verification": {
+    "bindingdb_catalog": {
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_4/bindingdb_full/catalog_download.jsp.html",
+      "bytes": 33352,
+      "sha256": "addc9fa1c1d98fa5d104f88febbfe7abcf5ea382f83d67f83ebc92d6380bbaab"
+    },
+    "bindingdb_download_meta": {
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_4/bindingdb_full/download_meta.json",
+      "bytes": 1615,
+      "sha256": "4d8e92fbc869fe6a6090d5d95a732634f37e0988b1a7d66f88313248cb9d6229"
+    },
+    "frozen_cifs": {
+      "2JAJ": {
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w1/rcsb/cif/2JAJ.cif.gz",
+        "bytes": 123644,
+        "sha256": "9daa1108b8958e40ba9009282369f19330186c551447d64ef79003c087466758"
+      },
+      "3I4A": {
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w1/rcsb/cif/3I4A.cif.gz",
+        "bytes": 121859,
+        "sha256": "bfc2a97413c135447cb2294dee561048b4aa5441b422c1583d309643c2c6ae71"
+      }
+    },
+    "prior_source_cache": {
+      "crossref_doi.json": {
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w1/sources/crossref_doi.json",
+        "bytes": 6488,
+        "sha256": "0eb256571c7781d122ac438bca20ac75b208686ed58369a3c11bd987a4b24384"
+      },
+      "europepmc_search.json": {
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w1/sources/europepmc_search.json",
+        "bytes": 911,
+        "sha256": "eb442578e18a2d498e67ab50f5a059372d448c02fd2c59daec4ea9f2a8bbee38"
+      },
+      "pubchem_aid1803038_csv.csv": {
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w1/sources/pubchem_aid1803038_csv.csv",
+        "bytes": 2610,
+        "sha256": "cc7ed46c73c445f6d5619995eed267b54235363c807870e8d5a6522a23144631"
+      },
+      "pubchem_aid_1803038_summary.json": {
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w1/sources/pubchem_aid_1803038_summary.json",
+        "bytes": 14452,
+        "sha256": "4d44fa490676397814dee0a6747298196f8871de7c0e94c70a5b1677e91a2f58"
+      },
+      "pubchem_cid_410527.json": {
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w1/sources/pubchem_cid_410527.json",
+        "bytes": 485,
+        "sha256": "b616054577fbfd5b2a907de98cf2ed96bd29adbf4eba607ac2b0518ed0ddf9fd"
+      },
+      "pubchem_cid_410529.json": {
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w1/sources/pubchem_cid_410529.json",
+        "bytes": 526,
+        "sha256": "92743d978746e85fc273380b54c93c23ad16bb6eaaf32703e7380ee0ebae0255"
+      },
+      "pubchem_sid_251911201.json": {
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w1/sources/pubchem_sid_251911201.json",
+        "bytes": 4360,
+        "sha256": "c8bf8155938cbe3cbc5d66b69e95aaf99f1c20f26f2e90007ef4cc3eb14a3596"
+      },
+      "pubchem_sid_252826949.json": {
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w1/sources/pubchem_sid_252826949.json",
+        "bytes": 3827,
+        "sha256": "1c390d41baed0975dfd4f71caf3f31c368caad3af07a69ad5f59df6de291879a"
+      },
+      "pubmed_summary.json": {
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w1/sources/pubmed_summary.json",
+        "bytes": 1724,
+        "sha256": "097cdfb1e8cceade87b44001a26798bc202172d6d1cde8028b6b3c1b396c0e5a"
+      }
+    }
+  },
+  "live_source_check_policy": {
+    "performed_utc_date": "2026-12-28",
+    "small_public_metadata_only": true,
+    "no_login_registration_api_key_payment": true,
+    "no_bulk_download": true,
+    "no_blocked_url_retry_or_bypass": true,
+    "request_user_agent": "Stage11Audit/2.5.8 (public-metadata-only; respectful)",
+    "bindingdb_head_only_no_body": true,
+    "checks_performed": 22,
+    "source_log_csv": "step11_stage2_5_8_w1_live_source_check_log.csv"
+  },
+  "bindingdb_live_check": {
+    "frozen_archive_download_meta": {
+      "archive": {
+        "attempt": 1,
+        "bytes": 594896669,
+        "content_length_header": null,
+        "fetched_utc": "2026-12-26T10:27:36Z",
+        "headers": {
+          "accept-ranges": "bytes",
+          "connection": "close",
+          "content-length": "594896669",
+          "content-type": "application/zip",
+          "date": "Sat, 26 Dec 2026 10:26:38 GMT",
+          "etag": "W/\"594896669-1796923156921\"",
+          "last-modified": "Thu, 10 Dec 2026 17:19:16 GMT",
+          "server": "Apache/2.4.62 (AlmaLinux) OpenSSL/3.5.10"
+        },
+        "md5": "e7742cf2bb73e7febe4430f7bc2f2d3e",
+        "sha256": "35d5d09c35e296162a66216d471038e6c3415a7a54a024bc2c1e37149bfcb86c",
+        "status": 200,
+        "url": "https://www.bindingdb.org/rwd/bind/downloads/BindingDB_All_202612_tsv.zip",
+        "wall_sec": 57.892
+      },
+      "completed_utc": "2026-12-26T10:27:36Z",
+      "md5_matches_sidecar": true,
+      "md5_sidecar": {
+        "attempt": 1,
+        "bytes": 32,
+        "content_length_header": null,
+        "expected_md5": "e7742cf2bb73e7febe4430f7bc2f2d3e",
+        "fetched_utc": "2026-12-26T10:26:38Z",
+        "headers": {
+          "accept-ranges": "bytes",
+          "connection": "close",
+          "content-length": "32",
+          "date": "Sat, 26 Dec 2026 10:26:38 GMT",
+          "etag": "W/\"32-1796924041155\"",
+          "last-modified": "Thu, 10 Dec 2026 17:34:01 GMT",
+          "server": "Apache/2.4.62 (AlmaLinux) OpenSSL/3.5.10"
+        },
+        "md5": "7de63ed67a9170a1e7283e5ae595598a",
+        "sha256": "a52f2439b62494d28ab58b13d73f39701f239554e60093e2f5557c996b49b0f8",
+        "status": 200,
+        "url": "https://www.bindingdb.org/rwd/bind/downloads/BindingDB_All_202612_tsv.md5",
+        "wall_sec": 0.43
+      }
+    },
+    "archive_metadata_comparison": {
+      "frozen_metadata": {
+        "status": "200",
+        "etag": "W/\"594896669-1796923156921\"",
+        "last_modified": "Thu, 10 Dec 2026 17:19:16 GMT",
+        "content_length": "594896669",
+        "url": "https://www.bindingdb.org/rwd/bind/downloads/BindingDB_All_202612_tsv.zip"
+      },
+      "live_metadata": {
+        "status": "200",
+        "etag": "W/\"594896669-1796923156921\"",
+        "last_modified": "Thu, 10 Dec 2026 17:19:16 GMT",
+        "content_length": "594896669",
+        "url": "https://www.bindingdb.org/rwd/bind/downloads/BindingDB_All_202612_tsv.zip"
+      },
+      "changed_fields": {},
+      "metadata_identical": true,
+      "classification": "UNCHANGED_SINCE_FROZEN_CUTOFF",
+      "new_archive_bytes_verified_in_this_audit": false,
+      "admissible_new_direct_affinity_rows_counted": 0,
+      "fail_closed_behaviour": "No new archive bytes observed; no new direct-affinity rows extracted or counted."
+    },
+    "catalog_diff": {
+      "frozen_catalog_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_4/bindingdb_full/catalog_download.jsp.html",
+      "live_catalog_cache_relative": "bindingdb_catalog_live.body",
+      "frozen_sha256": "addc9fa1c1d98fa5d104f88febbfe7abcf5ea382f83d67f83ebc92d6380bbaab",
+      "live_sha256": "056466bfac261fd3e048b4180cadd013984f7ca5c5967c49a50641a47e7a243d",
+      "change_count": 2,
+      "changes": [
+        {
+          "opcode": "replace",
+          "frozen_line_index": 69,
+          "live_line_index": 69,
+          "frozen_line": "( 248.74 MB, updated 2026-10-31)",
+          "live_line": "( 0 Bytes, updated 1969-12-31)"
+        },
+        {
+          "opcode": "replace",
+          "frozen_line_index": 231,
+          "live_line_index": 231,
+          "frozen_line": "IDs in BindingDB. 396.56 KB, updated 2026-12-26)",
+          "live_line": "IDs in BindingDB. 396.56 KB, updated 2026-12-27)"
+        }
+      ],
+      "classification_result": {
+        "change_count": 2,
+        "known_non_affinity_changes": [
+          {
+            "change_id": "mysql_dump_size_date_anomaly",
+            "frozen_line": "( 248.74 MB, updated 2026-10-31)",
+            "live_line": "( 0 Bytes, updated 1969-12-31)",
+            "affinity_data_relevance": "NONE_NON_AFFINITY_DOWNLOAD_METADATA"
+          },
+          {
+            "change_id": "pubmed_id_mapping_date_metadata",
+            "frozen_line": "IDs in BindingDB. 396.56 KB, updated 2026-12-26)",
+            "live_line": "IDs in BindingDB. 396.56 KB, updated 2026-12-27)",
+            "affinity_data_relevance": "NONE_PUBMED_ID_MAPPING_METADATA"
+          }
+        ],
+        "unknown_changes": [],
+        "classification": "KNOWN_NON_AFFINITY_METADATA_CHANGES_ONLY",
+        "admissible_new_direct_affinity_rows_counted": 0,
+        "requires_owner_review": false
+      }
+    },
+    "release_note_2026_12_23": {
+      "number_of_new_affinity_data": 11057,
+      "number_of_new_compounds": 7050,
+      "number_of_new_targets": 9,
+      "new_entries_chembl_release": 52,
+      "contains_ddah1_or_o94760_target": false,
+      "new_target_lines": [
+        "ATP-binding cassette sub-family C member 6 (O95255):\t739 inhibitors",
+        "ATP-binding cassette sub-family D member 2 (Q9UBJ2):\t719 inhibitors",
+        "DNA-dependent protein kinase catalytic subunit (DNA-PK) (P78527):\t8 inhibitors",
+        "E3 ubiquitin-protein ligase RNF126 (Q9BV68):\t34 inhibitors",
+        "GTPase KRas [1-169,G12C]/Serine/threonine-protein kinase B-raf [50-132] (unmapped):\t86 inhibitors",
+        "GTPase KRas [1-169,G12V]/RAF proto-oncogene serine/threonine-protein kinase (unmapped):\t7 inhibitors",
+        "Mast/stem cell growth factor receptor Kit and High affinity immunoglobulin epsilon receptor subunit  alpha/beta/gamma (unmapped):\t48 inhibitors",
+        "Mitogen-activated protein kinase kinase kinase 14 [330-679,S549D] (Q99558[330-679,S549D]):\t68 inhibitors",
+        "Retinal-specific phospholipid-transporting ATPase ABCA4 [P1380L] (P78363[P1380L]):\t714 inhibitors"
+      ],
+      "target_count_mentions": 9,
+      "source_notes_date": "2026-12-23"
+    },
+    "rest_targeted_probe": {
+      "url": "https://bindingdb.org/rest/getLigandsByPDBs?pdb=3I4A,2JAJ&cutoff=1000000&identity=100&response=application/json",
+      "http_status": 200,
+      "response_bytes": 36897,
+      "response_sha256": "0f2b892000bb7148fe3d2c15b5d87f1f09cec8685596a5d60a3e2110328d86ff",
+      "response_field_names": [
+        "affinities"
+      ],
+      "affinity_item_count": 129,
+      "unique_monomer_ids_in_result": [
+        "141899",
+        "141900",
+        "152697",
+        "152699",
+        "152700",
+        "155508",
+        "155509",
+        "155510",
+        "155511",
+        "155512",
+        "155513",
+        "155514",
+        "155515",
+        "155516",
+        "155517",
+        "155518",
+        "155519",
+        "155520",
+        "155521",
+        "155522",
+        "155523",
+        "155524",
+        "235685",
+        "235686",
+        "235688",
+        "235689",
+        "235690",
+        "235691",
+        "235692",
+        "235693",
+        "34513",
+        "46658",
+        "50049254",
+        "50070208",
+        "50070209",
+        "50072297",
+        "50240714",
+        "50240715",
+        "50240716",
+        "50240959",
+        "50242402",
+        "50242405",
+        "50254449",
+        "50254450",
+        "50254451",
+        "50254452",
+        "50255074",
+        "50375814",
+        "50375815",
+        "50389868",
+        "50404858",
+        "50421231",
+        "50519928",
+        "50519929",
+        "50519930",
+        "50519931",
+        "50519932",
+        "50519933",
+        "50519934",
+        "50519935",
+        "50519936",
+        "50519937",
+        "50519938",
+        "50519939",
+        "50565138",
+        "50626256",
+        "50626257",
+        "50626258",
+        "50626259",
+        "50626260",
+        "50626261",
+        "50626262",
+        "50626263",
+        "50626264",
+        "50626265",
+        "50626266",
+        "50626267",
+        "50626268",
+        "50652792",
+        "60960",
+        "92900",
+        "92903",
+        "92904",
+        "92905"
+      ],
+      "raw_smiles_with_relative_stereo_flag__r___count": 16,
+      "pmid_21740101_row_count": 13,
+      "pmid_21740101_rows": [
+        {
+          "monomerid": "235685",
+          "affinity_type": "Ki",
+          "affinity": "2e+3",
+          "pmid": "21740101",
+          "doi": "10.3109/14756366.2011.573480",
+          "smile": "N[C@@H](CCCNC(=N)CC=C)C(O)=O",
+          "raw_stereo_relative_flag__r___present": false
+        },
+        {
+          "monomerid": "152700",
+          "affinity_type": "Ki",
+          "affinity": "3.2e+4",
+          "pmid": "21740101",
+          "doi": "10.3109/14756366.2011.573480",
+          "smile": "CCCC(=N)NCCC[C@H](N)C(O)=O |r|",
+          "raw_stereo_relative_flag__r___present": true
+        },
+        {
+          "monomerid": "235686",
+          "affinity_type": "Ki",
+          "affinity": "3.6e+4",
+          "pmid": "21740101",
+          "doi": "10.3109/14756366.2011.573480",
+          "smile": "C\\C=C\\CC(=N)NCCC[C@H](N)C(O)=O",
+          "raw_stereo_relative_flag__r___present": false
+        },
+        {
+          "monomerid": "152699",
+          "affinity_type": "Ki",
+          "affinity": "1.45e+5",
+          "pmid": "21740101",
+          "doi": "10.3109/14756366.2011.573480",
+          "smile": "CCC(=N)NCCC[C@H](N)C(O)=O |r|",
+          "raw_stereo_relative_flag__r___present": true
+        },
+        {
+          "monomerid": "152697",
+          "affinity_type": "Ki",
+          "affinity": "1.155e+6",
+          "pmid": "21740101",
+          "doi": "10.3109/14756366.2011.573480",
+          "smile": "CC(=N)NCCC[C@H](N)C(O)=O |r|",
+          "raw_stereo_relative_flag__r___present": true
+        },
+        {
+          "monomerid": "141899",
+          "affinity_type": "Ki",
+          "affinity": "1.3e+4",
+          "pmid": "21740101",
+          "doi": "10.3109/14756366.2011.573480",
+          "smile": "COCCNC(=N)NCCC[C@H](N)C(O)=O |r|",
+          "raw_stereo_relative_flag__r___present": true
+        },
+        {
+          "monomerid": "235688",
+          "affinity_type": "Ki",
+          "affinity": "9.0e+4",
+          "pmid": "21740101",
+          "doi": "10.3109/14756366.2011.573480",
+          "smile": "CCCNC(=N)NCCC[C@H](N)C(O)=O",
+          "raw_stereo_relative_flag__r___present": false
+        },
+        {
+          "monomerid": "235689",
+          "affinity_type": "Ki",
+          "affinity": "5.8e+4",
+          "pmid": "21740101",
+          "doi": "10.3109/14756366.2011.573480",
+          "smile": "N[C@@H](CCCNC(=N)NCC=C)C(O)=O",
+          "raw_stereo_relative_flag__r___present": false
+        },
+        {
+          "monomerid": "235690",
+          "affinity_type": "Ki",
+          "affinity": "5.7e+4",
+          "pmid": "21740101",
+          "doi": "10.3109/14756366.2011.573480",
+          "smile": "N[C@@H](CCCNC(=N)NCCC=C)C(O)=O",
+          "raw_stereo_relative_flag__r___present": false
+        },
+        {
+          "monomerid": "235691",
+          "affinity_type": "Ki",
+          "affinity": "1.7e+4",
+          "pmid": "21740101",
+          "doi": "10.3109/14756366.2011.573480",
+          "smile": "N[C@@H](CCCNC(=N)NCC#C)C(O)=O",
+          "raw_stereo_relative_flag__r___present": false
+        },
+        {
+          "monomerid": "60960",
+          "affinity_type": "Ki",
+          "affinity": "6.06e+5",
+          "pmid": "21740101",
+          "doi": "10.3109/14756366.2011.573480",
+          "smile": "[H]/N=C(/NCCC[C@@H](C(=O)O)N)\\NCC(F)(F)F",
+          "raw_stereo_relative_flag__r___present": false
+        },
+        {
+          "monomerid": "235692",
+          "affinity_type": "Ki",
+          "affinity": "1.968e+6",
+          "pmid": "21740101",
+          "doi": "10.3109/14756366.2011.573480",
+          "smile": "N[C@@H](CCCNC(=N)N[N+]([O-])=O)C(O)=O",
+          "raw_stereo_relative_flag__r___present": false
+        },
+        {
+          "monomerid": "235693",
+          "affinity_type": "Ki",
+          "affinity": "7.64e+5",
+          "pmid": "21740101",
+          "doi": "10.3109/14756366.2011.573480",
+          "smile": "N[C@@H](CCCNC(=N)NCCC(N)=O)C(O)=O",
+          "raw_stereo_relative_flag__r___present": false
+        }
+      ],
+      "requested_dev_monomers_present": [
+        "141899",
+        "152699"
+      ],
+      "duplicate_pmid_21740101_monomer_141899_extra_doi_row_present": true,
+      "api_returns_release_or_version_field": false,
+      "interpretation": "Small public verification query only; confirms DEV_ONLY records currently exist in BindingDB REST; does not constitute a new downloadable release delta and adds 0 admissible formal samples.",
+      "admissible_new_formal_ki": 0,
+      "admissible_new_formal_kd": 0
+    },
+    "interpretation": "No new BindingDB archive release or admissible direct affinity rows in this bounded check; catalog metadata changes are non-affinity only (one anomalous MySQL dump entry and one PubMed mapping date); release-note totals are aggregate pre-cutoff context with 0 DDAH1 target."
+  },
+  "source_version_cutoff_comparison": [
+    {
+      "comparison_id": "C01",
+      "source_id": "BindingDB_direct",
+      "source_record": "BindingDB_All_202612_tsv.zip archive file",
+      "frozen_version_or_cutoff": "fetched 2026-12-26T10:27:36Z; Last-Modified Thu, 10 Dec 2026 17:19:16 GMT; size 594896669",
+      "frozen_evidence": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_4/bindingdb_full/download_meta.json (SHA 4d8e92fbc869fe6a6090d5d95a732634f37e0988b1a7d66f88313248cb9d6229)",
+      "frozen_sha256": "35d5d09c35e296162a66216d471038e6c3415a7a54a024bc2c1e37149bfcb86c",
+      "live_check_url": "https://www.bindingdb.org/rwd/bind/downloads/BindingDB_All_202612_tsv.zip",
+      "live_fetched_utc": "2026-12-28T05:58:15Z",
+      "live_http_status": 200,
+      "live_cache_path": "bindingdb_all_202612_head.headers.txt",
+      "live_sha256": "e66c0f73b899b4cb452c475ff2b01dc3585c38d190b23a20072a941bcf3531de",
+      "metadata_changed": false,
+      "exact_change_summary": "none; ETag/Last-Modified/Content-Length identical",
+      "new_direct_affinity_data_available": "NO (metadata and MD5 sidecar unchanged; archive body not re-downloaded in this task)",
+      "admissible_new_samples": 0,
+      "interpretation": "UNCHANGED_SINCE_FROZEN_CUTOFF",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C02",
+      "source_id": "BindingDB_direct",
+      "source_record": "BindingDB_All_202612_tsv.md5 sidecar",
+      "frozen_version_or_cutoff": "fetched 2026-12-26T10:26:38Z; MD5 e7742cf2bb73e7febe4430f7bc2f2d3e",
+      "frozen_evidence": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_4/bindingdb_full/download_meta.json md5_sidecar",
+      "frozen_sha256": "a52f2439b62494d28ab58b13d73f39701f239554e60093e2f5557c996b49b0f8",
+      "live_check_url": "https://www.bindingdb.org/rwd/bind/downloads/BindingDB_All_202612_tsv.md5",
+      "live_fetched_utc": "2026-12-28T05:58:15Z",
+      "live_http_status": 200,
+      "live_cache_path": "bindingdb_all_202612_md5_live.body",
+      "live_sha256": "a52f2439b62494d28ab58b13d73f39701f239554e60093e2f5557c996b49b0f8",
+      "metadata_changed": false,
+      "exact_change_summary": "none; sidecar MD5 identical",
+      "new_direct_affinity_data_available": "NO",
+      "admissible_new_samples": 0,
+      "interpretation": "UNCHANGED_MD5_SIDECAR",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C03",
+      "source_id": "BindingDB_direct",
+      "source_record": "Download catalog HTML page",
+      "frozen_version_or_cutoff": "frozen Stage 1.4 snapshot 2026-12-26; 33,352 B",
+      "frozen_evidence": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_4/bindingdb_full/catalog_download.jsp.html",
+      "frozen_sha256": "addc9fa1c1d98fa5d104f88febbfe7abcf5ea382f83d67f83ebc92d6380bbaab",
+      "live_check_url": "https://www.bindingdb.org/rwd/bind/chemsearch/marvin/Download.jsp",
+      "live_fetched_utc": "2026-12-28T05:58:13Z",
+      "live_http_status": 200,
+      "live_cache_path": "bindingdb_catalog_live.body",
+      "live_sha256": "056466bfac261fd3e048b4180cadd013984f7ca5c5967c49a50641a47e7a243d",
+      "metadata_changed": true,
+      "exact_change_summary": "2 visible text changes: MySQL dump size/date anomaly and PubMed ID mapping date only; main BindingDB_All links/dates unchanged",
+      "new_direct_affinity_data_available": "NO (0 new affinity data files/releases linked beyond frozen catalog)",
+      "admissible_new_samples": 0,
+      "interpretation": "KNOWN_NON_AFFINITY_METADATA_CHANGES_ONLY",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C04",
+      "source_id": "BindingDB_direct",
+      "source_record": "Release note 2026-12-23 page",
+      "frozen_version_or_cutoff": "link already present in frozen Stage 1.4 catalog (no later release note listed)",
+      "frozen_evidence": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage1_4/bindingdb_full/catalog_download.jsp.html",
+      "frozen_sha256": "addc9fa1c1d98fa5d104f88febbfe7abcf5ea382f83d67f83ebc92d6380bbaab",
+      "live_check_url": "https://www.bindingdb.org/rwd/bind/downloads/rnotes/BDB_rn2026-12-23.txt",
+      "live_fetched_utc": "2026-12-28T05:58:14Z",
+      "live_http_status": 200,
+      "live_cache_path": "bindingdb_release_notes_20261223.body",
+      "live_sha256": "113bd7840b08f03df72dca11f64b635c12096308f3fd979b669bd73603b2666c",
+      "metadata_changed": false,
+      "exact_change_summary": "note content: 11057 new affinity data, 7050 compounds, 9 targets, 0 DDAH1; no delta file and archive file unchanged",
+      "new_direct_affinity_data_available": "NO DOWNLOADABLE POST-CUTOFF DELTA (website release-note number not independently extractable from a new archive)",
+      "admissible_new_samples": 0,
+      "interpretation": "PRE_CUTOFF_WEBSITE_RELEASE_NOTE_NOT_A_NEW_DOWNLOADABLE_ARCHIVE_RELEASE",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C05",
+      "source_id": "RCSB_PDB",
+      "source_record": "CCD LN5 (ligand in 3I4A)",
+      "frozen_version_or_cutoff": "prior RCSB CCD/structure evidence (revision 2024-09-27T00:00:00.000+00:00)",
+      "frozen_evidence": "benchmarks/docking_search_v2/evidence/step11_stage2_5_4/w1/...json + p1_row_stereochemistry_verdicts.csv",
+      "frozen_sha256": "1c1232f7dcf9e0f9aa01662f99e75a6b253c0674dad459d8dc59bd99069255d7",
+      "live_check_url": "https://data.rcsb.org/rest/v1/core/chemcomp/LN5",
+      "live_fetched_utc": "2026-12-28T06:00:17Z",
+      "live_http_status": 200,
+      "live_cache_path": "live_primary/rcsb_chemcomp_LN5.json",
+      "live_sha256": "1113df5c2a312ec6465b467377ada4037dca3e03b8041221f0bf6ad47cf4e613",
+      "metadata_changed": false,
+      "exact_change_summary": "live key ZYIBCZWVLDODOL-LURJTMIESA-N / chiral atoms 1 / formula C8H17N3O2 matches prior S structure; no affinity data",
+      "new_direct_affinity_data_available": "NO (structure/CCD only)",
+      "admissible_new_samples": 0,
+      "interpretation": "RCSB_CCD_LIVE_STEREO_CORROBORATION_ONLY",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C06",
+      "source_id": "RCSB_PDB",
+      "source_record": "CCD D20 (ligand in 2JAJ)",
+      "frozen_version_or_cutoff": "prior RCSB CCD/structure evidence (revision 2011-06-04T00:00:00.000+00:00)",
+      "frozen_evidence": "benchmarks/docking_search_v2/evidence/step11_stage2_5_4/w1/...json + p1_row_stereochemistry_verdicts.csv",
+      "frozen_sha256": "1c1232f7dcf9e0f9aa01662f99e75a6b253c0674dad459d8dc59bd99069255d7",
+      "live_check_url": "https://data.rcsb.org/rest/v1/core/chemcomp/D20",
+      "live_fetched_utc": "2026-12-28T06:00:18Z",
+      "live_http_status": 200,
+      "live_cache_path": "live_primary/rcsb_chemcomp_D20.json",
+      "live_sha256": "742b0ca837bd6dafd9b3720f96ad6da93c0aee63428bf1031a037c47faa99945",
+      "metadata_changed": false,
+      "exact_change_summary": "live key XMBSMMCPKFDGEO-ZETCQYMHSA-N / chiral atoms 1 / formula C9H20N4O3 matches prior S structure; no affinity data",
+      "new_direct_affinity_data_available": "NO (structure/CCD only)",
+      "admissible_new_samples": 0,
+      "interpretation": "RCSB_CCD_LIVE_STEREO_CORROBORATION_ONLY",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C07",
+      "source_id": "RCSB_PDB",
+      "source_record": "3I4A coordinate CIF (gzip)",
+      "frozen_version_or_cutoff": "frozen Stage 2.5.2 copy 2026-12-27; 121,859 B",
+      "frozen_evidence": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w1/rcsb/cif/3I4A.cif.gz",
+      "frozen_sha256": "bfc2a97413c135447cb2294dee561048b4aa5441b422c1583d309643c2c6ae71",
+      "live_check_url": "https://files.rcsb.org/download/3I4A.cif.gz",
+      "live_fetched_utc": "2026-12-28T06:00:22Z",
+      "live_http_status": 200,
+      "live_cache_path": "live_primary/3I4A.cif.gz",
+      "live_sha256": "bfc2a97413c135447cb2294dee561048b4aa5441b422c1583d309643c2c6ae71",
+      "metadata_changed": false,
+      "exact_change_summary": "byte-identical to frozen coordinate CIF; primary citation 10.1021/bi9007098 / PMID 19663506",
+      "new_direct_affinity_data_available": "NO (coordinates only; no affinity value)",
+      "admissible_new_samples": 0,
+      "interpretation": "COORDINATE_STRUCTURE_UNCHANGED; STEREO_S_STRUCTURE_CORROBORATED; NOT_AN_AFFINITY_SOURCE",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C08",
+      "source_id": "RCSB_PDB",
+      "source_record": "2JAJ coordinate CIF (gzip)",
+      "frozen_version_or_cutoff": "frozen Stage 2.5.2 copy 2026-12-27; 123,644 B",
+      "frozen_evidence": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w1/rcsb/cif/2JAJ.cif.gz",
+      "frozen_sha256": "9daa1108b8958e40ba9009282369f19330186c551447d64ef79003c087466758",
+      "live_check_url": "https://files.rcsb.org/download/2JAJ.cif.gz",
+      "live_fetched_utc": "2026-12-28T06:00:22Z",
+      "live_http_status": 200,
+      "live_cache_path": "live_primary/2JAJ.cif.gz",
+      "live_sha256": "9daa1108b8958e40ba9009282369f19330186c551447d64ef79003c087466758",
+      "metadata_changed": false,
+      "exact_change_summary": "byte-identical to frozen coordinate CIF; primary citation 10.1038/nm1543 / PMID 17273169",
+      "new_direct_affinity_data_available": "NO (coordinates only; no affinity value)",
+      "admissible_new_samples": 0,
+      "interpretation": "COORDINATE_STRUCTURE_UNCHANGED; STEREO_S_STRUCTURE_CORROBORATED; NOT_AN_AFFINITY_SOURCE",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C09",
+      "source_id": "PubChem",
+      "source_record": "CID 44593548 properties",
+      "frozen_version_or_cutoff": "prior Stage 2.5.4 cached properties (IUPACName field, 485 B)",
+      "frozen_evidence": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w1/sources/pubchem_cid_410527.json",
+      "frozen_sha256": "b616054577fbfd5b2a907de98cf2ed96bd29adbf4eba607ac2b0518ed0ddf9fd",
+      "live_check_url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/44593548/property/Title,MolecularFormula,InChI,InChIKey,SMILES,CanonicalSMILES,IsomericSMILES,ConnectivitySMILES/JSON",
+      "live_fetched_utc": "2026-12-28T06:00:24Z",
+      "live_http_status": 200,
+      "live_cache_path": "live_primary/pubchem_cid_44593548_props.json",
+      "live_sha256": "9dc78d3f04dd12f9846047f7aaacc58f9044567b5a935cf761eee181ea1d806f",
+      "metadata_changed": false,
+      "exact_change_summary": "requested Title vs IUPACName only; InChIKey ZYIBCZWVLDODOL-LURJTMIESA-N identical; formula C8H17N3O2",
+      "new_direct_affinity_data_available": "NO (auxiliary chemical metadata only)",
+      "admissible_new_samples": 0,
+      "interpretation": "AUXILIARY_STEREO_S_IDENTITY_CORROBORATED_ONLY; NOT_AFFINITY_SOURCE",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C10",
+      "source_id": "PubChem",
+      "source_record": "CID 11413609 properties",
+      "frozen_version_or_cutoff": "prior Stage 2.5.4 cached properties (IUPACName field, 526 B)",
+      "frozen_evidence": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w1/sources/pubchem_cid_410529.json",
+      "frozen_sha256": "92743d978746e85fc273380b54c93c23ad16bb6eaaf32703e7380ee0ebae0255",
+      "live_check_url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/11413609/property/Title,MolecularFormula,InChI,InChIKey,SMILES,CanonicalSMILES,IsomericSMILES,ConnectivitySMILES/JSON",
+      "live_fetched_utc": "2026-12-28T06:00:25Z",
+      "live_http_status": 200,
+      "live_cache_path": "live_primary/pubchem_cid_11413609_props.json",
+      "live_sha256": "f200fd57b996428ef8fa477863f0c47ff15d22307d2354c6c516acb01bb64cbe",
+      "metadata_changed": false,
+      "exact_change_summary": "requested Title vs IUPACName only; InChIKey XMBSMMCPKFDGEO-ZETCQYMHSA-N identical; formula C9H20N4O3",
+      "new_direct_affinity_data_available": "NO (auxiliary chemical metadata only)",
+      "admissible_new_samples": 0,
+      "interpretation": "AUXILIARY_STEREO_S_IDENTITY_CORROBORATED_ONLY; NOT_AFFINITY_SOURCE",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C11",
+      "source_id": "PubChem",
+      "source_record": "SID 252826949 synonyms",
+      "frozen_version_or_cutoff": "prior Stage 2.5.4 cached SID (3,827 B; identical hash)",
+      "frozen_evidence": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w1/sources/pubchem_sid_252826949.json",
+      "frozen_sha256": "1c390d41baed0975dfd4f71caf3f31c368caad3af07a69ad5f59df6de291879a",
+      "live_check_url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/substance/sid/252826949/JSON",
+      "live_fetched_utc": "2026-12-28T06:00:26Z",
+      "live_http_status": 200,
+      "live_cache_path": "live_primary/pubchem_sid_252826949.json",
+      "live_sha256": "1c390d41baed0975dfd4f71caf3f31c368caad3af07a69ad5f59df6de291879a",
+      "metadata_changed": false,
+      "exact_change_summary": "byte-identical; synonyms ['(S)-2-Amino-5-propionimidamidopentanoic acid (8)', 'BDBM152699']",
+      "new_direct_affinity_data_available": "NO (BindingDB-derived synonym/SID metadata)",
+      "admissible_new_samples": 0,
+      "interpretation": "AUXILIARY_BINDINGDB_DERIVED_METADATA_UNCHANGED",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C12",
+      "source_id": "PubChem",
+      "source_record": "SID 251911201 synonyms",
+      "frozen_version_or_cutoff": "prior Stage 2.5.4 cached SID (4,360 B; identical hash)",
+      "frozen_evidence": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w1/sources/pubchem_sid_251911201.json",
+      "frozen_sha256": "c8bf8155938cbe3cbc5d66b69e95aaf99f1c20f26f2e90007ef4cc3eb14a3596",
+      "live_check_url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/substance/sid/251911201/JSON",
+      "live_fetched_utc": "2026-12-28T06:00:27Z",
+      "live_http_status": 200,
+      "live_cache_path": "live_primary/pubchem_sid_251911201.json",
+      "live_sha256": "c8bf8155938cbe3cbc5d66b69e95aaf99f1c20f26f2e90007ef4cc3eb14a3596",
+      "metadata_changed": false,
+      "exact_change_summary": "byte-identical; synonyms ['BDBM141899', 'US8921421, L-257']",
+      "new_direct_affinity_data_available": "NO (BindingDB-derived synonym/SID metadata)",
+      "admissible_new_samples": 0,
+      "interpretation": "AUXILIARY_BINDINGDB_DERIVED_METADATA_UNCHANGED",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C13",
+      "source_id": "PubChem",
+      "source_record": "AID 1803038 summary",
+      "frozen_version_or_cutoff": "prior Stage 2.5.4 pug_view JSON (14,452 B) vs live REST summary endpoint (2,410 B)",
+      "frozen_evidence": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w1/sources/pubchem_aid_1803038_summary.json",
+      "frozen_sha256": "4d44fa490676397814dee0a6747298196f8871de7c0e94c70a5b1677e91a2f58",
+      "live_check_url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/assay/aid/1803038/summary/JSON",
+      "live_fetched_utc": "2026-12-28T06:00:28Z",
+      "live_http_status": 200,
+      "live_cache_path": "live_primary/pubchem_aid1803038_summary.json",
+      "live_sha256": "7f4c8e57d5b228cd19014fe2b69eff48168fe37ef72c3e21adca43381d122316",
+      "metadata_changed": false,
+      "exact_change_summary": "endpoint/format differs (hash differs) but same AID/source/version: Version 3 Revision 1, LastDataChange {'Year': 2024, 'Month': 11, 'Day': 12}, SID all 13 active 1 inactive 12",
+      "new_direct_affinity_data_available": "NO (same 13 BioAssay rows; BindingDB-derived source)",
+      "admissible_new_samples": 0,
+      "interpretation": "AUXILIARY_BIOASSAY_METADATA_UNCHANGED_ENDPOINT_FORMAT_DIFFERENCE_ONLY",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C14",
+      "source_id": "PubChem",
+      "source_record": "AID 1803038 CSV rows",
+      "frozen_version_or_cutoff": "prior Stage 2.5.4 CSV (2,610 B; identical hash)",
+      "frozen_evidence": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w1/sources/pubchem_aid1803038_csv.csv",
+      "frozen_sha256": "cc7ed46c73c445f6d5619995eed267b54235363c807870e8d5a6522a23144631",
+      "live_check_url": "https://pubchem.ncbi.nlm.nih.gov/rest/pug/assay/aid/1803038/CSV",
+      "live_fetched_utc": "2026-12-28T06:02:20Z",
+      "live_http_status": 200,
+      "live_cache_path": "live_primary/pubchem_aid1803038_csv.csv",
+      "live_sha256": "cc7ed46c73c445f6d5619995eed267b54235363c807870e8d5a6522a23144631",
+      "metadata_changed": false,
+      "exact_change_summary": "byte-identical; 2 target rows include DEV rows SID 251911201 (13,000 nM Ki) and SID 252826949 (145,000 nM Ki), target O94760",
+      "new_direct_affinity_data_available": "NO (same BindingDB-derived DEV rows; not an independent whitelisted source)",
+      "admissible_new_samples": 0,
+      "interpretation": "AUXILIARY_BIOASSAY_ROWS_UNCHANGED_NOT_NEW_ELIGIBLE",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C15",
+      "source_id": "PubMed",
+      "source_record": "PMID 21740101 summary",
+      "frozen_version_or_cutoff": "prior Stage 2.5.4 cache 1,724 B; identical hash",
+      "frozen_evidence": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w1/sources/pubmed_summary.json",
+      "frozen_sha256": "097cdfb1e8cceade87b44001a26798bc202172d6d1cde8028b6b3c1b396c0e5a",
+      "live_check_url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&id=21740101&retmode=json",
+      "live_fetched_utc": "2026-12-28T06:00:29Z",
+      "live_http_status": 200,
+      "live_cache_path": "live_primary/pubmed_21740101_summary.json",
+      "live_sha256": "097cdfb1e8cceade87b44001a26798bc202172d6d1cde8028b6b3c1b396c0e5a",
+      "metadata_changed": false,
+      "exact_change_summary": "byte-identical; article metadata unchanged",
+      "new_direct_affinity_data_available": "NO (citation metadata only)",
+      "admissible_new_samples": 0,
+      "interpretation": "BIBLIOGRAPHIC_METADATA_UNCHANGED",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C16",
+      "source_id": "Crossref",
+      "source_record": "DOI 10.3109/14756366.2011.573480 metadata",
+      "frozen_version_or_cutoff": "prior Stage 2.5.4 cache 6,488 B; identical hash",
+      "frozen_evidence": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w1/sources/crossref_doi.json",
+      "frozen_sha256": "0eb256571c7781d122ac438bca20ac75b208686ed58369a3c11bd987a4b24384",
+      "live_check_url": "https://api.crossref.org/works/10.3109/14756366.2011.573480",
+      "live_fetched_utc": "2026-12-28T06:00:33Z",
+      "live_http_status": 200,
+      "live_cache_path": "live_primary/crossref_doi.json",
+      "live_sha256": "0eb256571c7781d122ac438bca20ac75b208686ed58369a3c11bd987a4b24384",
+      "metadata_changed": false,
+      "exact_change_summary": "byte-identical; same DOI/title/journal/year",
+      "new_direct_affinity_data_available": "NO (citation metadata only)",
+      "admissible_new_samples": 0,
+      "interpretation": "BIBLIOGRAPHIC_METADATA_UNCHANGED",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C17",
+      "source_id": "EuropePMC",
+      "source_record": "PMID 21740101 OA status/search record",
+      "frozen_version_or_cutoff": "prior Stage 2.5.4 cache EXT_ID query (911 B; hash eb4425...)",
+      "frozen_evidence": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w1/sources/europepmc_search.json",
+      "frozen_sha256": "eb442578e18a2d498e67ab50f5a059372d448c02fd2c59daec4ea9f2a8bbee38",
+      "live_check_url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=DOI:10.3109/14756366.2011.573480&format=json",
+      "live_fetched_utc": "2026-12-28T06:00:31Z",
+      "live_http_status": 200,
+      "live_cache_path": "live_primary/europepmc_search.json",
+      "live_sha256": "72de1b8abcaf0b5c486f0894a9c223fc7d7324a279866f2246c0eaf8a5326b63",
+      "metadata_changed": false,
+      "exact_change_summary": "query-string difference explains size/hash change; same hit: isOpenAccess N, inPMC N, hasPDF N, hasSuppl N",
+      "new_direct_affinity_data_available": "NO; no OA full text/supplement available",
+      "admissible_new_samples": 0,
+      "interpretation": "METADATA_QUERY_ONLY_DIFFERENCE; PRIMARY_FULLTEXT_STILL_UNAVAILABLE",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C18",
+      "source_id": "Publisher_TaylorFrancis",
+      "source_record": "2012 article full text/supplement (compound labels/stereo statement)",
+      "frozen_version_or_cutoff": "prior Stage 2.5.4 access attempt 2026-12-27: HTTP 403, no OA copy",
+      "frozen_evidence": "benchmarks/docking_search_v2/evidence/step11_stage2_5_4/w1/step11_stage2_5_4_w1_p1_source_verification_audit.json",
+      "frozen_sha256": "497fd96da074ffc131caca2710134b13b020de0f1cd4545b69c4fc90b7362a89",
+      "live_check_url": "not retried; prior 403 access record",
+      "live_fetched_utc": "",
+      "live_http_status": "",
+      "live_cache_path": "",
+      "live_sha256": "",
+      "metadata_changed": false,
+      "exact_change_summary": "no new access; publisher full text/supplement remains UNRESOLVED",
+      "new_direct_affinity_data_available": "NO ACCESS; 2012 compound label/stereo statement remains UNKNOWN/UNCONFIRMED",
+      "admissible_new_samples": 0,
+      "interpretation": "BLOCKED_PRIOR_403_NOT_RETRIED; UNKNOWN_PRESERVED",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C19",
+      "source_id": "ChEMBL_37",
+      "source_record": "Frozen final 15 groups reference (not re-aggregated)",
+      "frozen_version_or_cutoff": "ChEMBL_37 snapshot frozen in Stage 2.5.1/2.5.2; not re-extracted",
+      "frozen_evidence": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/g4_acquisition_chembl_final15_group_ledger.csv",
+      "frozen_sha256": "f87d9099587d98c18837add149118854b5090bad264c7a4b17a0ee2be1f325c5",
+      "live_check_url": "not queried (rejected source; repeated re-aggregation prohibited)",
+      "live_fetched_utc": "",
+      "live_http_status": "",
+      "live_cache_path": "",
+      "live_sha256": "",
+      "metadata_changed": false,
+      "exact_change_summary": "frozen reference only: 15 kept groups all rejected by license (CC BY-SA 3.0) and binding-site leakage; 0 clean",
+      "new_direct_affinity_data_available": "NO (rejected source and frozen aggregate not repeated)",
+      "admissible_new_samples": 0,
+      "interpretation": "FROZEN_REJECTED_SOURCE_REFERENCE_ONLY_NOT_REAGGREGATED",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    },
+    {
+      "comparison_id": "C20",
+      "source_id": "other_prior_audited_sources",
+      "source_record": "GtoPdb / PDBbind+ / PDBbind legacy / DrugBank / BioLiP / HiQBind / PDSP / Binding_MOAD / LIT-PCBA",
+      "frozen_version_or_cutoff": "prior Stage 2.5.4/2.5.6 checks frozen; not rechecked in 2.5.8",
+      "frozen_evidence": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/public_source_verification_and_reacquisition.csv",
+      "frozen_sha256": "289c83918d6cc999174a64c4ac8d9955cf9b19dd0b3597f687ffa29589974480",
+      "live_check_url": "not rechecked; outside whitelist or access-gated per prior audit",
+      "live_fetched_utc": "",
+      "live_http_status": "",
+      "live_cache_path": "",
+      "live_sha256": "",
+      "metadata_changed": false,
+      "exact_change_summary": "prior status: registration/API key/fee, HTTP 401/403/404, noncommercial/secondary aggregator, or leakage reference; 0 acquired rows",
+      "new_direct_affinity_data_available": "NO (no login/payment/bypass; no new collection authorized)",
+      "admissible_new_samples": 0,
+      "interpretation": "OUTSIDE_CURRENT_WHITELIST_OR_ACCESS_GATED; CANDIDATE ONLY_UNQUANTIFIED",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0
+    }
+  ],
+  "public_primary_source_recheck": {
+    "rcsb_ccd": {
+      "LN5": {
+        "comp_id": "LN5",
+        "name": "N5-(1-iminopropyl)-L-ornithine",
+        "formula": "C8 H17 N3 O2",
+        "formula_compact": "C8H17N3O2",
+        "formula_weight": 187.239,
+        "inchikey": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "inchi_stereo_layer": "6-/m0/s1",
+        "inchi": "InChI=1S/C8H17N3O2/c1-2-7(10)11-5-3-4-6(9)8(12)13/h6H,2-5,9H2,1H3,(H2,10,11)(H,12,13)/t6-/m0/s1",
+        "smiles_stereo_openeye": "[H]/N=C(/CC)\\NCCC[C@@H](C(=O)O)N",
+        "atom_count": 30,
+        "atom_count_chiral": 1,
+        "atom_count_heavy": 13,
+        "initial_deposition_date": "2009-07-07T00:00:00.000+00:00",
+        "revision_date": "2024-09-27T00:00:00.000+00:00",
+        "release_status": "REL"
+      },
+      "D20": {
+        "comp_id": "D20",
+        "name": "N~5~-{IMINO[(2-METHOXYETHYL)AMINO]METHYL}-L-ORNITHINE",
+        "formula": "C9 H20 N4 O3",
+        "formula_compact": "C9H20N4O3",
+        "formula_weight": 232.28,
+        "inchikey": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "inchi_stereo_layer": "7-/m0/s1",
+        "inchi": "InChI=1S/C9H20N4O3/c1-16-6-5-13-9(11)12-4-2-3-7(10)8(14)15/h7H,2-6,10H2,1H3,(H,14,15)(H3,11,12,13)/t7-/m0/s1",
+        "smiles_stereo_openeye": "COCCNC(=N)NCCC[C@@H](C(=O)O)N",
+        "atom_count": 36,
+        "atom_count_chiral": 1,
+        "atom_count_heavy": 16,
+        "initial_deposition_date": "2006-11-29T00:00:00.000+00:00",
+        "revision_date": "2011-06-04T00:00:00.000+00:00",
+        "release_status": "REL"
+      }
+    },
+    "rcsb_entries": {
+      "3I4A": {
+        "pdb_id": "3I4A",
+        "title": "Developing dual and specific inhibitors of dimethylarginine dimethylaminohydrolase-1 and nitric oxide synthase: toward a targeted polypharmacology to control nitric oxide.",
+        "citation_doi": "10.1021/bi9007098",
+        "citation_pmid": "19663506",
+        "journal": "Biochemistry",
+        "year": 2009,
+        "volume": "48",
+        "pages": "8624-8635",
+        "experimental_method": "X-RAY DIFFRACTION"
+      },
+      "2JAJ": {
+        "pdb_id": "2JAJ",
+        "title": "Disruption of methylarginine metabolism impairs vascular homeostasis.",
+        "citation_doi": "10.1038/nm1543",
+        "citation_pmid": "17273169",
+        "journal": "Nat. Med.",
+        "year": 2007,
+        "volume": "13",
+        "pages": "198-203",
+        "experimental_method": "X-RAY DIFFRACTION"
+      }
+    },
+    "pubchem_cids": {
+      "44593548": {
+        "cid": "44593548",
+        "title": "N5-(1-iminopropyl)-L-ornithine",
+        "molecular_formula": "C8H17N3O2",
+        "smiles": "CCC(=NCCC[C@@H](C(=O)O)N)N",
+        "connectivity_smiles": "CCC(=NCCCC(C(=O)O)N)N",
+        "inchi": "InChI=1S/C8H17N3O2/c1-2-7(10)11-5-3-4-6(9)8(12)13/h6H,2-5,9H2,1H3,(H2,10,11)(H,12,13)/t6-/m0/s1",
+        "inchi_key": "ZYIBCZWVLDODOL-LURJTMIESA-N"
+      },
+      "11413609": {
+        "cid": "11413609",
+        "title": "N~5~-{imino[(2-Methoxyethyl)amino]methyl}-L-Ornithine",
+        "molecular_formula": "C9H20N4O3",
+        "smiles": "COCCNC(=NCCC[C@@H](C(=O)O)N)N",
+        "connectivity_smiles": "COCCNC(=NCCCC(C(=O)O)N)N",
+        "inchi": "InChI=1S/C9H20N4O3/c1-16-6-5-13-9(11)12-4-2-3-7(10)8(14)15/h7H,2-6,10H2,1H3,(H,14,15)(H3,11,12,13)/t7-/m0/s1",
+        "inchi_key": "XMBSMMCPKFDGEO-ZETCQYMHSA-N"
+      }
+    },
+    "pubchem_sids": {
+      "252826949": {
+        "sid": "{'id': 252826949, 'version': 1}",
+        "source": {
+          "db": {
+            "name": "BindingDB",
+            "source_id": {
+              "str": "152699"
+            }
+          }
+        },
+        "synonyms": [
+          "(S)-2-Amino-5-propionimidamidopentanoic acid (8)",
+          "BDBM152699"
+        ],
+        "extra_fields": []
+      },
+      "251911201": {
+        "sid": "{'id': 251911201, 'version': 3}",
+        "source": {
+          "db": {
+            "name": "BindingDB",
+            "source_id": {
+              "str": "141899"
+            }
+          }
+        },
+        "synonyms": [
+          "BDBM141899",
+          "US8921421, L-257"
+        ],
+        "extra_fields": []
+      }
+    },
+    "pubchem_aid_summary": {
+      "aid": 1803038,
+      "source_name": "BindingDB",
+      "source_id": "BindingDB_8172_1",
+      "name": "In Vitro hDDAH-1 Assay from Article 10.3109/14756366.2011.573480: \"Designing modulators of dimethylarginine dimethylaminohydrolase (DDAH): a focus on selectivity over arginase.\"",
+      "version": 3,
+      "revision": 1,
+      "last_data_change": {
+        "Year": 2024,
+        "Month": 11,
+        "Day": 12
+      },
+      "sid_count_all": 13,
+      "sid_count_active": 1,
+      "sid_count_inactive": 12,
+      "cid_count_all": 13,
+      "target_accessions": [
+        {
+          "Accession": "O94760",
+          "Name": "N(G),N(G)-dimethylarginine dimethylaminohydrolase 1"
+        }
+      ]
+    },
+    "pubchem_aid_csv": {
+      "total_data_rows": 13,
+      "all_target_accessions": [
+        "O94760"
+      ],
+      "dev_rows": [
+        {
+          "sid": "251911201",
+          "cid": "11413609",
+          "outcome": "Inactive",
+          "result_type": "Ki",
+          "standard_value_uM": "13",
+          "ki_nM": "13000",
+          "target_accession": "O94760",
+          "bindingdb_ligand": "BDBM141899",
+          "smiles": "COCCNC(=NCCC[C@@H](C(=O)O)N)N"
+        },
+        {
+          "sid": "252826949",
+          "cid": "44593548",
+          "outcome": "Inactive",
+          "result_type": "Ki",
+          "standard_value_uM": "145",
+          "ki_nM": "145000",
+          "target_accession": "O94760",
+          "bindingdb_ligand": "BDBM152699",
+          "smiles": "CCC(=NCCC[C@@H](C(=O)O)N)N"
+        }
+      ]
+    },
+    "citations": {
+      "pubmed_21740101": {
+        "title": "Designing modulators of dimethylarginine dimethylaminohydrolase (DDAH): a focus on selectivity over arginase.",
+        "journal": "Journal of enzyme inhibition and medicinal chemistry",
+        "pubdate": "2012 Feb",
+        "epubdate": "2011 Jul 8",
+        "volume": "27",
+        "issue": "1",
+        "pages": "24-8",
+        "doi": "10.3109/14756366.2011.573480",
+        "pmid": "21740101"
+      },
+      "crossref_doi": {
+        "doi": "10.3109/14756366.2011.573480",
+        "title": "Designing modulators of dimethylarginine dimethylaminohydrolase (DDAH): A focus on selectivity over arginase",
+        "container_title": "Journal of Enzyme Inhibition and Medicinal Chemistry",
+        "volume": "27",
+        "issue": "1",
+        "page": "24-28",
+        "published": [
+          [
+            2011,
+            7,
+            8
+          ]
+        ]
+      },
+      "europepmc": {
+        "hit_count": 1,
+        "pmid": "21740101",
+        "doi": "10.3109/14756366.2011.573480",
+        "is_open_access": "N",
+        "in_pmc": "N",
+        "in_epmc": "N",
+        "has_pdf": "N",
+        "has_supplement": "N",
+        "cited_by_count": 8,
+        "first_publication_date": "2011-07-08",
+        "full_text_or_supplement_retrieved": false
+      }
+    },
+    "publisher_fulltext_2012": {
+      "status": "NOT_RETRIED_PRIOR_HTTP_403_AND_NO_OA_COPY",
+      "primary_article_fulltext_available": false,
+      "stereo_statement_confirmed": false,
+      "410527_label_status": "UNKNOWN",
+      "410529_label_status": "MATCH_ABSTRACT_PATENT_ONLY",
+      "new_samples_obtained": 0
+    }
+  },
+  "candidate_verification_rows": [
+    {
+      "row_number": "410527",
+      "bindingdb_record_id": "BDB:410527:Ki",
+      "source_id": "BindingDB_direct",
+      "source_version": "BindingDB_All_202612_tsv.zip (frozen archive Last-Modified 2026-12-10; live HEAD 2026-12-28 unchanged)",
+      "source_archive_sha256": "35d5d09c35e296162a66216d471038e6c3415a7a54a024bc2c1e37149bfcb86c",
+      "archive_live_metadata_status": "UNCHANGED_SINCE_FROZEN_CUTOFF",
+      "record_doi": "10.3109/14756366.2011.573480",
+      "record_pmid": "21740101",
+      "pdb_id": "3I4A",
+      "pdb_ligand_comp_id": "LN5",
+      "pdb_primary_citation_doi": "10.1021/bi9007098",
+      "pdb_primary_citation_pmid": "19663506",
+      "assay_type": "Ki",
+      "assay_relation": "=",
+      "value_nM": 145000.0,
+      "value_uM": 145.0,
+      "unit_and_relation_status": "EXACT_EQUALITY_Ki_nM_VERIFIED; no <, >, <=, >=, ~, IC50, EC50, Kd, kon/koff or thermodynamic substitution",
+      "experimental_ph": 7.4,
+      "experimental_temperature_c": 37.0,
+      "experimental_conditions_summary": "pH 7.4000; 37 C; PubChem AID 1803038 description: colorimetric hDDAH-1 assay, 50 mM potassium phosphate pH 7.4, NMMA substrate 50-1250 uM, 37 C 30 min",
+      "assay_description_source": "PubChem AID 1803038 summary (BindingDB_8172_1)",
+      "dedup_group_id": "G4GROUP:31649e5a97693745d6ff",
+      "dedup_status": "UNIQUE_SINGLE_RECORD_CLEAN_GROUP_IN_FROZEN_RECOVERY; not in 14 conflict groups",
+      "dedup_median_nM": 145000.00000000012,
+      "frozen_leakage_flags": [],
+      "leakage_status": "FROZEN_SCAN_EMPTY_FLAGS; NOTE external non-1801 / Protocol v2.1 section 5.1 exposure-policy decision (P1-08 K101-vs-96) remains owner-open and is not silently promoted",
+      "strict_3d_status": "STRICT_3D_MATCH; ligand LN5 in 3I4A; contact_residues=39; live and frozen CIF SHA256 identical",
+      "license_status": "ELIGIBLE_UNDER_WHITELIST (BindingDB_direct CC BY 4.0); structural metadata also RCSB_PDB CC0",
+      "provided_inchikey": "ZYIBCZWVLDODOL-UHFFFAOYSA-N",
+      "provided_inchikey_stereo_status": "UNSPECIFIED",
+      "resolved_s_inchikey": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+      "live_ccd_inchikey": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+      "live_pubchem_cid_inchikey": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+      "live_pubchem_aid_smiles_inchikey_support": "S_REPORTED_IN_PUBCHEM_AID_CSV_SMILES",
+      "live_ccd_chiral_atom_count": 1,
+      "live_ccd_smiles_stereo": "[H]/N=C(/CC)\\NCCC[C@@H](C(=O)O)N",
+      "provided_vs_structure_key_mismatch": "CONFLICT_UNSPECIFIED_VS_STRUCTURE_STEREO",
+      "provided_key_still_differs_from_s_structure_key": true,
+      "live_public_structure_stereo_verdict": "S_STRUCTURE_CORROBORATED_BY_LIVE_RCSB_CCD_3D_AND_PUBCHEM",
+      "primary_2012_article_experimental_stereo_statement": "UNCONFIRMED",
+      "opposite_enantiomer_experimentally_proven": false,
+      "reported_compound_labels": "1d;(8)",
+      "compound_label_status": "UNKNOWN",
+      "compound_label_evidence": "BindingDB raw ligand label and PubChem SID synonym say 1d/(8); 2012 article full text/supplement remains inaccessible; 2009 paper labels 13=L-IPO/16=L-257 cannot be mixed with 2012 labels.",
+      "compound_label_supported_by_abstract_or_patent": false,
+      "compound_label_primary_2012_fulltext_confirmed": false,
+      "pubchem_aid_outcome": "Inactive",
+      "pubchem_aid_standard_value_uM": "145",
+      "pubchem_aid_ki_nM": "145000",
+      "disposition": "DEV_ONLY_NOT_PROMOTED",
+      "g4_eligible_current_contract": false,
+      "promotion_allowed": false,
+      "actual_verified_formal_increment_ki": 0,
+      "actual_verified_formal_increment_kd": 0,
+      "evidence_reference": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_two_row_evidence.csv; benchmarks/docking_search_v2/evidence/step11_stage2_5_4/w1/p1_row_stereochemistry_verdicts.csv; live cache live_primary/rcsb_chemcomp_*.json + pubchem_*.json",
+      "status_interpretation": "S-stereo structure corroborated by live RCSB CCD/3D and PubChem, but provided BindingDB key remains stereo-unspecified, original source-record conflict unresolved, 2012 primary article/label still UNKNOWN/UNCONFIRMED, and row remains DEV_ONLY with 0 formal gain."
+    },
+    {
+      "row_number": "410529",
+      "bindingdb_record_id": "BDB:410529:Ki",
+      "source_id": "BindingDB_direct",
+      "source_version": "BindingDB_All_202612_tsv.zip (frozen archive Last-Modified 2026-12-10; live HEAD 2026-12-28 unchanged)",
+      "source_archive_sha256": "35d5d09c35e296162a66216d471038e6c3415a7a54a024bc2c1e37149bfcb86c",
+      "archive_live_metadata_status": "UNCHANGED_SINCE_FROZEN_CUTOFF",
+      "record_doi": "10.3109/14756366.2011.573480",
+      "record_pmid": "21740101",
+      "pdb_id": "2JAJ",
+      "pdb_ligand_comp_id": "D20",
+      "pdb_primary_citation_doi": "10.1038/nm1543",
+      "pdb_primary_citation_pmid": "17273169",
+      "assay_type": "Ki",
+      "assay_relation": "=",
+      "value_nM": 13000.0,
+      "value_uM": 13.0,
+      "unit_and_relation_status": "EXACT_EQUALITY_Ki_nM_VERIFIED; no <, >, <=, >=, ~, IC50, EC50, Kd, kon/koff or thermodynamic substitution",
+      "experimental_ph": 7.4,
+      "experimental_temperature_c": 37.0,
+      "experimental_conditions_summary": "pH 7.4000; 37 C; PubChem AID 1803038 description: colorimetric hDDAH-1 assay, 50 mM potassium phosphate pH 7.4, NMMA substrate 50-1250 uM, 37 C 30 min",
+      "assay_description_source": "PubChem AID 1803038 summary (BindingDB_8172_1)",
+      "dedup_group_id": "G4GROUP:5cfd1e4fbce6190a2090",
+      "dedup_status": "UNIQUE_SINGLE_RECORD_CLEAN_GROUP_IN_FROZEN_RECOVERY; not in 14 conflict groups",
+      "dedup_median_nM": 13000.000000000005,
+      "frozen_leakage_flags": [],
+      "leakage_status": "FROZEN_SCAN_EMPTY_FLAGS; NOTE external non-1801 / Protocol v2.1 section 5.1 exposure-policy decision (P1-08 K101-vs-96) remains owner-open and is not silently promoted",
+      "strict_3d_status": "STRICT_3D_MATCH; ligand D20 in 2JAJ; contact_residues=40; live and frozen CIF SHA256 identical",
+      "license_status": "ELIGIBLE_UNDER_WHITELIST (BindingDB_direct CC BY 4.0); structural metadata also RCSB_PDB CC0",
+      "provided_inchikey": "XMBSMMCPKFDGEO-UHFFFAOYSA-N",
+      "provided_inchikey_stereo_status": "UNSPECIFIED",
+      "resolved_s_inchikey": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+      "live_ccd_inchikey": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+      "live_pubchem_cid_inchikey": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+      "live_pubchem_aid_smiles_inchikey_support": "S_REPORTED_IN_PUBCHEM_AID_CSV_SMILES",
+      "live_ccd_chiral_atom_count": 1,
+      "live_ccd_smiles_stereo": "COCCNC(=N)NCCC[C@@H](C(=O)O)N",
+      "provided_vs_structure_key_mismatch": "CONFLICT_UNSPECIFIED_VS_STRUCTURE_STEREO",
+      "provided_key_still_differs_from_s_structure_key": true,
+      "live_public_structure_stereo_verdict": "S_STRUCTURE_CORROBORATED_BY_LIVE_RCSB_CCD_3D_AND_PUBCHEM",
+      "primary_2012_article_experimental_stereo_statement": "UNCONFIRMED",
+      "opposite_enantiomer_experimentally_proven": false,
+      "reported_compound_labels": "2a;L-257",
+      "compound_label_status": "MATCH",
+      "compound_label_evidence": "Accessible 2012 abstract identifies 2a = N(omega)-(2-methoxyethyl)-L-arginine (L-257); patent US8921421 and PubChem synonym agree; 2012 publisher full text remains unavailable.",
+      "compound_label_supported_by_abstract_or_patent": true,
+      "compound_label_primary_2012_fulltext_confirmed": false,
+      "pubchem_aid_outcome": "Inactive",
+      "pubchem_aid_standard_value_uM": "13",
+      "pubchem_aid_ki_nM": "13000",
+      "disposition": "DEV_ONLY_NOT_PROMOTED",
+      "g4_eligible_current_contract": false,
+      "promotion_allowed": false,
+      "actual_verified_formal_increment_ki": 0,
+      "actual_verified_formal_increment_kd": 0,
+      "evidence_reference": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_two_row_evidence.csv; benchmarks/docking_search_v2/evidence/step11_stage2_5_4/w1/p1_row_stereochemistry_verdicts.csv; live cache live_primary/rcsb_chemcomp_*.json + pubchem_*.json",
+      "status_interpretation": "S-stereo structure corroborated by live RCSB CCD/3D and PubChem, but provided BindingDB key remains stereo-unspecified, original source-record conflict unresolved, 2012 primary article/label still UNKNOWN/UNCONFIRMED, and row remains DEV_ONLY with 0 formal gain."
+    }
+  ],
+  "stereochemistry_recheck_summary": {
+    "rows_checked": 2,
+    "provided_key_stereo_unspecified_rows": 2,
+    "live_structure_stereo_s_corroborated_rows": 2,
+    "live_coordinate_cif_matches_frozen_rows": 2,
+    "primary_2012_article_experimental_stereo_confirmed_rows": 0,
+    "opposite_enantiomer_experimentally_proven_rows": 0,
+    "provided_vs_structure_conflict_unresolved_rows": 2,
+    "dev_only_not_promoted_rows": 2,
+    "new_formal_eligible_rows": 0,
+    "formal_eval_increment_ki": 0,
+    "formal_eval_increment_kd": 0,
+    "verdict": "S absolute structure corroborated by live RCSB CCD/3D and PubChem; provided BindingDB keys remain stereo-unspecified/source-conflict; 2012 primary experimental stereo statement and 410527 label unresolved; both rows remain DEV_ONLY, 0 formal increment, no promotion."
+  },
+  "acquisition_route_decisions": [
+    {
+      "route_id": "S258-R01",
+      "route_group": "CURRENT_CONTRACT_LIVE_CHECK_NO_NEW_DATA",
+      "route_label": "BindingDB direct public archive HEAD/MD5 check (current allowed source)",
+      "source_id": "BindingDB_direct",
+      "current_contract_status": "ALLOWED (CC BY 4.0)",
+      "new_data_or_access_needed": "New post-cutoff archive release or new direct-affinity delta not present in frozen snapshot",
+      "actual_check_performed_this_task": "YES: HEAD + MD5 sidecar GET + frozen download_meta comparison (2026-12-28)",
+      "observed_result": "HTTP 200; ETag W/\"594896669-1796923156921\", Last-Modified 2026-12-10 17:19:16 GMT, Content-Length 594,896,669 and MD5 sidecar identical to frozen 2026-12-26 snapshot; no new bytes",
+      "classification": "ACTUAL_VERIFIED_ZERO_NEW_FORMAL_GAIN",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0,
+      "candidate_or_hypothetical_status": "NO_CANDIDATE_GAIN_ON_THIS_ARCHIVE",
+      "candidate_potential_Ki": "0 (from unchanged frozen archive)",
+      "candidate_potential_Kd": "0 (from unchanged frozen archive)",
+      "license_and_units": "BindingDB_direct CC BY 4.0; direct numeric Kd/Ki only; no IC50 substitution",
+      "blocker_or_condition": "Archive unchanged; frozen snapshot already exhausted; no new download performed",
+      "decision": "STOP_THIS_ARCHIVE_AND_MONITOR_FUTURE_RELEASE",
+      "next_action_or_stop_criterion": "Wait for an actual new BindingDB release plus owner-authorized bounded pilot; do not recount frozen data",
+      "evidence_reference": "C01,C02; DOWNLOAD_META frozen SHA 4d8e...; live HEAD cache SHA e66c..."
+    },
+    {
+      "route_id": "S258-R02",
+      "route_group": "CURRENT_CONTRACT_LIVE_CHECK_METADATA_ONLY",
+      "route_label": "BindingDB download catalog page metadata diff (current allowed source)",
+      "source_id": "BindingDB_direct",
+      "current_contract_status": "ALLOWED (CC BY 4.0)",
+      "new_data_or_access_needed": "New direct-affinity release entry/archive link and full hash verification",
+      "actual_check_performed_this_task": "YES: fetched catalog page, compared with frozen catalog",
+      "observed_result": "HTTP 200; 2 visible-line changes: MySQL dump size/date 248.74MB 2026-10-31 -> 0 Bytes 1969-12-31 (anomalous empty metadata) and PubMed ID mapping date 2026-12-26 -> 2026-12-27; main BindingDB_All links/dates unchanged",
+      "classification": "ACTUAL_VERIFIED_ZERO_NEW_FORMAL_GAIN",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0,
+      "candidate_or_hypothetical_status": "NON_AFFINITY_METADATA_CHANGE_ONLY_NO_CANDIDATE_GAIN",
+      "candidate_potential_Ki": "0",
+      "candidate_potential_Kd": "0",
+      "license_and_units": "BindingDB_direct CC BY 4.0; metadata anomaly is not an affinity sample",
+      "blocker_or_condition": "MySQL dump link reports 0 Bytes/1969 timestamp; cannot be treated as data; no new affinity file",
+      "decision": "DO_NOT_COUNT_METADATA_CHANGE; RECORD_ANOMALY_FOR_OWNER",
+      "next_action_or_stop_criterion": "Stop; report anomaly; recheck only if BindingDB publishes a non-empty new release",
+      "evidence_reference": "C03; catalog diff exact 2 lines"
+    },
+    {
+      "route_id": "S258-R03",
+      "route_group": "CURRENT_CONTRACT_PRE_CUTOFF_WEBSITE_NOTE_ONLY",
+      "route_label": "BindingDB release note BDB_rn2026-12-23 (website note, pre-cutoff link)",
+      "source_id": "BindingDB_direct",
+      "current_contract_status": "ALLOWED source but note is not a new downloadable archive delta",
+      "new_data_or_access_needed": "Actual delta archive/records for release-note entries with target DDAH1; not available here",
+      "actual_check_performed_this_task": "YES: fetched release note text (5,421 B; live catalog already linked it before frozen snapshot)",
+      "observed_result": "11,057 new affinity data / 7,050 compounds / 9 new targets / 52 new patent entries; new target list has 0 DDAH1/O94760; archive unchanged; no delta file",
+      "classification": "CANDIDATE_REFERENCE_ONLY_ZERO_ACTUAL_GAIN",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0,
+      "candidate_or_hypothetical_status": "NO_QUANTIFIABLE_CANDIDATE_FOR_DDAH1_FROM_THIS_NOTE",
+      "candidate_potential_Ki": "UNKNOWN (not counted; no delta records)",
+      "candidate_potential_Kd": "UNKNOWN (not counted; no delta records)",
+      "license_and_units": "BindingDB_direct CC BY 4.0 if records were downloadable; no records obtained",
+      "blocker_or_condition": "Only aggregate counts in note; no per-record file; archive Last-Modified 2026-12-10 unchanged; 0 DDAH1 targets named",
+      "decision": "RECORD_AS_FROZEN_AWARE_CONTEXT_NOT_NEW_GAIN",
+      "next_action_or_stop_criterion": "Stop counting until a new archive/delta is published and independently hashed/audited",
+      "evidence_reference": "C04; release note cache SHA 113b..."
+    },
+    {
+      "route_id": "S258-R04",
+      "route_group": "CURRENT_CONTRACT_VERIFICATION_PROBE_LIVE",
+      "route_label": "BindingDB REST getLigandsByPDBs small targeted verification query (3I4A,2JAJ)",
+      "source_id": "BindingDB_REST",
+      "current_contract_status": "Accessible public verification endpoint; BindingDB direct data license CC BY 4.0; not a release dataset",
+      "new_data_or_access_needed": "Only verification of already-known DEV rows; new eligible samples require separate release and contract audit",
+      "actual_check_performed_this_task": "YES: one bounded query (cutoff=1000000, identity=100, response JSON; 36,897 B cache)",
+      "observed_result": "HTTP 200; 129 affinity items for 3I4A/2JAJ; 13 rows PMID 21740101; monomers 152699 (Ki 1.45e5) and 141899 (Ki 1.3e4) present; raw SMILES carry |r| relative stereo flag; 1 extra empty-PMID DOI (10.7270/Q2GH9GP9) row for monomer 141899; response has no release/version field",
+      "classification": "ACTUAL_VERIFIED_ZERO_NEW_FORMAL_GAIN",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0,
+      "candidate_or_hypothetical_status": "EXISTING_2_DEV_ROWS_CONFIRMED_NOT_NEW_SAMPLES",
+      "candidate_potential_Ki": "0 new (2 existing DEV rows still unresolved)",
+      "candidate_potential_Kd": "0 new",
+      "license_and_units": "BindingDB direct values Ki nM (raw 1.45e+5 / 1.3e+4); retained explicit |r| flag; no pH/temperature in this endpoint",
+      "blocker_or_condition": "Endpoint is verification-only, lacks release version, pH/temp/release coverage, and cannot be bulk-harvested; provided keys remain unspecified/conflict",
+      "decision": "USE_ONLY_AS_TARGETED_VERIFICATION; DO_NOT_INGEST_AS_NEW_RELEASE",
+      "next_action_or_stop_criterion": "Stop unless owner authorizes a bounded protocol for endpoint use; no new candidates claimed",
+      "evidence_reference": "bindingdb_rest_pdb_3I4A_2JAJ.json SHA 0f2b...; REST docs SHA 2c17..."
+    },
+    {
+      "route_id": "S258-R05",
+      "route_group": "CURRENT_CONTRACT_FUTURE_DATA_OWNER_DECISION",
+      "route_label": "Future BindingDB direct release prospective reacquisition (next actual archive/delta)",
+      "source_id": "BindingDB_direct",
+      "current_contract_status": "ALLOWED license (CC BY 4.0) but new download/collection not authorized in this task",
+      "new_data_or_access_needed": "Owner authorization for bounded future download and complete leakage/3D/dedup audit",
+      "actual_check_performed_this_task": "NO new archive download; metadata/HEAD only confirmed current archive unchanged",
+      "observed_result": "Potential future gain unknown; 2026-12-23 note has no DDAH1 targets; no evidence future release closes 198/200 gap",
+      "classification": "CANDIDATE_ONLY_UNQUANTIFIED_NOT_COUNTED",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0,
+      "candidate_or_hypothetical_status": "PROSPECTIVE_CANDIDATE_ROUTE_UNVERIFIED_UNQUANTIFIED",
+      "candidate_potential_Ki": "UNKNOWN_NOT_COUNTED",
+      "candidate_potential_Kd": "UNKNOWN_NOT_COUNTED",
+      "license_and_units": "BindingDB_direct CC BY 4.0; direct numeric Kd/Ki only; pH 5-9/temp 4-45/3D/leakage/dedup rules retained",
+      "blocker_or_condition": "No new archive; large download/audit budget and owner approval absent; even optimistic unknown yield far below 200 floor unproven",
+      "decision": "OWNER_DECISION_REQUIRED_FOR_FUTURE_BOUNDED_PILOT_ONLY",
+      "next_action_or_stop_criterion": "Stop now; future owner-approved small pilot only if a real new release appears",
+      "evidence_reference": "C01,C02,C04; Stage 2.5.7 CC-03 route"
+    },
+    {
+      "route_id": "S258-R06",
+      "route_group": "CURRENT_CONTRACT_STRUCTURE_METADATA_ONLY",
+      "route_label": "RCSB PDB current CCD + CIF live stereo/structure check for 3I4A/LN5 and 2JAJ/D20",
+      "source_id": "RCSB_PDB",
+      "current_contract_status": "ALLOWED structure source (CC0 1.0) but NO affinity values",
+      "new_data_or_access_needed": "Independent direct affinity measurement linked to a whitelisted source; none provided by RCSB",
+      "actual_check_performed_this_task": "YES: 4 REST GETs (CCD/entry) + 2 CIF downloads; compared with frozen CIF hashes",
+      "observed_result": "All HTTP 200; CCD LN5 key ZYIBCZWVLDODOL-LURJTMIESA-N; D20 key XMBSMMCPKFDGEO-ZETCQYMHSA-N; live CIFs byte-identical to frozen 3I4A/2JAJ; entries cite 10.1021/bi9007098/19663506 and 10.1038/nm1543/17273169; no affinity values",
+      "classification": "ACTUAL_VERIFIED_ZERO_NEW_FORMAL_GAIN",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0,
+      "candidate_or_hypothetical_status": "NO_AFFINITY_SAMPLE_FROM_STRUCTURE_SOURCE",
+      "candidate_potential_Ki": "0",
+      "candidate_potential_Kd": "0",
+      "license_and_units": "RCSB_PDB CC0 1.0; structural/CCD descriptors only",
+      "blocker_or_condition": "No direct affinity value; cannot add Ki/Kd samples; only corroborates S absolute stereochemistry of the two DEV structures",
+      "decision": "KEEP_AS_STRUCTURE_ONLY_CORROBORATION; DO_NOT_COUNT_AS_AFFINITY",
+      "next_action_or_stop_criterion": "Stop; require independent whitelisted direct affinity record for formal count",
+      "evidence_reference": "C05-C08; live CCD/entry/CIF cache hashes"
+    },
+    {
+      "route_id": "S258-R07",
+      "route_group": "CURRENT_CONTRACT_AUXILIARY_ONLY",
+      "route_label": "PubChem CID/SID/AID live stereo/metadata recheck for 44593548/11413609 and AID 1803038",
+      "source_id": "PubChem",
+      "current_contract_status": "AUXILIARY metadata only; NOT an allowed affinity source in frozen contract whitelist",
+      "new_data_or_access_needed": "Primary direct affinity source; PubChem AID 1803038 is BindingDB-derived and not independent",
+      "actual_check_performed_this_task": "YES: CID/SID property and AID summary/CSV small GETs",
+      "observed_result": "All HTTP 200; CID keys S match CCD; SID synonyms include BDBM152699/BDBM141899; AID Version 3 Rev 1, 13 SID all/1 active/12 inactive; CSV same 13 rows, DEV rows SID 252826949 Ki 145000 nM and SID 251911201 Ki 13000 nM, target O94760",
+      "classification": "ACTUAL_VERIFIED_ZERO_NEW_FORMAL_GAIN",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0,
+      "candidate_or_hypothetical_status": "AUXILIARY_CORROBORATION_ONLY_NO_NEW_AFFINITY_SAMPLES",
+      "candidate_potential_Ki": "0",
+      "candidate_potential_Kd": "0",
+      "license_and_units": "PubChem auxiliary metadata; not in contract license whitelist as affinity source; BindingDB-derived values",
+      "blocker_or_condition": "Not primary/independent and outside whitelist; recorded Ki values are same DEV rows; no new rows",
+      "decision": "AUXILIARY_ONLY_NO_AFFINITY_GAIN; NO PROMOTION",
+      "next_action_or_stop_criterion": "Stop; do not substitute PubChem AID count for BindingDB direct source verification",
+      "evidence_reference": "C09-C14; live PubChem cache hashes"
+    },
+    {
+      "route_id": "S258-R08",
+      "route_group": "CURRENT_CONTRACT_BIBLIOGRAPHIC_ONLY",
+      "route_label": "PubMed/Crossref/EuropePMC live metadata check for PMID 21740101 / DOI 10.3109/14756366.2011.573480",
+      "source_id": "PubMed_Crossref_EuropePMC",
+      "current_contract_status": "Bibliographic metadata only; no affinity rows",
+      "new_data_or_access_needed": "Open full text/supplement to confirm 2012 labels and experimental stereo statement; unavailable",
+      "actual_check_performed_this_task": "YES: PubMed esummary, Crossref work, EuropePMC search GETs",
+      "observed_result": "All HTTP 200; PubMed and Crossref byte-identical to frozen caches; EuropePMC isOpenAccess=N, inPMC=N, hasPDF=N, hasSuppl=N; same PMID/DOI record; no full text/supplement",
+      "classification": "ACTUAL_VERIFIED_ZERO_NEW_FORMAL_GAIN",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0,
+      "candidate_or_hypothetical_status": "NO_NEW_SAMPLE_FROM_BIBLIOGRAPHIC_CHECK",
+      "candidate_potential_Ki": "0",
+      "candidate_potential_Kd": "0",
+      "license_and_units": "Citation metadata; no data rows obtained; OA status false",
+      "blocker_or_condition": "No OA full text/supplement; cannot resolve compound labels or original article experimental stereo statement",
+      "decision": "RECORD_UNCONFIRMED_LABEL_AND_UNRESOLVED_STEREO_PRIMARY_STATEMENT",
+      "next_action_or_stop_criterion": "Stop; require authorized publisher/library access or owner decision",
+      "evidence_reference": "C15-C17; citation extraction"
+    },
+    {
+      "route_id": "S258-R09",
+      "route_group": "CURRENT_CONTRACT_BLOCKED_PRIMARY_ARTICLE_ACCESS",
+      "route_label": "2012 publisher full text/supplement for 410527 label 1d/(8) and original stereo statement",
+      "source_id": "Publisher_TaylorFrancis",
+      "current_contract_status": "Not accessible; prior publisher request HTTP 403",
+      "new_data_or_access_needed": "Institutional/authorized full-text access or author-provided document (no auth/payment/bypass allowed)",
+      "actual_check_performed_this_task": "NO retry of blocked URL (prior Stage 2.5.4 403 retained); EuropePMC checked OA=N",
+      "observed_result": "No full text/supplement; 410527 label 1d/(8) remains UNKNOWN; 410529 label 2a/L-257 supported by abstract/patent only; original experimental stereo statement UNCONFIRMED for both",
+      "classification": "CANDIDATE_EVIDENCE_ROUTE_BLOCKED_UNRESOLVED",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0,
+      "candidate_or_hypothetical_status": "NO_NEW_SAMPLE; WOULD_ONLY_RESOLVE_LABEL_OR_PRIMARY_STATEMENT_FOR_EXISTING_2_DEV_ROWS",
+      "candidate_potential_Ki": "0 new rows; at most could inform owner decision on existing 2 DEV Ki rows (not counted)",
+      "candidate_potential_Kd": "0",
+      "license_and_units": "Publisher content; BindingDB direct rows remain Ki nM equality; no promotion without primary confirmation + owner decision",
+      "blocker_or_condition": "Publisher access blocked (403); no OA copy; primary stereo/label documentation insufficient",
+      "decision": "STOP_UNRESOLVED; PRESERVE_UNKNOWN; NO DEV PROMOTION",
+      "next_action_or_stop_criterion": "Owner/library obtains licensed full text; otherwise stop; never infer opposite enantiomer or label",
+      "evidence_reference": "C18; Stage 2.5.4/2.5.5 two-row evidence"
+    },
+    {
+      "route_id": "S258-R10",
+      "route_group": "FROZEN_REJECTED_REFERENCE_NOT_RECOUNTED",
+      "route_label": "ChEMBL final 15 groups (already rejected by license AND binding-site similarity; do not repeat aggregation)",
+      "source_id": "ChEMBL_37",
+      "current_contract_status": "REJECTED (CC BY-SA 3.0; all 15 binding-site flagged; ligand overlap 1; PDB exposure 2)",
+      "new_data_or_access_needed": "Would require license change + leakage rule change + new primary resolution/dedup/exposure/split audit",
+      "actual_check_performed_this_task": "NO re-aggregation or live re-query; frozen reference read only",
+      "observed_result": "Frozen reference: 0 clean groups from final 15; no addition to formal Ki 2/200, Kd 0/200; not recounted",
+      "classification": "FROZEN_REFERENCE_EXCLUDED_NOT_COUNTED",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0,
+      "candidate_or_hypothetical_status": "HYPOTHETICAL_ONLY_IF_CONTRACT_CHANGED; NOT_NEW_ACQUISITION",
+      "candidate_potential_Ki": "0 (direct Ki none in final 15); hypothetical Kd at most 13-15 only if license+leakage rules rewritten",
+      "candidate_potential_Kd": "13_to_15_HYPOTHETICAL_NOT_COUNTED_ONLY_IF_OWNER_REWRITES_CONTRACT",
+      "license_and_units": "CC BY-SA 3.0 rejected; would violate current license whitelist; no IC50/kinetic conversion",
+      "blocker_or_condition": "License and binding-site leakage (plus 1 ligand overlap, 2 PDB exposure); no clean group; owner policy change required",
+      "decision": "DO_NOT_RECOUNT_OR_PROMOTE; OWNER_ONLY_POLICY_DECISION",
+      "next_action_or_stop_criterion": "Stop under current contract; repeated aggregation prohibited by task",
+      "evidence_reference": "Stage 2.5.7 final15 ledger; frozen references in prior summary"
+    },
+    {
+      "route_id": "S258-R11",
+      "route_group": "OUTSIDE_WHITELIST_OR_ACCESS_GATED_CANDIDATE_ONLY",
+      "route_label": "Other public sources (GtoPdb/PDBbind+/PDBbind legacy/DrugBank/BioLiP/HiQBind/PDSP/Binding_MOAD) and patent/literature beyond OA",
+      "source_id": "multiple_outside_whitelist_or_gated",
+      "current_contract_status": "NOT ALLOWED or access-gated under frozen contract (no login/registration/payment/bypass allowed)",
+      "new_data_or_access_needed": "Owner license decision and authorized access + direct Ki/Kd pH/temp/3D/leakage audit; not authorized here",
+      "actual_check_performed_this_task": "NO new probes; prior frozen 2.5.4/2.5.6 access evidence retained (401/403/404, license/noncommercial/paywall etc.)",
+      "observed_result": "0 rows acquired; prior frozen routes show no accessible whitelisted new samples; access restrictions unresolved",
+      "classification": "CANDIDATE_ONLY_UNQUANTIFIED_ZERO_ACTUAL_GAIN",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0,
+      "candidate_or_hypothetical_status": "UNVERIFIED_OUTSIDE_WHITELIST_CANDIDATE_NOT_COUNTED",
+      "candidate_potential_Ki": "UNKNOWN (unquantified; no acquisition)",
+      "candidate_potential_Kd": "UNKNOWN (unquantified; no acquisition)",
+      "license_and_units": "Outside allowed BindingDB_direct/RCSB_PDB whitelist or restricted terms; not currently usable for formal G4 samples",
+      "blocker_or_condition": "License whitelist, login/API key/payment/403/challenge, noncommercial-only, or secondary aggregation without primary evidence",
+      "decision": "STOP; OWNER_LICENSE_AND_ACCESS_DECISION_ONLY; NO CREDENTIALS OR PAYMENT",
+      "next_action_or_stop_criterion": "Do not retry blocked URLs or bypass; only owner-authorized bounded pilot with contractual permission",
+      "evidence_reference": "C20; Stage 2.5.6 public_source_verification_and_reacquisition.csv; Stage 2.5.4 access log"
+    },
+    {
+      "route_id": "S258-R12",
+      "route_group": "EXISTING_DATA_RESOLUTION_ONLY_NOT_NEW_ACQUISITION",
+      "route_label": "Resolve existing 2 DEV rows + BindingDB conflict union (18 Ki/1 Kd) + ChEMBL conflicts under existing data only",
+      "source_id": "existing_frozen_db_conflicts",
+      "current_contract_status": "Not eligible now; conflict/dev rows excluded by frozen rules; primary verification missing",
+      "new_data_or_access_needed": "Primary records/manuscripts for conflicts; owner decision on dev promotion; new evidence beyond current snapshot",
+      "actual_check_performed_this_task": "NO new resolution beyond live updates on 2 DEV rows; frozen conflict counts referenced only",
+      "observed_result": "2 DEV rows remain DEV_ONLY (formal 0); conflict union hypothetical S2 upper bound = +20 Ki/+4 Kd combined (still 198/200 Ki and 196/200 Kd short); conflicts not selected/promoted by preference",
+      "classification": "HYPOTHETICAL_EXISTING_DATA_ONLY_NOT_COUNTED",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0,
+      "candidate_or_hypothetical_status": "HYPOTHETICAL_UPPER_BOUND_IF_ALL_CONFLICTS_RESOLVED_NOT_ACTUAL",
+      "candidate_potential_Ki": "20 (combined optimistic hypothetical incl 2 dev + 18 conflict) NOT COUNTED",
+      "candidate_potential_Kd": "4 (combined optimistic hypothetical incl 1 BindingDB + 3 ChEMBL conflict) NOT COUNTED",
+      "license_and_units": "BindingDB direct allowed but unresolved primary records; ChEMBL part rejected license; units/relations must stay direct numeric Kd/Ki",
+      "blocker_or_condition": "No primary evidence resolving conflicts; dev promotion not allowed; ChEMBL license/leakage; hypothetical even if resolved cannot close 200 floor",
+      "decision": "DO_NOT_COUNT_EXISTING_DATA_REARRANGEMENT_AS_NEW_ACQUISITION",
+      "next_action_or_stop_criterion": "Stop; new primary records/owner decisions required; not a standalone closure route",
+      "evidence_reference": "Stage 2.5.7 scenario table; Stage 2.5 baseline/recovery conflict groups; this task live DEV recheck"
+    },
+    {
+      "route_id": "S258-R13",
+      "route_group": "POLICY_OR_CONTRACT_CHANGE_DEPENDENT_PROHIBITED",
+      "route_label": "Any contract/license/leakage/IC50/dev-promotion/dedup criteria relaxation",
+      "source_id": "policy_change",
+      "current_contract_status": "PROHIBITED under frozen Protocol v2.2 / G4 contract; no change in this task",
+      "new_data_or_access_needed": "Owner protocol/license amendment (not requested/authorized here)",
+      "actual_check_performed_this_task": "NO policy change, no threshold relaxation, no promotion; all claim flags remain false",
+      "observed_result": "No candidate promoted; official K=101, Ki 2/200, Kd 0/200 unchanged; G4/G6 BLOCKED",
+      "classification": "CONTRACT_CHANGE_DEPENDENT_HYPOTHETICAL_NOT_COUNTED",
+      "actual_verified_new_formal_Ki": 0,
+      "actual_verified_new_formal_Kd": 0,
+      "candidate_or_hypothetical_status": "HYPOTHETICAL_CONTRACT_CHANGE_ONLY_NOT_ACTUAL",
+      "candidate_potential_Ki": "UNKNOWN/NOT_COUNTED",
+      "candidate_potential_Kd": "UNKNOWN/NOT_COUNTED",
+      "license_and_units": "Frozen contract unchanged: allowed = BindingDB_direct (CC BY 4.0), RCSB_PDB (CC0 structure); direct numeric Kd/Ki equality only; no IC50",
+      "blocker_or_condition": "Changing license/leakage/pH/temp/IC50/dedup/dev rules requires owner decision and new independent audit; still no evidence closes 198 gap",
+      "decision": "NOT_AUTHORIZED_AND_NOT_PERFORMED",
+      "next_action_or_stop_criterion": "Stop; do not propose relaxing criteria as a substitute for real new eligible experimental affinity samples",
+      "evidence_reference": "frozen contract SHA 249b...; assertion flags"
+    }
+  ],
+  "frozen_prior_route_count_reference": 21,
+  "stage_denominator_ledger": [
+    {
+      "ledger_id": "D01",
+      "stage": "G4_official_frozen_baseline",
+      "source_id": "BindingDB_direct + RCSB_PDB (frozen Stage 2.5)",
+      "unit": "formal independent-eval samples",
+      "denominator_definition": "official floor 200 Ki + 200 Kd independent eval",
+      "denominator_count": 400,
+      "retained_or_verified_count": "Ki 2 / Kd 0",
+      "excluded_or_dropped_count": "Ki 198 / Kd 200 shortfall",
+      "exclusion_reason_or_scope": "official Stage 1.4 baseline frozen: Tier-A Ki=2, Kd=0; G4 BLOCKED",
+      "status": "OFFICIAL_BASELINE_UNCHANGED",
+      "actual_formal_Ki_gain": 0,
+      "actual_formal_Kd_gain": 0,
+      "evidence_reference": "step11_stage2_5 baseline JSON SHA 8e29...; g4_gate_result"
+    },
+    {
+      "ledger_id": "D02",
+      "stage": "BindingDB_frozen_snapshot_funnel_reference_only",
+      "source_id": "BindingDB_direct",
+      "unit": "frozen BindingDB numeric/strict/clean groups (NOT re-extracted in 2.5.8)",
+      "denominator_definition": "frozen snapshot numeric rows and resulting clean groups",
+      "denominator_count": 9999,
+      "retained_or_verified_count": "9,967 RDKit valid -> strict summary 568 rows/553 valid/548 valid rows; 381 kept groups +14 conflicts = 395; clean 6 (4 baseline overlap + 2 new DEV_ONLY)",
+      "excluded_or_dropped_count": "12,432 rejected rows before numeric; 371 strict invalid records; 14 conflicts; clean new 2 are DEV_ONLY not formal",
+      "exclusion_reason_or_scope": "frozen Stage 2.5.2 reference; new formal increment 0; do not recount as new",
+      "status": "FROZEN_REFERENCE_EXHAUSTED_NOT_REEXTRACTED",
+      "actual_formal_Ki_gain": 0,
+      "actual_formal_Kd_gain": 0,
+      "evidence_reference": "step11_stage2_5_2 JSON SHA ca62...; recovery audit"
+    },
+    {
+      "ledger_id": "D03",
+      "stage": "ChEMBL_frozen_reference_not_reaggregated",
+      "source_id": "ChEMBL_37",
+      "unit": "frozen ChEMBL activity groups (reference only; task prohibits recount)",
+      "denominator_definition": "2,064 screening rows -> 406 Kd accepted -> 37 strict3D -> 18 groups -> 15 kept +3 conflict",
+      "denominator_count": 2064,
+      "retained_or_verified_count": "15 kept groups frozen reference; 0 license-eligible; 0 leakage-clean",
+      "excluded_or_dropped_count": "1,658 screening excluded; 369 strict invalid; 3 conflict groups; all 15 kept rejected by CC BY-SA + binding-site leakage",
+      "exclusion_reason_or_scope": "frozen rejected reference only; NOT re-aggregated in 2.5.8",
+      "status": "FROZEN_REFERENCE_ONLY_REJECTED",
+      "actual_formal_Ki_gain": 0,
+      "actual_formal_Kd_gain": 0,
+      "evidence_reference": "Stage 2.5.1/2.5.2 frozen JSON; Stage 2.5.7 final15 ledger"
+    },
+    {
+      "ledger_id": "D04",
+      "stage": "BindingDB_live_archive_metadata_comparison",
+      "source_id": "BindingDB_direct",
+      "unit": "archive files/metadata fields compared",
+      "denominator_definition": "frozen 2026-12-26 archive metadata vs live 2026-12-28 HEAD/MD5",
+      "denominator_count": 1,
+      "retained_or_verified_count": "identical ETag/Last-Modified/Content-Length/MD5 sidecar/status",
+      "excluded_or_dropped_count": "0 new archive bytes; 0 new rows admitted",
+      "exclusion_reason_or_scope": "no new release; archive unchanged; no body re-downloaded",
+      "status": "NO_NEW_DATA",
+      "actual_formal_Ki_gain": 0,
+      "actual_formal_Kd_gain": 0,
+      "evidence_reference": "C01/C02; frozen download_meta SHA 4d8e...; live cache hashes"
+    },
+    {
+      "ledger_id": "D05",
+      "stage": "BindingDB_live_catalog_metadata_diff",
+      "source_id": "BindingDB_direct",
+      "unit": "visible catalog text lines changed",
+      "denominator_definition": "catalog page visible-line diff",
+      "denominator_count": 2,
+      "retained_or_verified_count": "2 known non-affinity metadata changes",
+      "excluded_or_dropped_count": "0 new affinity release/archive entries",
+      "exclusion_reason_or_scope": "MySQL dump size/date anomaly + PubMed mapping date; no new affinity rows",
+      "status": "METADATA_ONLY_ANOMALY_NO_GAIN",
+      "actual_formal_Ki_gain": 0,
+      "actual_formal_Kd_gain": 0,
+      "evidence_reference": "C03; exact 2-line catalog diff"
+    },
+    {
+      "ledger_id": "D06",
+      "stage": "BindingDB_live_release_note_2026_12_23",
+      "source_id": "BindingDB_direct",
+      "unit": "aggregate website note items (not per-record downloadable samples)",
+      "denominator_definition": "note counts: new affinity data 11,057; new compounds 7,050; new targets 9; new targets DDAH1 0",
+      "denominator_count": 11057,
+      "retained_or_verified_count": "0 DDAH1 targets; 0 download delta; archive unchanged",
+      "excluded_or_dropped_count": "11,057 aggregate affinity mentions not admitted as rows (no record-level file/delta; pre-cutoff link)",
+      "exclusion_reason_or_scope": "aggregate note cannot establish eligible rows; not new archive; do not invent counts",
+      "status": "NOTE_REFERENCE_ONLY_ZERO_ADMISSIBLE",
+      "actual_formal_Ki_gain": 0,
+      "actual_formal_Kd_gain": 0,
+      "evidence_reference": "C04; release note cache SHA 113b..."
+    },
+    {
+      "ledger_id": "D07",
+      "stage": "BindingDB_REST_targeted_probe",
+      "source_id": "BindingDB_REST",
+      "unit": "affinity items returned for 3I4A,2JAJ query (verification only)",
+      "denominator_definition": "REST items returned (bounded query) vs PMID 21740101 rows and DEV monomers",
+      "denominator_count": 129,
+      "retained_or_verified_count": "13 PMID 21740101 rows; monomers 152699+141899 present; 2 DEV rows confirmed; 16 raw |r| SMILES rows",
+      "excluded_or_dropped_count": "127 non-PMID-21740101 items not admitted; 2 DEV rows not promoted; 0 new formal",
+      "exclusion_reason_or_scope": "verification probe only, no release version, protocol/dedup/exposure unresolved; not bulk download",
+      "status": "VERIFICATION_ONLY_NO_NEW_ELIGIBLE",
+      "actual_formal_Ki_gain": 0,
+      "actual_formal_Kd_gain": 0,
+      "evidence_reference": "BDB REST probe JSON SHA 0f2b...; cache log BDB-LIVE-07"
+    },
+    {
+      "ledger_id": "D08",
+      "stage": "public_primary_sources_live_check",
+      "source_id": "RCSB_PDB, PubChem, PubMed, Crossref, EuropePMC, publisher",
+      "unit": "live GET requests and rows/compounds rechecked",
+      "denominator_definition": "22 live log entries (7 BindingDB + 15 primary GETs); 2 compound rows rechecked",
+      "denominator_count": 22,
+      "retained_or_verified_count": "2/2 rows have live S structure corroboration (CCD/3D/PubChem); AID CSV 13 rows; 2/2 DEV rows still not promoted; 0/2 primary 2012 experimental stereo statements confirmed",
+      "excluded_or_dropped_count": "0 new affinity rows/samples admitted; 1 label UNKNOWN, 1 label MATCH (abstract/patent only)",
+      "exclusion_reason_or_scope": "structure/metadata/citation checks do not supply new affinity samples; primary 2012 fulltext inaccessible; PubChem not whitelisted affinity source",
+      "status": "PRIMARY_METADATA_STEREO_CORROBORATION_ONLY",
+      "actual_formal_Ki_gain": 0,
+      "actual_formal_Kd_gain": 0,
+      "evidence_reference": "live source log CSV; candidate verification CSV; C05-C18"
+    },
+    {
+      "ledger_id": "D09",
+      "stage": "DEV_ONLY_candidate_rows",
+      "source_id": "BindingDB_direct",
+      "unit": "existing DEV_ONLY candidate rows",
+      "denominator_definition": "2 candidate rows (410527, 410529)",
+      "denominator_count": 2,
+      "retained_or_verified_count": "2/2 confirmed present in BindingDB live REST and PubChem; 2/2 S structure corroborated live",
+      "excluded_or_dropped_count": "2/2 remain ineligible/dev-only; formal increment 0",
+      "exclusion_reason_or_scope": "provided BindingDB keys stereo-unspecified vs S structure; original conflict unresolved; primary 2012 fulltext stereo/label incomplete (410527 label UNKNOWN); external exposure policy P1-08 open",
+      "status": "DEV_ONLY_NOT_PROMOTED_UNRESOLVED_CONFLICT",
+      "actual_formal_Ki_gain": 0,
+      "actual_formal_Kd_gain": 0,
+      "evidence_reference": "candidate verification table rows 410527/410529"
+    },
+    {
+      "ledger_id": "D10",
+      "stage": "final_actual_verified_increment",
+      "source_id": "all_public_checks_this_task",
+      "unit": "formal independent-eval samples",
+      "denominator_definition": "new actual verified formal samples added to G4",
+      "denominator_count": 0,
+      "retained_or_verified_count": "0 new formal Ki; 0 new formal Kd; official remains Ki 2/200, Kd 0/200; K=101",
+      "excluded_or_dropped_count": "0 eligible new samples admitted; hypothetical/candidate counts explicitly not counted",
+      "exclusion_reason_or_scope": "archive unchanged; no new direct affinity rows; only metadata/structure/stereo confirmation; no promotion",
+      "status": "ZERO_ACTUAL_VERIFIED_NEW_FORMAL_GAIN",
+      "actual_formal_Ki_gain": 0,
+      "actual_formal_Kd_gain": 0,
+      "evidence_reference": "aggregate of D01-D09; candidate rows all 0"
+    }
+  ],
+  "actual_vs_candidate_summary": {
+    "actual_verified_new_formal_Ki": 0,
+    "actual_verified_new_formal_Kd": 0,
+    "actual_verified_new_formal_total": 0,
+    "actual_verified_official_Ki_count": 2,
+    "actual_verified_official_Kd_count": 0,
+    "official_shortfall_Ki": 198,
+    "official_shortfall_Kd": 200,
+    "official_strict_verbatim_K": 101,
+    "newly_eligible_rows": 0,
+    "dev_rows_promoted": 0,
+    "candidate_and_hypothetical_not_counted": [
+      "future BindingDB release data (unknown/unquantified)",
+      "existing 2 DEV rows + BindingDB conflict union optimistic upper bound (combined +20 Ki/+4 Kd incl. ChEMBL conflicts, not counted)",
+      "ChEMBL final 15 kept groups (0 license+leakage clean; not re-aggregated; hypothetical +13 to +15 Kd only under contract change, not counted)",
+      "outside-whitelist/access-gated public sources (0 rows; unquantified)"
+    ],
+    "no_evidence_backed_route_closes_g4_under_current_contract": true
+  },
+  "limitations_and_unknowns": [
+    "BindingDB archive body was not re-downloaded; HEAD/MD5 metadata and archived frozen hash establish unchanged archive metadata, not a new full re-extraction. Live archive last-modified 2026-12-10 and frozen fetched 2026-12-26T10:27:36Z; no new release observed.",
+    "BindingDB catalog MySQL dump link changed to 0 Bytes / 1969-12-31 — anomalous metadata; do not treat it as data; reported for owner.",
+    "Release note 2026-12-23 has aggregate counts only and no delta archive; it was already linked in frozen catalog; 11,057 new affinity aggregate mentions cannot be converted to DDAH1/eligible samples and 0 new targets list DDAH1.",
+    "BindingDB REST query is a small verification endpoint without release version/coverage/pH/temperature fields; result cannot be bulk-ingested or used as a new release sample.",
+    "Live RCSB/PubChem evidence corroborates S absolute structure but does not prove the 2012 assay article's experimental stereo statement; publisher full text/supplement remains inaccessible (prior 403; EuropePMC OA=N, no PDF/supplement). 410527 label 1d/(8) remains UNKNOWN; 410529 label 2a/L-257 matched only via abstract/patent/PubChem synonym.",
+    "Provided BindingDB InChIKeys remain stereo-unspecified and differ from S-structure keys; source-record conflict is unresolved; both rows remain DEV_ONLY (formal 0), and external non-1801/P1-08 Protocol §5.1 exposure-policy decision remains open.",
+    "Even if both DEV rows and all known BindingDB/ChEMBL conflict groups were somehow resolved+promoted under hypothetical conditions, optimistic upper bound is far below 200 floor (Ki <=22/200, Kd <=4/200); no evidence-backed path to G4 closure from existing public data was found.",
+    "Other public databases were not re-queried (prior 401/403/404/registration/payment/noncommercial/outside-whitelist checks frozen); no credentials/login/payment/bypass used. Unknown yields are not counted.",
+    "Source and filter contract unchanged: only BindingDB_direct CC BY 4.0 affinity and RCSB_PDB CC0 structure allowed; ChEMBL CC BY-SA 3.0 rejected; all 15 ChEMBL final groups have binding-site leakage flags; no IC50/kinetic/thermodynamic endpoint conversion; no leakage/dedup threshold relaxation; no promotion."
+  ],
+  "owner_decisions_required": [
+    "Decide whether to authorize a bounded prospective BindingDB direct release acquisition/audit only after a genuinely new release file appears; no acquisition was performed here and future yield is unknown.",
+    "Decide whether to pursue licensed/institutional access to the 2012 article full text/supplement to resolve 410527 label UNKNOWN and the original experimental stereo statement; even then both rows remain DEV_ONLY pending explicit promotion decision and formal eligibility/exposure audit.",
+    "Confirm handling of BindingDB catalog MySQL dump metadata anomaly (0 Bytes/1969) and monitor release notes/catalog for a real new archive.",
+    "Any change to source license whitelist, leakage thresholds (including P1-08 external non-1801 exposure policy), dedup conflicts, or endpoint criteria requires explicit owner protocol amendment; not done here.",
+    "Keep G4/G6 BLOCKED, K=101, claim flags false, locked_v1 absent; no sealing/training/docking/inference/GPU or public approval issuance."
+  ],
+  "output_files": [
+    "step11_stage2_5_8_w1_g4_affinity_acquisition_probe.json",
+    "step11_stage2_5_8_w1_g4_affinity_acquisition_probe.md",
+    "step11_stage2_5_8_w1_source_version_cutoff_comparison.csv",
+    "step11_stage2_5_8_w1_live_source_check_log.csv",
+    "step11_stage2_5_8_w1_candidate_verification_table.csv",
+    "step11_stage2_5_8_w1_acquisition_route_decision_table.csv",
+    "step11_stage2_5_8_w1_stage_denominator_ledger.csv"
+  ],
+  "invariant_checks": {
+    "all_input_evidence_hashes_verified": true,
+    "all_live_cache_hashes_verified": true,
+    "all_frozen_reference_caches_verified": true,
+    "official_Ki_2_of_200": true,
+    "official_Kd_0_of_200": true,
+    "official_strict_verbatim_K_101": true,
+    "G4_STATUS_BLOCKED": true,
+    "G6_STATUS_BLOCKED": true,
+    "all_claim_flags_false": true,
+    "locked_v1_absent": true,
+    "actual_verified_new_formal_Ki_zero": true,
+    "actual_verified_new_formal_Kd_zero": true,
+    "no_contract_license_change_applied": true,
+    "no_leakage_or_dedup_threshold_relaxed": true,
+    "no_dev_row_promoted": true,
+    "no_ic50_or_endpoint_substitution": true,
+    "no_bulk_download_or_authentication": true,
+    "no_network_or_torch_in_generation_script": true,
+    "previous_frozen_evidence_unmodified": true
+  }
+}
