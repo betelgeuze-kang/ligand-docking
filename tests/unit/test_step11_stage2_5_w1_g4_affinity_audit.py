@@ -7,9 +7,10 @@ import csv
 import hashlib
 import json
 import math
+import shutil
 import subprocess
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 
@@ -25,6 +26,13 @@ MAIN_MD = EVIDENCE_DIR / "step11_stage2_5_w1_g4_affinity_audit.md"
 TIER_A_CSV = EVIDENCE_DIR / "tier_a_evidence.csv"
 CLEAN_CSV = EVIDENCE_DIR / "clean_groups_18.csv"
 CONFLICT_CSV = EVIDENCE_DIR / "conflict_groups_16.csv"
+EVIDENCE_REL_DIR = Path("benchmarks/docking_search_v2/evidence/step11_stage2_5/w1")
+EXPECTED_EVIDENCE_RELATIVE_PATHS = {
+    "main_markdown": EVIDENCE_REL_DIR / "step11_stage2_5_w1_g4_affinity_audit.md",
+    "tier_a_evidence_csv": EVIDENCE_REL_DIR / "tier_a_evidence.csv",
+    "clean_groups_csv": EVIDENCE_REL_DIR / "clean_groups_18.csv",
+    "conflict_groups_csv": EVIDENCE_REL_DIR / "conflict_groups_16.csv",
+}
 
 
 def _sha256(path: Path) -> str:
@@ -33,6 +41,82 @@ def _sha256(path: Path) -> str:
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def _validate_recorded_evidence_relative_path(recorded_path: object, expected_rel: Path) -> PurePosixPath:
+    """Check the recorded provenance path without trusting its absolute prefix."""
+    expected = PurePosixPath(expected_rel.as_posix())
+    if expected.is_absolute() or any(part in ("", ".", "..") for part in expected.parts):
+        raise ValueError(f"invalid expected repo-relative path: {expected_rel!s}")
+    if not isinstance(recorded_path, str) or not recorded_path or recorded_path.strip() != recorded_path:
+        raise ValueError("recorded evidence path must be a non-empty trimmed string")
+    if "\x00" in recorded_path or "\\" in recorded_path:
+        raise ValueError(f"recorded evidence path contains forbidden characters: {recorded_path!r}")
+    if recorded_path.startswith("/"):
+        raw_parts = recorded_path.split("/")[1:]
+        if not raw_parts or any(part in ("", ".", "..") for part in raw_parts):
+            raise ValueError(f"recorded evidence path is not canonical: {recorded_path!r}")
+        recorded_parts = PurePosixPath(recorded_path).parts
+        if recorded_parts[-len(expected.parts) :] != expected.parts:
+            raise ValueError(
+                f"recorded evidence path does not end with expected repo-relative path "
+                f"{expected.as_posix()!r}: {recorded_path!r}"
+            )
+    else:
+        raw_parts = recorded_path.split("/")
+        if any(part in ("", ".", "..") for part in raw_parts):
+            raise ValueError(f"recorded evidence path is not canonical: {recorded_path!r}")
+        if PurePosixPath(recorded_path) != expected:
+            raise ValueError(
+                f"recorded evidence path is not the expected repo-relative path "
+                f"{expected.as_posix()!r}: {recorded_path!r}"
+            )
+    return expected
+
+
+def _resolve_evidence_file(meta: dict, key: str, *, root: Path = ROOT) -> Path:
+    """Validate one frozen metadata entry against the current trusted root copy.
+
+    Historical absolute paths in the frozen JSON prove provenance only. They
+    are never used as a fallback for reading, stat'ing, or hashing: the target
+    is always reconstructed from the expected repo-relative path under ``root``.
+    """
+    if key not in EXPECTED_EVIDENCE_RELATIVE_PATHS:
+        raise ValueError(f"unexpected evidence key: {key!r}")
+    if not isinstance(meta, dict):
+        raise ValueError(f"evidence metadata for {key!r} must be an object")
+    expected_rel = EXPECTED_EVIDENCE_RELATIVE_PATHS[key]
+    _validate_recorded_evidence_relative_path(meta.get("path"), expected_rel)
+    expected_sha = meta.get("sha256")
+    expected_bytes = meta.get("bytes")
+    if (
+        not isinstance(expected_sha, str)
+        or len(expected_sha) != 64
+        or any(ch not in "0123456789abcdefABCDEF" for ch in expected_sha)
+    ):
+        raise ValueError(f"invalid sha256 metadata for {key!r}")
+    if not isinstance(expected_bytes, int) or isinstance(expected_bytes, bool) or expected_bytes < 0:
+        raise ValueError(f"invalid byte size metadata for {key!r}")
+    root_resolved = Path(root).resolve()
+    target = (root_resolved / expected_rel).resolve()
+    if not target.is_relative_to(root_resolved):
+        raise ValueError(f"evidence path escapes trusted root {root_resolved}: {target}")
+    if not target.is_file():
+        raise ValueError(f"evidence file missing under trusted root: {target}")
+    size = target.stat().st_size
+    if size != expected_bytes:
+        raise ValueError(f"evidence file size mismatch for {key!r}: {size} != {expected_bytes}")
+    digest = _sha256(target)
+    if digest != expected_sha:
+        raise ValueError(f"evidence file sha256 mismatch for {key!r}: {digest} != {expected_sha}")
+    return target
+
+
+def _copy_frozen_evidence_dir(target_root: Path) -> Path:
+    dest = target_root / EVIDENCE_REL_DIR
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(EVIDENCE_DIR, dest)
+    return dest
 
 
 @pytest.fixture(scope="module")
@@ -333,9 +417,10 @@ class TestCommittedEvidence:
         assert evidence["schema_id"] == audit.SCHEMA_ID
         assert evidence["audit_status"] == "READY_FOR_CENTRAL_REVIEW"
         assert evidence["gate_checks_passed"] is True
+        assert set(evidence["evidence_files"]) == set(EXPECTED_EVIDENCE_RELATIVE_PATHS)
         for key, meta in evidence["evidence_files"].items():
-            p = Path(meta["path"]).resolve()
-            assert p.is_file()
+            p = _resolve_evidence_file(meta, key, root=ROOT)
+            assert p == (ROOT / EXPECTED_EVIDENCE_RELATIVE_PATHS[key]).resolve()
             assert p.stat().st_size == meta["bytes"]
             assert _sha256(p) == meta["sha256"], key
 
@@ -558,3 +643,102 @@ class TestCommittedEvidence:
         limitations = " ".join(evidence["findings_and_limitations"]["limitations"])
         assert "P1-08" in findings or "policy" in findings.lower()
         assert "owner" in limitations.lower()
+
+
+class TestPortableEvidencePaths:
+    def test_relocated_checkout_validates_copied_evidence_files(self, tmp_path, evidence):
+        relocated = tmp_path / "relocated-checkout"
+        _copy_frozen_evidence_dir(relocated)
+        for key, meta in evidence["evidence_files"].items():
+            resolved = _resolve_evidence_file(meta, key, root=relocated)
+            expected = (relocated / EXPECTED_EVIDENCE_RELATIVE_PATHS[key]).resolve()
+            assert resolved == expected
+            assert resolved.is_relative_to(relocated.resolve())
+            assert resolved.is_file()
+
+    @pytest.mark.parametrize(
+        ("damage", "match"),
+        [
+            ("missing", "missing"),
+            ("changed", "sha256"),
+        ],
+    )
+    def test_copy_errors_not_masked_by_historical_absolute_path(self, tmp_path, evidence, damage, match):
+        relocated = tmp_path / damage
+        _copy_frozen_evidence_dir(relocated)
+        rel = EXPECTED_EVIDENCE_RELATIVE_PATHS["clean_groups_csv"]
+        target = relocated / rel
+        if damage == "missing":
+            target.unlink()
+        else:
+            raw = bytearray(target.read_bytes())
+            raw[0] ^= 0x01
+            target.write_bytes(bytes(raw))
+        meta = evidence["evidence_files"]["clean_groups_csv"]
+        # In the original checkout meta["path"] exists and still has the frozen
+        # hash; validation must inspect only the current trusted root copy.
+        with pytest.raises(ValueError, match=match):
+            _resolve_evidence_file(meta, "clean_groups_csv", root=relocated)
+
+    def test_same_name_wrong_directory_and_recorded_path_escape_rejected(self, tmp_path, evidence):
+        meta = evidence["evidence_files"]["clean_groups_csv"]
+        bad_paths = [
+            "/tmp/somewhere-else/clean_groups_18.csv",
+            "/tmp/benchmarks/docking_search_v2/evidence/step11_stage2_5/w1/../w1/clean_groups_18.csv",
+            "/tmp/benchmarks/docking_search_v2/evidence/step11_stage2_5/other/clean_groups_18.csv",
+            "clean_groups_18.csv",
+        ]
+        for bad_path in bad_paths:
+            with pytest.raises(ValueError, match="recorded evidence path"):
+                _resolve_evidence_file({**meta, "path": bad_path}, "clean_groups_csv", root=ROOT)
+
+        relocated = tmp_path / "same-name-wrong-dir"
+        evidence_dir = _copy_frozen_evidence_dir(relocated)
+        wrong_dir = relocated / "some-other-dir"
+        wrong_dir.mkdir()
+        target = relocated / EXPECTED_EVIDENCE_RELATIVE_PATHS["clean_groups_csv"]
+        shutil.move(str(target), str(wrong_dir / target.name))
+        with pytest.raises(ValueError, match="missing"):
+            _resolve_evidence_file(meta, "clean_groups_csv", root=relocated)
+        assert (wrong_dir / target.name).is_file()
+        assert evidence_dir.is_dir()
+
+    @pytest.mark.parametrize(
+        ("damage", "match"),
+        [
+            ("changed_size", "size"),
+            ("changed_same_size", "sha256"),
+            ("wrong_key", "expected repo-relative path"),
+        ],
+    )
+    def test_content_or_metadata_tamper_rejected(self, tmp_path, evidence, damage, match):
+        relocated = tmp_path / damage
+        _copy_frozen_evidence_dir(relocated)
+        rel = EXPECTED_EVIDENCE_RELATIVE_PATHS["tier_a_evidence_csv"]
+        target = relocated / rel
+        meta = dict(evidence["evidence_files"]["tier_a_evidence_csv"])
+        if damage == "changed_size":
+            target.write_bytes(target.read_bytes() + b"x")
+        elif damage == "changed_same_size":
+            raw = bytearray(target.read_bytes())
+            raw[0] ^= 0x01
+            target.write_bytes(bytes(raw))
+        else:
+            meta["path"] = str(target).replace("tier_a_evidence.csv", "clean_groups_18.csv")
+        with pytest.raises(ValueError, match=match):
+            _resolve_evidence_file(meta, "tier_a_evidence_csv", root=relocated)
+
+    def test_symlink_escape_rejected_even_with_matching_bytes(self, tmp_path, evidence):
+        relocated = tmp_path / "symlink-escape"
+        _copy_frozen_evidence_dir(relocated)
+        rel = EXPECTED_EVIDENCE_RELATIVE_PATHS["clean_groups_csv"]
+        target = relocated / rel
+        outside = tmp_path / "outside-scope-clean_groups_18.csv"
+        shutil.copy2(target, outside)
+        target.unlink()
+        try:
+            target.symlink_to(outside)
+        except OSError:
+            pytest.skip("symlinks are not available in this environment")
+        with pytest.raises(ValueError, match="escapes trusted root"):
+            _resolve_evidence_file(evidence["evidence_files"]["clean_groups_csv"], "clean_groups_csv", root=relocated)
