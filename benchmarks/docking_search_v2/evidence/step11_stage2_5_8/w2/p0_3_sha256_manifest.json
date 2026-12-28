@@ -1,0 +1,45 @@
+{
+  "file_count": 7,
+  "files": [
+    {
+      "bytes": 13461,
+      "path": "p0_3_preanalysis_protocol.json",
+      "sha256": "9ca559c95bcd0d5177cf30117c2a8fc1a5f2b705583fa95a009589acb254ba36"
+    },
+    {
+      "bytes": 5921,
+      "path": "p0_3_preanalysis_protocol.md",
+      "sha256": "1396c244e1661ea4110d22c1e11f18542cb9aef73bed9c8fc2d6e330f16de628"
+    },
+    {
+      "bytes": 105591,
+      "path": "p0_3_dependency_audit.json",
+      "sha256": "88660261f7919e54111c812295db2e26374290c8b2f42abf022cc58b1bde1826"
+    },
+    {
+      "bytes": 48002,
+      "path": "p0_3_control_policy_comparison.json",
+      "sha256": "8d5248dfebbba94ede0722885f016ac0a65852a4c8ed4f825d16e33f646cee86"
+    },
+    {
+      "bytes": 13715,
+      "path": "p0_3_pair_summary.tsv",
+      "sha256": "70210d97fe8fe95560da63515f802fbae36bcb902afe093ef9b791feb8520a8a"
+    },
+    {
+      "bytes": 110683,
+      "path": "p0_3_position_metrics.tsv",
+      "sha256": "60f77e62c5b81a3663c70a35b887a1591c903f6abc6f37f03ebbdff490655097"
+    },
+    {
+      "bytes": 11588,
+      "path": "p0_3_REPORT.ko.md",
+      "sha256": "4458bcca3e8cc1b97dadcb810d653fd51b66a6943617bc4666a0a90a9f34d828"
+    }
+  ],
+  "protocol_commit": "24203bd6b7a525bc0b4f88464c09c1388ed30410",
+  "schema_id": "betelgeuze.step11_stage2_5_8_w2_p0_3_sha256_manifest/1.0.0",
+  "stage": "Stage 2.5.8 W2",
+  "task_id": "P0-3",
+  "total_bytes": 308961
+}
