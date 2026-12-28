@@ -14,7 +14,11 @@ M55 = Path("benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w2")
 def transcript(root: Path) -> Path:
     """Keep the original 6,891-byte regression fixture and its logical manifest name."""
     path = root / FIXTURE
-    if path.is_symlink() or not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != DIGEST:
+    if (
+        path.is_symlink()
+        or not path.is_file()
+        or hashlib.sha256(path.read_bytes()).hexdigest() != DIGEST
+    ):
         raise ValueError("missing or modified frozen M55 transcript fixture")
     return path
 
@@ -35,17 +39,27 @@ def source_tip(root: Path, evidence_dir: Path, protocol: str) -> str:
     if direct.returncode != 1:
         raise ValueError(f"cannot resolve protocol history for {protocol}")
     rel = evidence_dir.relative_to(root)
-    if rel not in {M55, M55.parent.parent / "step11_stage2_5_6/w2",
-                   M55.parent.parent / "step11_stage2_5_8/w2"}:
+    if rel not in {
+        M55,
+        M55.parent.parent / "step11_stage2_5_6/w2",
+        M55.parent.parent / "step11_stage2_5_8/w2",
+    }:
         raise ValueError("unexpected W2 evidence root")
 
     def tree(ref: str, path: Path) -> dict[str, bytes]:
-        records = subprocess.check_output([*prefix, "ls-tree", "-rz", ref, "--", path.as_posix()])
-        return {name.decode(): meta for row in records.split(b"\0") if row
-                for meta, name in [row.split(b"\t", 1)]}
+        records = subprocess.check_output(
+            [*prefix, "ls-tree", "-rz", ref, "--", path.as_posix()]
+        )
+        return {
+            name.decode(): meta
+            for row in records.split(b"\0")
+            if row
+            for meta, name in [row.split(b"\t", 1)]
+        }
 
-    if subprocess.run([*prefix, "merge-base", "--is-ancestor", protocol, SOURCE],
-                      capture_output=True).returncode:
+    if subprocess.run(
+        [*prefix, "merge-base", "--is-ancestor", protocol, SOURCE], capture_output=True
+    ).returncode:
         raise ValueError("protocol not in frozen W2 source history")
     original, current = tree(SOURCE, rel), tree("HEAD", rel)
     if rel == M55:

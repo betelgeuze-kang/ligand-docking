@@ -31,7 +31,7 @@ from typing import Any, Mapping, Sequence
 MODULE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = MODULE_DIR.parent.parent
 WORKTREES_ROOT = REPO_ROOT.parent
-DEFAULT_W2_REPO = WORKTREES_ROOT / "step6-wave1-w2"
+DEFAULT_W2_REPO = REPO_ROOT if (REPO_ROOT / ".git").exists() else WORKTREES_ROOT / "step6-wave1-w2"
 DEFAULT_EVIDENCE_DIR = MODULE_DIR / "evidence" / "step11_stage2_5_3" / "w3"
 DEFAULT_PRIVATE_ROOT = Path("/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w3")
 
