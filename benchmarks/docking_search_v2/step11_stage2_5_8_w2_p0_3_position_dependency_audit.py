@@ -35,6 +35,12 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
 
+if __package__:
+    from . import step11_w2_archive as archive
+else:
+    import step11_w2_archive as archive
+
+
 class AuditError(RuntimeError):
     """Raised when frozen-input, denominator, or integrity verification fails."""
 
@@ -449,6 +455,8 @@ def _verify_upstream_manifest(manifest_path: Path, evidence_dir: Path) -> None:
         if not isinstance(rel, str) or rel.startswith("/") or ".." in Path(rel).parts:
             raise AuditError(f"unsafe upstream manifest path: {rel!r}")
         target = evidence_dir / rel
+        if evidence_dir == M55_DIR and rel == archive.TRANSCRIPT and not target.exists():
+            target = archive.transcript(REPO_ROOT)
         if not target.is_file():
             raise AuditError(f"upstream manifest file missing: {target}")
         if target.stat().st_size != int(entry["bytes"]):
@@ -2933,19 +2941,9 @@ def _verify_local_protocol_files(protocol_path: Path = PROTOCOL_JSON) -> None:
 
 def _git_ancestor_check() -> bool:
     try:
-        completed = subprocess.run(
-            ["git", "-C", str(REPO_ROOT), "merge-base", "--is-ancestor", PROTOCOL_COMMIT, "HEAD"],
-            check=False,
-            capture_output=True,
-            text=True,
-        )
-    except OSError as exc:
-        raise AuditError(f"git invocation failed: {exc}") from exc
-    if completed.returncode != 0:
-        raise AuditError(
-            f"protocol commit {PROTOCOL_COMMIT} is not an ancestor of HEAD: "
-            f"{completed.stderr.strip()}"
-        )
+        archive.source_tip(REPO_ROOT, EVIDENCE_DIR, PROTOCOL_COMMIT)
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        raise AuditError(str(exc)) from exc
     return True
 
 

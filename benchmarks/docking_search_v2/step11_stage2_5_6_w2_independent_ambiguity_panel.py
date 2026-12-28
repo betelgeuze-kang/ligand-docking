@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "benchmarks/docking_search_v2") not in sys.path:
     sys.path.insert(0, str(ROOT / "benchmarks/docking_search_v2"))
 
+import step11_w2_archive as archive  # noqa: E402
 import step11_stage2_5_3_w2_multisite_cache_audit as s3  # noqa: E402
 import step11_stage2_5_4_w2_independent_control_panel as s4  # noqa: E402
 import step11_stage2_5_w2_pocket_audit as old  # noqa: E402
@@ -3168,8 +3169,10 @@ def verify_pre_registration_commit(
             raise AuditError(f"pre-registration file SHA mismatch: {name}")
     if _run_git(["cat-file", "-e", f"{commit}^{{commit}}"]).returncode != 0:
         raise AuditError(f"pre-registration commit unavailable: {commit}")
-    if _run_git(["merge-base", "--is-ancestor", commit, "HEAD"]).returncode != 0:
-        raise AuditError("pre-registration commit is not an ancestor of HEAD")
+    try:
+        archive.source_tip(ROOT, EVIDENCE_DIR, commit)
+    except (ValueError, subprocess.CalledProcessError) as exc:
+        raise AuditError(str(exc)) from exc
     parents_proc = _run_git(["rev-list", "--parents", "-n", "1", commit])
     if parents_proc.returncode != 0:
         raise AuditError("cannot resolve pre-registration commit parents")

@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "benchmarks/docking_search_v2") not in sys.path:
     sys.path.insert(0, str(ROOT / "benchmarks/docking_search_v2"))
 
+import step11_w2_archive as archive  # noqa: E402
 import step11_stage2_5_4_w2_independent_control_panel as s4  # noqa: E402
 
 PANEL_ID = "stage2_5_5_w2_independent_multiposition_v1"
@@ -181,7 +182,11 @@ def _fmt(value: Any) -> str:
 
 
 def verify_frozen_inputs(entries: Iterable[Mapping[str, Any]]) -> None:
-    s4.verify_frozen_inputs(entries)
+    s4.verify_frozen_inputs(
+        {**item, "path": str(archive.transcript(ROOT))}
+        if item["path"] == (archive.M55 / archive.TRANSCRIPT).as_posix() else item
+        for item in entries
+    )
 
 
 def _check_prior_sequence_overlap(pre_reg: Mapping[str, Any]) -> None:
@@ -1155,6 +1160,8 @@ def verify_sha256_manifest(evidence_dir: Path | str) -> dict[str, Any]:
         p.name for p in ev.iterdir()
         if p.is_file() and p.name != "sha256_manifest.json" and not p.name.endswith(".tmp")
     }
+    if archive.TRANSCRIPT in listed and archive.TRANSCRIPT not in actual_files:
+        actual_files.add(archive.TRANSCRIPT)
     missing = sorted(set(listed) - actual_files)
     extra = sorted(actual_files - set(listed))
     if missing:
@@ -1163,6 +1170,8 @@ def verify_sha256_manifest(evidence_dir: Path | str) -> dict[str, Any]:
         raise AuditError(f"unlisted evidence files present: {extra}")
     for name, entry in sorted(listed.items()):
         p = ev / name
+        if name == archive.TRANSCRIPT and not p.exists():
+            p = archive.transcript(ROOT)
         if sha256_file(p) != entry["sha256"]:
             raise AuditError(f"manifest SHA mismatch for {name}")
         if p.stat().st_size != int(entry["bytes"]):
@@ -1731,12 +1740,15 @@ def verify_committed_provenance(evidence_dir: Path | str = EVIDENCE_DIR) -> dict
         )
         if proc.returncode != 0:
             raise AuditError(f"frozen commit unavailable: {commit}")
-    anc = subprocess.run(
-        ["git", "-C", str(ROOT), "merge-base", "--is-ancestor", PRE_REGISTRATION_COMMIT, "HEAD"],
-        capture_output=True, text=True, check=False,
-    )
-    if anc.returncode != 0:
-        raise AuditError("pre-registration commit is not an ancestor of current HEAD")
+    try:
+        archive.source_tip(ROOT, EVIDENCE_DIR, PRE_REGISTRATION_COMMIT)
+        fixture = archive.transcript(ROOT)
+        if fixture.read_bytes() != subprocess.check_output(
+            ["git", "-C", str(ROOT), "show", f"HEAD:{archive.FIXTURE.as_posix()}"]
+        ):
+            raise AuditError("M55 fixture differs from HEAD")
+    except (ValueError, subprocess.CalledProcessError) as exc:
+        raise AuditError(str(exc)) from exc
     rel_dir = EVIDENCE_DIR.resolve().relative_to(ROOT.resolve()).as_posix()
     tree_proc = subprocess.run(
         ["git", "-C", str(ROOT), "ls-tree", "-r", "-z", "HEAD", "--", rel_dir],

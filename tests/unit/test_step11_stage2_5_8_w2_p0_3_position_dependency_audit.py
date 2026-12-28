@@ -541,7 +541,7 @@ def test_protocol_commit_lineage_and_file_scope_when_history_available() -> None
             "merge-base",
             "--is-ancestor",
             audit.PROTOCOL_COMMIT,
-            "HEAD",
+            audit.archive.source_tip(ROOT, audit.EVIDENCE_DIR, audit.PROTOCOL_COMMIT),
         ],
         check=False,
         capture_output=True,
