@@ -1,0 +1,1372 @@
+{
+  "ambiguity_boundary_statement": "M56 results establish a separate independent panel result, not replacement of prior denominators or failure counts. No claim of exhaustive structural-space coverage, alternative-control-input audit completion, or MMseqs2 regression is made.",
+  "ambiguity_independence": {
+    "abstention_matches_expected_count": 2,
+    "gate_pass_count": 2,
+    "label_match_count": 2,
+    "m55_ambiguity_pair_count": 2,
+    "m55_ambiguity_unique_structural_pairs": [
+      "4LUF--4LUH"
+    ],
+    "pair_count": 3,
+    "pair_ids": [
+      "M56_A01",
+      "M56_A02",
+      "M56_A03"
+    ],
+    "prior17_ambiguity_gate_pass_count": 0,
+    "prior17_ambiguity_pair_count": 2,
+    "structural_pairs": [
+      "30TX--30TY",
+      "33GZ--33HA",
+      "9OHA--9OJE"
+    ],
+    "unique_structural_pair_count": 3,
+    "unique_target_group_count": 3
+  },
+  "artifacts": {
+    "evidence_dir": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w2",
+    "files": [
+      "audit_summary.json",
+      "recomputed_pair_results.tsv",
+      "recomputed_position_ledger.tsv",
+      "focus_position_trace.json",
+      "strict_metric_summary.json",
+      "ambiguity_independence_limits.json",
+      "prior_reuse_cross_audit.json",
+      "local_source_recheck.json",
+      "tamper_counterexamples.json",
+      "REPORT.ko.md"
+    ],
+    "manifest": "sha256_manifest.json"
+  },
+  "audit_id": "stage2_5_7_w2_m56_rule_label_audit_v1",
+  "claim_boundaries": [
+    "All 8 frozen pairs and all 88 frozen positions were recomputed from frozen ledger fields using the frozen M56 rules; no frozen coordinate mapping was re-run de novo from raw structures.",
+    "Gate pass 6/8, label match 4/8, and joint success 4/8 are distinct metrics; no pre-registered rule, threshold, or expected label was changed.",
+    "M56 has 3 distinct structural-pair/target-group ambiguity controls but does not replace prior 0/2 ambiguity or M55 17 results.",
+    "No alternative control inputs, MMseqs2 regression, new structure selection, docking, training, sealing, approval, push, or central acceptance occurred."
+  ],
+  "focus_pairs": {
+    "focus_definition": "P01/P02: multiposition positive gate passes with observed label INDETERMINATE/UNKNOWN ambiguity; A02: ambiguous-group gate failure with all positions SUPPORTED; N01: domain-matched negative gate failure with PARTIAL overlap.",
+    "focus_pair_count": 4,
+    "focus_pair_ids": [
+      "M56_P01",
+      "M56_P02",
+      "M56_A02",
+      "M56_N01"
+    ],
+    "focus_position_count": 34,
+    "pairs": [
+      {
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "failure_or_abstention_class": "selected_primary_pass",
+        "gate_pass": true,
+        "group": "multiposition_positive_site_matched",
+        "label_match": false,
+        "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "outcome_category": "positive_abstained_under_success_rule",
+        "pair_id": "M56_P01",
+        "position_call_counts": {
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": 3,
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 6
+        },
+        "position_row_count": 9,
+        "query_pdb": "30QJ",
+        "reference_pdb": "30QL"
+      },
+      {
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "failure_or_abstention_class": "selected_primary_pass",
+        "gate_pass": true,
+        "group": "multiposition_positive_site_matched",
+        "label_match": false,
+        "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "outcome_category": "positive_abstained_under_success_rule",
+        "pair_id": "M56_P02",
+        "position_call_counts": {
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": 5,
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 3
+        },
+        "position_row_count": 8,
+        "query_pdb": "7M93",
+        "reference_pdb": "7M95"
+      },
+      {
+        "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "failure_or_abstention_class": "selected_position_pair_gate_failure",
+        "gate_pass": false,
+        "group": "ambiguous_multi_position",
+        "label_match": false,
+        "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "outcome_category": "expected_ambiguity_collapsed",
+        "pair_id": "M56_A02",
+        "position_call_counts": {
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 16
+        },
+        "position_row_count": 16,
+        "query_pdb": "33GZ",
+        "reference_pdb": "33HA"
+      },
+      {
+        "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "failure_or_abstention_class": "selected_position_pair_gate_failure",
+        "gate_pass": false,
+        "group": "domain_matched_pocket_discordant_negative",
+        "label_match": false,
+        "observed_primary_label": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "outcome_category": "negative_pocket_limit_overlap",
+        "pair_id": "M56_N01",
+        "position_call_counts": {
+          "PARTIAL_DOMAIN_POCKET_OVERLAP": 1
+        },
+        "position_row_count": 1,
+        "query_pdb": "36EO",
+        "reference_pdb": "12FO"
+      }
+    ],
+    "remaining_pair_count": 4,
+    "remaining_position_count": 54
+  },
+  "gate_pass_but_label_mismatch": {
+    "affected_pairs": [
+      {
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "group": "multiposition_positive_site_matched",
+        "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "pair_id": "M56_P01",
+        "position_call_counts": {
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": 3,
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 6
+        },
+        "success_rule_id": "multiposition_positive_support"
+      },
+      {
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "group": "multiposition_positive_site_matched",
+        "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "pair_id": "M56_P02",
+        "position_call_counts": {
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": 5,
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 3
+        },
+        "success_rule_id": "multiposition_positive_support"
+      }
+    ],
+    "explanation": "multiposition_positive_support passes when selected sites include at least one SUPPORTED call and remaining disagreement is recorded as UNKNOWN_AMBIGUOUS_LIGAND_POSITION; this gate pass is not exact label agreement with the pre-registered expected label.",
+    "pair_ids": [
+      "M56_P01",
+      "M56_P02"
+    ]
+  },
+  "local_source_recheck": {
+    "core_verdicts_dependent_on_external_sources": false,
+    "file": "local_source_recheck.json",
+    "optional_local_checks_dependent_on_environment": true
+  },
+  "pair_hard_recomputed_checks": {
+    "candidate_inputs_all_invariant": true,
+    "frozen_output_columns_preserved": true,
+    "roster_rows_validated": 8,
+    "roster_share_no_overlap_and_reuse_checks": true
+  },
+  "panel_denominators": {
+    "group_count": 5,
+    "ledger_row_count": 88,
+    "pair_count": 8,
+    "position_count": 88,
+    "structural_pair_count": 8,
+    "target_group_count": 8
+  },
+  "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+  "prior_reuse_summary": {
+    "baseline_preservation_audit": {
+      "m55_ambiguity_row_count": 2,
+      "m55_ambiguity_structural_pairs": [
+        "4LUF--4LUH"
+      ],
+      "m55_ambiguity_text_matches_m56": true,
+      "m55_failed_pair_ids": [
+        "M55_N03",
+        "M55_U01"
+      ],
+      "m55_pair_result_count": 17,
+      "m55_unique_structural_pair_count": 13,
+      "old31_gate_failed_pair_ids": [
+        "P_02",
+        "P_03",
+        "N_10",
+        "N_15"
+      ],
+      "old31_gate_pass_text_matches_m56": true,
+      "old31_pair_result_count": 31,
+      "prior17_pair_result_count": 17,
+      "prior17_unique_structural_pair_count": 16
+    },
+    "prior_control_ligand_union_count": 94,
+    "prior_local_cif_file_count_recomputed": null,
+    "prior_local_cif_unique_pdbs_recomputed": null,
+    "prior_pdb_union_count": 674,
+    "selected_ligand_ccd_overlap": [],
+    "selected_literature_direct_overlap_declared": [],
+    "selected_panel_pdb_count": 16,
+    "selected_reuse_flags": {
+      "baseline_preserved": true,
+      "id_overlap_zero": true,
+      "ligand_overlap_zero": true,
+      "literature_declared_overlap_zero": true,
+      "sequence_overlap_zero": true,
+      "target_group_declared_overlap_zero": true
+    },
+    "selected_sequence_exact_overlap": null,
+    "selected_target_group_overlap": [],
+    "selected_vs_prior_local_cif_inventory_overlap": [
+      "31XQ",
+      "32CS",
+      "7LML",
+      "7LMW"
+    ],
+    "selected_vs_prior_union_pdb_overlap": []
+  },
+  "recomputation": {
+    "all_pairs_match_frozen": true,
+    "all_position_three_call_columns_match_frozen": true,
+    "all_positions_match_frozen": true,
+    "domain_rule_thresholds": {
+      "max_ca_rmsd_angstrom": 4.0,
+      "min_alignment_fraction": 0.5,
+      "min_fraction_ca_within_5A": 0.6,
+      "min_resolved_ca_pairs": 40,
+      "pocket_overlap_partial": 0.2,
+      "pocket_overlap_supported": 0.5
+    },
+    "frozen_input_integrity": {
+      "all_committed_inputs_verified": true,
+      "committed_input_count": 16,
+      "committed_verified_count": 16,
+      "deferred_external_roles": [
+        "frozen_prior_reference_fasta"
+      ],
+      "frozen_input_count": 17,
+      "verified_roles": [
+        "frozen_old13_controls_tsv",
+        "frozen_new9_controls_tsv",
+        "frozen_fresh9_controls_tsv",
+        "frozen_prior17_pre_registration",
+        "frozen_prior17_protocol",
+        "frozen_prior17_pair_results",
+        "frozen_m55_pre_registration",
+        "frozen_m55_protocol",
+        "frozen_m55_pair_results",
+        "frozen_domain_review_97_tsv",
+        "frozen_strict_277_tsv",
+        "frozen_all_573_tsv",
+        "frozen_prior_alt_results_tsv",
+        "frozen_module_s3",
+        "frozen_module_s4",
+        "frozen_module_old_parent"
+      ]
+    },
+    "group_rows_validated": 5,
+    "ledger_summary": {
+      "duplicates": 0,
+      "ledger_rows_verified": 88,
+      "missing": 0
+    },
+    "pair_rows_recomputed": 8,
+    "position_rows_recomputed": 88
+  },
+  "reproduction_commands": [
+    "python3 benchmarks/docking_search_v2/step11_stage2_5_7_w2_m56_rule_label_audit.py audit",
+    "python3 benchmarks/docking_search_v2/step11_stage2_5_7_w2_m56_rule_label_audit.py verify",
+    "python3 -m pytest -q tests/unit/test_step11_stage2_5_7_w2_m56_rule_label_audit.py"
+  ],
+  "schema_id": "betelgeuze.step11_stage2_5_7_w2_m56_rule_label_audit/1.0.0",
+  "scope_note": "Read-only audit of frozen Stage 2.5.6 W2 evidence: full 8-pair/88-position recomputation, strict gate-vs-label metrics, focus-pair trace, ambiguity independence, prior reuse cross-audit, and in-memory tamper counterexamples.",
+  "source_preservation": {
+    "upstream_files_modified_or_rewritten": false,
+    "upstream_frozen_results_preserved": {
+      "gate_failed_pair_ids": [
+        "M56_A02",
+        "M56_N01"
+      ],
+      "gate_pass_count": 6,
+      "gate_pass_denominator": 8,
+      "label_match_count": 4,
+      "label_match_denominator": 8,
+      "label_mismatch_pair_ids": [
+        "M56_A02",
+        "M56_N01",
+        "M56_P01",
+        "M56_P02"
+      ]
+    },
+    "upstream_manifest_entry_count": 16,
+    "upstream_manifest_file_set_exact": true,
+    "upstream_manifest_sha256": "963a75570c15f68be7b9e17ac58bccea7aa227287c18ed0dd9548e9709765c81",
+    "upstream_manifest_verified_file_count": 16,
+    "upstream_pre_registration_sha256": "f39f96e3f4d1469cdadef1972dfb40cd3348682799bf554bae1f1b82a15e10c0",
+    "upstream_preregistration_commit": "4da9645015788d526658416db2e7c92f1bfa4626",
+    "upstream_submission_commit": "fa609dae888336e0934662c78157ac05c1221c32"
+  },
+  "strict_gate_rule_pass_by_success_rule": {
+    "exact_expected_call": {
+      "gate_pass_count": 4,
+      "label_match_count": 4,
+      "pair_count": 6
+    },
+    "multiposition_positive_support": {
+      "gate_pass_count": 2,
+      "label_match_count": 0,
+      "pair_count": 2
+    }
+  },
+  "strict_group_metrics": [
+    {
+      "expected_label_counts": {
+        "UNKNOWN_AMBIGUOUS_LIGAND_POSITION": 3
+      },
+      "failed_pair_ids": [
+        "M56_A02"
+      ],
+      "gate_pass_and_label_match_count": 2,
+      "gate_pass_and_label_match_rate": 0.6666666666666666,
+      "gate_pass_but_label_mismatch_pair_ids": [],
+      "gate_pass_count": 2,
+      "gate_pass_denominator": 3,
+      "gate_pass_rate": 0.6666666666666666,
+      "group": "ambiguous_multi_position",
+      "label_agreement_denominator": 3,
+      "label_match_count": 2,
+      "label_match_rate": 0.6666666666666666,
+      "label_mismatch_pair_ids": [
+        "M56_A02"
+      ],
+      "n_pairs": 3,
+      "observed_label_counts": {
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 1,
+        "UNKNOWN_AMBIGUOUS_LIGAND_POSITION": 2
+      },
+      "success_rule_ids": [
+        "exact_expected_call"
+      ]
+    },
+    {
+      "expected_label_counts": {
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 1
+      },
+      "failed_pair_ids": [
+        "M56_N01"
+      ],
+      "gate_pass_and_label_match_count": 0,
+      "gate_pass_and_label_match_rate": 0.0,
+      "gate_pass_but_label_mismatch_pair_ids": [],
+      "gate_pass_count": 0,
+      "gate_pass_denominator": 1,
+      "gate_pass_rate": 0.0,
+      "group": "domain_matched_pocket_discordant_negative",
+      "label_agreement_denominator": 1,
+      "label_match_count": 0,
+      "label_match_rate": 0.0,
+      "label_mismatch_pair_ids": [
+        "M56_N01"
+      ],
+      "n_pairs": 1,
+      "observed_label_counts": {
+        "PARTIAL_DOMAIN_POCKET_OVERLAP": 1
+      },
+      "success_rule_ids": [
+        "exact_expected_call"
+      ]
+    },
+    {
+      "expected_label_counts": {
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 2
+      },
+      "failed_pair_ids": [],
+      "gate_pass_and_label_match_count": 0,
+      "gate_pass_and_label_match_rate": 0.0,
+      "gate_pass_but_label_mismatch_pair_ids": [
+        "M56_P01",
+        "M56_P02"
+      ],
+      "gate_pass_count": 2,
+      "gate_pass_denominator": 2,
+      "gate_pass_rate": 1.0,
+      "group": "multiposition_positive_site_matched",
+      "label_agreement_denominator": 2,
+      "label_match_count": 0,
+      "label_match_rate": 0.0,
+      "label_mismatch_pair_ids": [
+        "M56_P01",
+        "M56_P02"
+      ],
+      "n_pairs": 2,
+      "observed_label_counts": {
+        "UNKNOWN_AMBIGUOUS_LIGAND_POSITION": 2
+      },
+      "success_rule_ids": [
+        "multiposition_positive_support"
+      ]
+    },
+    {
+      "expected_label_counts": {
+        "NO_DOMAIN_HIT": 1
+      },
+      "failed_pair_ids": [],
+      "gate_pass_and_label_match_count": 1,
+      "gate_pass_and_label_match_rate": 1.0,
+      "gate_pass_but_label_mismatch_pair_ids": [],
+      "gate_pass_count": 1,
+      "gate_pass_denominator": 1,
+      "gate_pass_rate": 1.0,
+      "group": "nonhomolog_negative",
+      "label_agreement_denominator": 1,
+      "label_match_count": 1,
+      "label_match_rate": 1.0,
+      "label_mismatch_pair_ids": [],
+      "n_pairs": 1,
+      "observed_label_counts": {
+        "NO_DOMAIN_HIT": 1
+      },
+      "success_rule_ids": [
+        "exact_expected_call"
+      ]
+    },
+    {
+      "expected_label_counts": {
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 1
+      },
+      "failed_pair_ids": [],
+      "gate_pass_and_label_match_count": 1,
+      "gate_pass_and_label_match_rate": 1.0,
+      "gate_pass_but_label_mismatch_pair_ids": [],
+      "gate_pass_count": 1,
+      "gate_pass_denominator": 1,
+      "gate_pass_rate": 1.0,
+      "group": "single_position_positive",
+      "label_agreement_denominator": 1,
+      "label_match_count": 1,
+      "label_match_rate": 1.0,
+      "label_mismatch_pair_ids": [],
+      "n_pairs": 1,
+      "observed_label_counts": {
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 1
+      },
+      "success_rule_ids": [
+        "exact_expected_call"
+      ]
+    }
+  ],
+  "strict_metric_headline": {
+    "gate_fail_count": 2,
+    "gate_pass_and_label_match_count": 4,
+    "gate_pass_and_label_match_denominator": 8,
+    "gate_pass_and_label_match_rate": 0.5,
+    "gate_pass_but_label_mismatch_count": 2,
+    "gate_rule_pass_count": 6,
+    "gate_rule_pass_denominator": 8,
+    "gate_rule_pass_rate": 0.75,
+    "label_match_count": 4,
+    "label_match_denominator": 8,
+    "label_match_rate": 0.5,
+    "label_mismatch_count": 4,
+    "strict_joint_failure_count": 4
+  },
+  "strict_pair_outcomes": [
+    {
+      "aligned_no_pocket_position_count": 1,
+      "decision_summary": {
+        "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "failed_domain_threshold_positions": [],
+        "gate_pass_recomputed": true,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "observed_primary_label_equals_expected": true
+          },
+          "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+          "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+          "rule": "exact_expected_call"
+        },
+        "label_match_recomputed": true,
+        "observed_primary_label_recomputed": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "position_call_counts": {
+          "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 1,
+          "PARTIAL_DOMAIN_POCKET_OVERLAP": 1
+        },
+        "strict_joint_success": true,
+        "success_rule_id": "exact_expected_call",
+        "summary_text": "gate PASS and label MATCH (UNKNOWN_AMBIGUOUS_LIGAND_POSITION == expected UNKNOWN_AMBIGUOUS_LIGAND_POSITION)."
+      },
+      "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "failure_or_abstention_class": "selected_primary_pass",
+      "gate_minus_label": false,
+      "gate_pass": true,
+      "gate_pass_and_label_match": true,
+      "gate_rule_evaluation": {
+        "conditions": {
+          "observed_primary_label_equals_expected": true
+        },
+        "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "rule": "exact_expected_call"
+      },
+      "group": "ambiguous_multi_position",
+      "indeterminate_position_count": 0,
+      "label_match": true,
+      "no_domain_hit_position_count": 0,
+      "observed_call": "UNRESOLVED_DATA",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "outcome_category": "expected_ambiguity_abstained",
+      "pair_id": "M56_A01",
+      "partial_position_count": 1,
+      "position_call_counts": {
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 1,
+        "PARTIAL_DOMAIN_POCKET_OVERLAP": 1
+      },
+      "position_count": 2,
+      "query_pdb": "9OJE",
+      "query_target_ligand_ccd": "A1CCI",
+      "reference_pdb": "9OHA",
+      "reference_target_ligand_ccd": "0FW",
+      "structural_pair_id": "9OHA--9OJE",
+      "success_rule_id": "exact_expected_call",
+      "supported_position_count": 0,
+      "target_group_id": "UPPS_Q5F5X2",
+      "target_uniprot_accessions": [
+        "Q5F5X2"
+      ]
+    },
+    {
+      "aligned_no_pocket_position_count": 0,
+      "decision_summary": {
+        "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "failed_domain_threshold_positions": [],
+        "gate_pass_recomputed": false,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "observed_primary_label_equals_expected": false
+          },
+          "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+          "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "rule": "exact_expected_call"
+        },
+        "label_match_recomputed": false,
+        "observed_primary_label_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "position_call_counts": {
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 16
+        },
+        "strict_joint_success": false,
+        "success_rule_id": "exact_expected_call",
+        "summary_text": "gate FAIL and label MISMATCH (observed SUPPORTED_DOMAIN_POCKET_OVERLAP != expected UNKNOWN_AMBIGUOUS_LIGAND_POSITION)."
+      },
+      "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "failure_or_abstention_class": "selected_position_pair_gate_failure",
+      "gate_minus_label": false,
+      "gate_pass": false,
+      "gate_pass_and_label_match": false,
+      "gate_rule_evaluation": {
+        "conditions": {
+          "observed_primary_label_equals_expected": false
+        },
+        "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "rule": "exact_expected_call"
+      },
+      "group": "ambiguous_multi_position",
+      "indeterminate_position_count": 0,
+      "label_match": false,
+      "no_domain_hit_position_count": 0,
+      "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "observed_status": "OK_MULTI_POSITION_STABLE",
+      "outcome_category": "expected_ambiguity_collapsed",
+      "pair_id": "M56_A02",
+      "partial_position_count": 0,
+      "position_call_counts": {
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 16
+      },
+      "position_count": 16,
+      "query_pdb": "33GZ",
+      "query_target_ligand_ccd": "A1KNR",
+      "reference_pdb": "33HA",
+      "reference_target_ligand_ccd": "A1KNS",
+      "structural_pair_id": "33GZ--33HA",
+      "success_rule_id": "exact_expected_call",
+      "supported_position_count": 16,
+      "target_group_id": "DHX8_Q14562",
+      "target_uniprot_accessions": [
+        "Q14562"
+      ]
+    },
+    {
+      "aligned_no_pocket_position_count": 20,
+      "decision_summary": {
+        "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "failed_domain_threshold_positions": [
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 6.9714004714909485,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.971400>4.0; within5=0.223881<0.60); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.22388059701492538,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q1xR2",
+            "primary_pocket_overlap": 0.0
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 6.9714004714909485,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.971400>4.0; within5=0.223881<0.60); overlap=0.407407 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.22388059701492538,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q2xR2",
+            "primary_pocket_overlap": 0.4074074074074074
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 7.018775952842775,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=7.018776>4.0; within5=0.197761<0.60); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.19776119402985073,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q3xR2",
+            "primary_pocket_overlap": 0.0
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 7.018775952842775,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=7.018776>4.0; within5=0.197761<0.60); overlap=0.347826 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.19776119402985073,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q4xR2",
+            "primary_pocket_overlap": 0.34782608695652173
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 6.96848225998906,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.968482>4.0; within5=0.257463<0.60); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.2574626865671642,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q5xR2",
+            "primary_pocket_overlap": 0.0
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 6.96848225998906,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.968482>4.0; within5=0.257463<0.60); overlap=0.372093 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.2574626865671642,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q6xR2",
+            "primary_pocket_overlap": 0.37209302325581395
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 6.974298212015933,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.974298>4.0; within5=0.197761<0.60); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.19776119402985073,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q7xR2",
+            "primary_pocket_overlap": 0.0
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 6.974298212015933,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.974298>4.0; within5=0.197761<0.60); overlap=0.375000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.19776119402985073,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q8xR2",
+            "primary_pocket_overlap": 0.375
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 5.36377112084646,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.363771>4.0; within5=0.279851<0.60); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.2798507462686567,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q9xR1",
+            "primary_pocket_overlap": 0.0
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 4.459183981421396,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=4.459184>4.0); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0"
+            ],
+            "fraction_ca_within_5A": 0.8544776119402985,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q9xR2",
+            "primary_pocket_overlap": 0.0
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 5.387236940843371,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.387237>4.0; within5=0.287313<0.60); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.2873134328358209,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q9xR3",
+            "primary_pocket_overlap": 0.0
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 5.356939349635246,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.356939>4.0; within5=0.287313<0.60); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.2873134328358209,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q9xR4",
+            "primary_pocket_overlap": 0.0
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 6.500067139852062,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.500067>4.0; within5=0.365672<0.60); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.3656716417910448,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q9xR5",
+            "primary_pocket_overlap": 0.0
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 5.36377112084646,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.363771>4.0; within5=0.279851<0.60); overlap=0.345679 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.2798507462686567,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q10xR1",
+            "primary_pocket_overlap": 0.345679012345679
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 4.459183981421396,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=4.459184>4.0); overlap=0.382716 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0"
+            ],
+            "fraction_ca_within_5A": 0.8544776119402985,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q10xR2",
+            "primary_pocket_overlap": 0.38271604938271603
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 5.387236940843371,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.387237>4.0; within5=0.287313<0.60); overlap=0.358025 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.2873134328358209,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q10xR3",
+            "primary_pocket_overlap": 0.35802469135802467
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 5.356939349635246,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.356939>4.0; within5=0.287313<0.60); overlap=0.370370 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.2873134328358209,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q10xR4",
+            "primary_pocket_overlap": 0.37037037037037035
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 6.500067139852062,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.500067>4.0; within5=0.365672<0.60); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.3656716417910448,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q10xR5",
+            "primary_pocket_overlap": 0.0
+          }
+        ],
+        "gate_pass_recomputed": true,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "observed_primary_label_equals_expected": true
+          },
+          "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+          "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+          "rule": "exact_expected_call"
+        },
+        "label_match_recomputed": true,
+        "observed_primary_label_recomputed": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "position_call_counts": {
+          "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 20,
+          "PARTIAL_DOMAIN_POCKET_OVERLAP": 12,
+          "WEAK_DOMAIN_NO_POCKET_SUPPORT": 18
+        },
+        "strict_joint_success": true,
+        "success_rule_id": "exact_expected_call",
+        "summary_text": "gate PASS and label MATCH (UNKNOWN_AMBIGUOUS_LIGAND_POSITION == expected UNKNOWN_AMBIGUOUS_LIGAND_POSITION)."
+      },
+      "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "failure_or_abstention_class": "selected_primary_pass",
+      "gate_minus_label": false,
+      "gate_pass": true,
+      "gate_pass_and_label_match": true,
+      "gate_rule_evaluation": {
+        "conditions": {
+          "observed_primary_label_equals_expected": true
+        },
+        "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "rule": "exact_expected_call"
+      },
+      "group": "ambiguous_multi_position",
+      "indeterminate_position_count": 0,
+      "label_match": true,
+      "no_domain_hit_position_count": 0,
+      "observed_call": "UNRESOLVED_DATA",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "outcome_category": "expected_ambiguity_abstained",
+      "pair_id": "M56_A03",
+      "partial_position_count": 12,
+      "position_call_counts": {
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 20,
+        "PARTIAL_DOMAIN_POCKET_OVERLAP": 12,
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT": 18
+      },
+      "position_count": 50,
+      "query_pdb": "30TX",
+      "query_target_ligand_ccd": "9JK",
+      "reference_pdb": "30TY",
+      "reference_target_ligand_ccd": "H3P",
+      "structural_pair_id": "30TX--30TY",
+      "success_rule_id": "exact_expected_call",
+      "supported_position_count": 0,
+      "target_group_id": "PYCR1_P32322",
+      "target_uniprot_accessions": [
+        "P32322"
+      ]
+    },
+    {
+      "aligned_no_pocket_position_count": 0,
+      "decision_summary": {
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "failed_domain_threshold_positions": [
+          {
+            "alignment_fraction_resolved": 0.981651376146789,
+            "ca_rmsd_angstrom": 7.256437990835311,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=7.256438>4.0; within5=0.361371<0.60); overlap=0.986577 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.3613707165109034,
+            "n_resolved_ca_pairs": 321,
+            "pair_position_id": "M56_P01:Q1xR3",
+            "primary_pocket_overlap": 0.9865771812080537
+          },
+          {
+            "alignment_fraction_resolved": 0.981651376146789,
+            "ca_rmsd_angstrom": 5.957372736622911,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.957373>4.0; within5=0.470405<0.60); overlap=0.979866 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.470404984423676,
+            "n_resolved_ca_pairs": 321,
+            "pair_position_id": "M56_P01:Q2xR3",
+            "primary_pocket_overlap": 0.9798657718120806
+          },
+          {
+            "alignment_fraction_resolved": 0.981651376146789,
+            "ca_rmsd_angstrom": 5.956028974391939,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.956029>4.0; within5=0.482866<0.60); overlap=0.986577 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.48286604361370716,
+            "n_resolved_ca_pairs": 321,
+            "pair_position_id": "M56_P01:Q3xR3",
+            "primary_pocket_overlap": 0.9865771812080537
+          }
+        ],
+        "gate_pass_recomputed": true,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "all_selected_calls_supported": false,
+            "all_site_combinations_present": true,
+            "at_least_one_supported": true,
+            "pair_status_unknown_ambiguous": true,
+            "selected_for_primary_count_equals_total": true
+          },
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+          "rule": "multiposition_positive_support"
+        },
+        "label_match_recomputed": false,
+        "observed_primary_label_recomputed": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "position_call_counts": {
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": 3,
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 6
+        },
+        "strict_joint_success": false,
+        "success_rule_id": "multiposition_positive_support",
+        "summary_text": "gate PASS via multiposition_positive_support but label MISMATCH (observed UNKNOWN_AMBIGUOUS_LIGAND_POSITION != expected SUPPORTED_DOMAIN_POCKET_OVERLAP); gate pass is not label agreement."
+      },
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "failure_or_abstention_class": "selected_primary_pass",
+      "gate_minus_label": true,
+      "gate_pass": true,
+      "gate_pass_and_label_match": false,
+      "gate_rule_evaluation": {
+        "conditions": {
+          "all_selected_calls_supported": false,
+          "all_site_combinations_present": true,
+          "at_least_one_supported": true,
+          "pair_status_unknown_ambiguous": true,
+          "selected_for_primary_count_equals_total": true
+        },
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "rule": "multiposition_positive_support"
+      },
+      "group": "multiposition_positive_site_matched",
+      "indeterminate_position_count": 3,
+      "label_match": false,
+      "no_domain_hit_position_count": 0,
+      "observed_call": "UNRESOLVED_DATA",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "outcome_category": "positive_abstained_under_success_rule",
+      "pair_id": "M56_P01",
+      "partial_position_count": 0,
+      "position_call_counts": {
+        "INDETERMINATE_WEAK_DOMAIN_POCKET": 3,
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 6
+      },
+      "position_count": 9,
+      "query_pdb": "30QJ",
+      "query_target_ligand_ccd": "A1J7D",
+      "reference_pdb": "30QL",
+      "reference_target_ligand_ccd": "A1J7E",
+      "structural_pair_id": "30QJ--30QL",
+      "success_rule_id": "multiposition_positive_support",
+      "supported_position_count": 6,
+      "target_group_id": "QPCT_Q16769",
+      "target_uniprot_accessions": [
+        "Q16769"
+      ]
+    },
+    {
+      "aligned_no_pocket_position_count": 0,
+      "decision_summary": {
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "failed_domain_threshold_positions": [
+          {
+            "alignment_fraction_resolved": 1.0,
+            "ca_rmsd_angstrom": 6.172393128437082,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.172393>4.0; within5=0.225610<0.60); overlap=0.796407 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.22560975609756098,
+            "n_resolved_ca_pairs": 164,
+            "pair_position_id": "M56_P02:Q1xR2",
+            "primary_pocket_overlap": 0.7964071856287425
+          },
+          {
+            "alignment_fraction_resolved": 1.0,
+            "ca_rmsd_angstrom": 5.660016491624324,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.660016>4.0; within5=0.140244<0.60); overlap=0.791411 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.1402439024390244,
+            "n_resolved_ca_pairs": 164,
+            "pair_position_id": "M56_P02:Q2xR2",
+            "primary_pocket_overlap": 0.7914110429447853
+          },
+          {
+            "alignment_fraction_resolved": 0.9634146341463414,
+            "ca_rmsd_angstrom": 5.4256739665013605,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.425674>4.0); overlap=0.779661 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0"
+            ],
+            "fraction_ca_within_5A": 0.6392405063291139,
+            "n_resolved_ca_pairs": 158,
+            "pair_position_id": "M56_P02:Q3xR1",
+            "primary_pocket_overlap": 0.7796610169491526
+          },
+          {
+            "alignment_fraction_resolved": 0.9634146341463414,
+            "ca_rmsd_angstrom": 8.693761536171266,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=8.693762>4.0; within5=0.025316<0.60); overlap=0.760736 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.02531645569620253,
+            "n_resolved_ca_pairs": 158,
+            "pair_position_id": "M56_P02:Q3xR2",
+            "primary_pocket_overlap": 0.7607361963190185
+          },
+          {
+            "alignment_fraction_resolved": 0.9878048780487805,
+            "ca_rmsd_angstrom": 7.270782191929659,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=7.270782>4.0; within5=0.037037<0.60); overlap=0.822086 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.037037037037037035,
+            "n_resolved_ca_pairs": 162,
+            "pair_position_id": "M56_P02:Q4xR2",
+            "primary_pocket_overlap": 0.8220858895705522
+          }
+        ],
+        "gate_pass_recomputed": true,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "all_selected_calls_supported": false,
+            "all_site_combinations_present": true,
+            "at_least_one_supported": true,
+            "pair_status_unknown_ambiguous": true,
+            "selected_for_primary_count_equals_total": true
+          },
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+          "rule": "multiposition_positive_support"
+        },
+        "label_match_recomputed": false,
+        "observed_primary_label_recomputed": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "position_call_counts": {
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": 5,
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 3
+        },
+        "strict_joint_success": false,
+        "success_rule_id": "multiposition_positive_support",
+        "summary_text": "gate PASS via multiposition_positive_support but label MISMATCH (observed UNKNOWN_AMBIGUOUS_LIGAND_POSITION != expected SUPPORTED_DOMAIN_POCKET_OVERLAP); gate pass is not label agreement."
+      },
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "failure_or_abstention_class": "selected_primary_pass",
+      "gate_minus_label": true,
+      "gate_pass": true,
+      "gate_pass_and_label_match": false,
+      "gate_rule_evaluation": {
+        "conditions": {
+          "all_selected_calls_supported": false,
+          "all_site_combinations_present": true,
+          "at_least_one_supported": true,
+          "pair_status_unknown_ambiguous": true,
+          "selected_for_primary_count_equals_total": true
+        },
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "rule": "multiposition_positive_support"
+      },
+      "group": "multiposition_positive_site_matched",
+      "indeterminate_position_count": 5,
+      "label_match": false,
+      "no_domain_hit_position_count": 0,
+      "observed_call": "UNRESOLVED_DATA",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "outcome_category": "positive_abstained_under_success_rule",
+      "pair_id": "M56_P02",
+      "partial_position_count": 0,
+      "position_call_counts": {
+        "INDETERMINATE_WEAK_DOMAIN_POCKET": 5,
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 3
+      },
+      "position_count": 8,
+      "query_pdb": "7M93",
+      "query_target_ligand_ccd": "YT1",
+      "reference_pdb": "7M95",
+      "reference_target_ligand_ccd": "ZNC",
+      "structural_pair_id": "7M93--7M95",
+      "success_rule_id": "multiposition_positive_support",
+      "supported_position_count": 3,
+      "target_group_id": "SIGMA2R_Q3MHW7",
+      "target_uniprot_accessions": [
+        "Q3MHW7"
+      ]
+    },
+    {
+      "aligned_no_pocket_position_count": 0,
+      "decision_summary": {
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "failed_domain_threshold_positions": [],
+        "gate_pass_recomputed": true,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "observed_primary_label_equals_expected": true
+          },
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "rule": "exact_expected_call"
+        },
+        "label_match_recomputed": true,
+        "observed_primary_label_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "position_call_counts": {
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 1
+        },
+        "strict_joint_success": true,
+        "success_rule_id": "exact_expected_call",
+        "summary_text": "gate PASS and label MATCH (SUPPORTED_DOMAIN_POCKET_OVERLAP == expected SUPPORTED_DOMAIN_POCKET_OVERLAP)."
+      },
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "failure_or_abstention_class": "selected_primary_pass",
+      "gate_minus_label": false,
+      "gate_pass": true,
+      "gate_pass_and_label_match": true,
+      "gate_rule_evaluation": {
+        "conditions": {
+          "observed_primary_label_equals_expected": true
+        },
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "rule": "exact_expected_call"
+      },
+      "group": "single_position_positive",
+      "indeterminate_position_count": 0,
+      "label_match": true,
+      "no_domain_hit_position_count": 0,
+      "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "observed_status": "OK_UNIQUE_POSITION",
+      "outcome_category": "positive_exact_supported",
+      "pair_id": "M56_P03",
+      "partial_position_count": 0,
+      "position_call_counts": {
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 1
+      },
+      "position_count": 1,
+      "query_pdb": "9OD1",
+      "query_target_ligand_ccd": "A1CAX",
+      "reference_pdb": "9OJ7",
+      "reference_target_ligand_ccd": "A1CCN",
+      "structural_pair_id": "9OD1--9OJ7",
+      "success_rule_id": "exact_expected_call",
+      "supported_position_count": 1,
+      "target_group_id": "HIF2A_ARNT_Q99814_P27540",
+      "target_uniprot_accessions": [
+        "Q99814",
+        "P27540"
+      ]
+    },
+    {
+      "aligned_no_pocket_position_count": 0,
+      "decision_summary": {
+        "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "failed_domain_threshold_positions": [],
+        "gate_pass_recomputed": false,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "observed_primary_label_equals_expected": false
+          },
+          "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "observed_primary_label": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "rule": "exact_expected_call"
+        },
+        "label_match_recomputed": false,
+        "observed_primary_label_recomputed": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "position_call_counts": {
+          "PARTIAL_DOMAIN_POCKET_OVERLAP": 1
+        },
+        "strict_joint_success": false,
+        "success_rule_id": "exact_expected_call",
+        "summary_text": "gate FAIL and label MISMATCH (observed PARTIAL_DOMAIN_POCKET_OVERLAP != expected DOMAIN_ALIGNED_NO_POCKET_OVERLAP)."
+      },
+      "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "failure_or_abstention_class": "selected_position_pair_gate_failure",
+      "gate_minus_label": false,
+      "gate_pass": false,
+      "gate_pass_and_label_match": false,
+      "gate_rule_evaluation": {
+        "conditions": {
+          "observed_primary_label_equals_expected": false
+        },
+        "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "observed_primary_label": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "rule": "exact_expected_call"
+      },
+      "group": "domain_matched_pocket_discordant_negative",
+      "indeterminate_position_count": 0,
+      "label_match": false,
+      "no_domain_hit_position_count": 0,
+      "observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "observed_primary_label": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "observed_status": "OK_UNIQUE_POSITION",
+      "outcome_category": "negative_pocket_limit_overlap",
+      "pair_id": "M56_N01",
+      "partial_position_count": 1,
+      "position_call_counts": {
+        "PARTIAL_DOMAIN_POCKET_OVERLAP": 1
+      },
+      "position_count": 1,
+      "query_pdb": "36EO",
+      "query_target_ligand_ccd": "A1DNN",
+      "reference_pdb": "12FO",
+      "reference_target_ligand_ccd": "GCP",
+      "structural_pair_id": "12FO--36EO",
+      "success_rule_id": "exact_expected_call",
+      "supported_position_count": 0,
+      "target_group_id": "KRAS_P01116",
+      "target_uniprot_accessions": [
+        "P01116"
+      ]
+    },
+    {
+      "aligned_no_pocket_position_count": 0,
+      "decision_summary": {
+        "expected_primary_call": "NO_DOMAIN_HIT",
+        "failed_domain_threshold_positions": [],
+        "gate_pass_recomputed": true,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "observed_primary_label_equals_expected": true
+          },
+          "expected_primary_call": "NO_DOMAIN_HIT",
+          "observed_primary_label": "NO_DOMAIN_HIT",
+          "rule": "exact_expected_call"
+        },
+        "label_match_recomputed": true,
+        "observed_primary_label_recomputed": "NO_DOMAIN_HIT",
+        "position_call_counts": {
+          "NO_DOMAIN_HIT": 1
+        },
+        "strict_joint_success": true,
+        "success_rule_id": "exact_expected_call",
+        "summary_text": "gate PASS and label MATCH (NO_DOMAIN_HIT == expected NO_DOMAIN_HIT)."
+      },
+      "expected_primary_call": "NO_DOMAIN_HIT",
+      "failure_or_abstention_class": "selected_primary_pass",
+      "gate_minus_label": false,
+      "gate_pass": true,
+      "gate_pass_and_label_match": true,
+      "gate_rule_evaluation": {
+        "conditions": {
+          "observed_primary_label_equals_expected": true
+        },
+        "expected_primary_call": "NO_DOMAIN_HIT",
+        "observed_primary_label": "NO_DOMAIN_HIT",
+        "rule": "exact_expected_call"
+      },
+      "group": "nonhomolog_negative",
+      "indeterminate_position_count": 0,
+      "label_match": true,
+      "no_domain_hit_position_count": 1,
+      "observed_call": "NO_DOMAIN_HIT",
+      "observed_primary_label": "NO_DOMAIN_HIT",
+      "observed_status": "OK_UNIQUE_POSITION",
+      "outcome_category": "negative_exact",
+      "pair_id": "M56_N02",
+      "partial_position_count": 0,
+      "position_call_counts": {
+        "NO_DOMAIN_HIT": 1
+      },
+      "position_count": 1,
+      "query_pdb": "7V3B",
+      "query_target_ligand_ccd": "PMB",
+      "reference_pdb": "21JK",
+      "reference_target_ligand_ccd": "J9X",
+      "structural_pair_id": "21JK--7V3B",
+      "success_rule_id": "exact_expected_call",
+      "supported_position_count": 0,
+      "target_group_id": "LASSA_NP_DRAD_PYRALDOLASE_P13699_Q9RYM1",
+      "target_uniprot_accessions": [
+        "P13699",
+        "Q9RYM1"
+      ]
+    }
+  ],
+  "tamper_counterexamples": {
+    "all_detected": true,
+    "case_count": 13,
+    "detected_count": 13,
+    "status": "ALL_TAMPER_COUNTEREXAMPLES_REJECTED"
+  }
+}

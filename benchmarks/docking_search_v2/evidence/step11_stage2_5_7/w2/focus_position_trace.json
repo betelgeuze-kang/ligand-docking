@@ -1,0 +1,2349 @@
+{
+  "audit_id": "stage2_5_7_w2_m56_rule_label_audit_v1",
+  "focus_definition": "P01/P02: multiposition positive gate passes with observed label INDETERMINATE/UNKNOWN ambiguity; A02: ambiguous-group gate failure with all positions SUPPORTED; N01: domain-matched negative gate failure with PARTIAL overlap.",
+  "focus_pair_count": 4,
+  "focus_pair_ids": [
+    "M56_P01",
+    "M56_P02",
+    "M56_A02",
+    "M56_N01"
+  ],
+  "focus_pairs": [
+    {
+      "aligned_no_pocket_position_count": 0,
+      "decision_evidence_summary": {
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "failed_domain_threshold_positions": [
+          {
+            "alignment_fraction_resolved": 0.981651376146789,
+            "ca_rmsd_angstrom": 7.256437990835311,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=7.256438>4.0; within5=0.361371<0.60); overlap=0.986577 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.3613707165109034,
+            "n_resolved_ca_pairs": 321,
+            "pair_position_id": "M56_P01:Q1xR3",
+            "primary_pocket_overlap": 0.9865771812080537
+          },
+          {
+            "alignment_fraction_resolved": 0.981651376146789,
+            "ca_rmsd_angstrom": 5.957372736622911,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.957373>4.0; within5=0.470405<0.60); overlap=0.979866 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.470404984423676,
+            "n_resolved_ca_pairs": 321,
+            "pair_position_id": "M56_P01:Q2xR3",
+            "primary_pocket_overlap": 0.9798657718120806
+          },
+          {
+            "alignment_fraction_resolved": 0.981651376146789,
+            "ca_rmsd_angstrom": 5.956028974391939,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.956029>4.0; within5=0.482866<0.60); overlap=0.986577 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.48286604361370716,
+            "n_resolved_ca_pairs": 321,
+            "pair_position_id": "M56_P01:Q3xR3",
+            "primary_pocket_overlap": 0.9865771812080537
+          }
+        ],
+        "gate_pass_recomputed": true,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "all_selected_calls_supported": false,
+            "all_site_combinations_present": true,
+            "at_least_one_supported": true,
+            "pair_status_unknown_ambiguous": true,
+            "selected_for_primary_count_equals_total": true
+          },
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+          "rule": "multiposition_positive_support"
+        },
+        "label_match_recomputed": false,
+        "observed_primary_label_recomputed": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "position_call_counts": {
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": 3,
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 6
+        },
+        "strict_joint_success": false,
+        "success_rule_id": "multiposition_positive_support",
+        "summary_text": "gate PASS via multiposition_positive_support but label MISMATCH (observed UNKNOWN_AMBIGUOUS_LIGAND_POSITION != expected SUPPORTED_DOMAIN_POCKET_OVERLAP); gate pass is not label agreement."
+      },
+      "decision_summary": {
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "failed_domain_threshold_positions": [
+          {
+            "alignment_fraction_resolved": 0.981651376146789,
+            "ca_rmsd_angstrom": 7.256437990835311,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=7.256438>4.0; within5=0.361371<0.60); overlap=0.986577 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.3613707165109034,
+            "n_resolved_ca_pairs": 321,
+            "pair_position_id": "M56_P01:Q1xR3",
+            "primary_pocket_overlap": 0.9865771812080537
+          },
+          {
+            "alignment_fraction_resolved": 0.981651376146789,
+            "ca_rmsd_angstrom": 5.957372736622911,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.957373>4.0; within5=0.470405<0.60); overlap=0.979866 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.470404984423676,
+            "n_resolved_ca_pairs": 321,
+            "pair_position_id": "M56_P01:Q2xR3",
+            "primary_pocket_overlap": 0.9798657718120806
+          },
+          {
+            "alignment_fraction_resolved": 0.981651376146789,
+            "ca_rmsd_angstrom": 5.956028974391939,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.956029>4.0; within5=0.482866<0.60); overlap=0.986577 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.48286604361370716,
+            "n_resolved_ca_pairs": 321,
+            "pair_position_id": "M56_P01:Q3xR3",
+            "primary_pocket_overlap": 0.9865771812080537
+          }
+        ],
+        "gate_pass_recomputed": true,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "all_selected_calls_supported": false,
+            "all_site_combinations_present": true,
+            "at_least_one_supported": true,
+            "pair_status_unknown_ambiguous": true,
+            "selected_for_primary_count_equals_total": true
+          },
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+          "rule": "multiposition_positive_support"
+        },
+        "label_match_recomputed": false,
+        "observed_primary_label_recomputed": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "position_call_counts": {
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": 3,
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 6
+        },
+        "strict_joint_success": false,
+        "success_rule_id": "multiposition_positive_support",
+        "summary_text": "gate PASS via multiposition_positive_support but label MISMATCH (observed UNKNOWN_AMBIGUOUS_LIGAND_POSITION != expected SUPPORTED_DOMAIN_POCKET_OVERLAP); gate pass is not label agreement."
+      },
+      "expected_observed_explanation": "expected=SUPPORTED_DOMAIN_POCKET_OVERLAP; observed=UNKNOWN_AMBIGUOUS_LIGAND_POSITION; gate=True; label_match=False; counts={\"INDETERMINATE_WEAK_DOMAIN_POCKET\": 3, \"SUPPORTED_DOMAIN_POCKET_OVERLAP\": 6}",
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "failure_or_abstention_class": "selected_primary_pass",
+      "gate_minus_label": true,
+      "gate_pass": true,
+      "gate_pass_and_label_match": false,
+      "gate_rule_evaluation": {
+        "conditions": {
+          "all_selected_calls_supported": false,
+          "all_site_combinations_present": true,
+          "at_least_one_supported": true,
+          "pair_status_unknown_ambiguous": true,
+          "selected_for_primary_count_equals_total": true
+        },
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "rule": "multiposition_positive_support"
+      },
+      "group": "multiposition_positive_site_matched",
+      "indeterminate_position_count": 3,
+      "label_match": false,
+      "no_domain_hit_position_count": 0,
+      "observed_call": "UNRESOLVED_DATA",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "outcome_category": "positive_abstained_under_success_rule",
+      "pair_id": "M56_P01",
+      "partial_position_count": 0,
+      "position_call_counts": {
+        "INDETERMINATE_WEAK_DOMAIN_POCKET": 3,
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 6
+      },
+      "position_count": 9,
+      "positions": [
+        {
+          "alignment_fraction_resolved": 0.9938837920489296,
+          "ca_rmsd_angstrom": 0.12199683109253098,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 1.0,
+          "legacy_pocket_overlap": "0.9798657718120806",
+          "n_both_contact": 15,
+          "n_resolved_ca_pairs": 325,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_P01",
+          "pair_position_id": "M56_P01:Q1xR1",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9798657718120806,
+          "query_chain": "A",
+          "query_contact_count": 15,
+          "query_contact_residues": "140:HIS;144:LYS;159:ASP;201:GLU;202:GLU;207:TRP;248:ASP;249:LEU;303:ILE;304:GLN;305:ASP;321:ILE;325:PHE;329:TRP;330:HIS",
+          "query_site_key": "30QJ|0|A|I|A1J7D|406||blank",
+          "reference_chain": "A",
+          "reference_contact_count": 16,
+          "reference_contact_residues": "140:HIS;144:LYS;159:ASP;160:SER;201:GLU;202:GLU;207:TRP;248:ASP;249:LEU;303:ILE;304:GLN;305:ASP;321:ILE;325:PHE;329:TRP;330:HIS",
+          "reference_site_key": "30QL|0|A|G|A1J7E|404||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 0.9938837920489296,
+          "ca_rmsd_angstrom": 0.12156377757605075,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 1.0,
+          "legacy_pocket_overlap": "0.9798657718120806",
+          "n_both_contact": 15,
+          "n_resolved_ca_pairs": 325,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_P01",
+          "pair_position_id": "M56_P01:Q1xR2",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9798657718120806,
+          "query_chain": "A",
+          "query_contact_count": 15,
+          "query_contact_residues": "140:HIS;144:LYS;159:ASP;201:GLU;202:GLU;207:TRP;248:ASP;249:LEU;303:ILE;304:GLN;305:ASP;321:ILE;325:PHE;329:TRP;330:HIS",
+          "query_site_key": "30QJ|0|A|I|A1J7D|406||blank",
+          "reference_chain": "B",
+          "reference_contact_count": 16,
+          "reference_contact_residues": "140:HIS;144:LYS;159:ASP;160:SER;201:GLU;202:GLU;207:TRP;248:ASP;249:LEU;303:ILE;304:GLN;305:ASP;321:ILE;325:PHE;329:TRP;330:HIS",
+          "reference_site_key": "30QL|0|B|L|A1J7E|405||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 0.981651376146789,
+          "ca_rmsd_angstrom": 7.256437990835311,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": false,
+            "fraction_ca_within_5A_ge_0_60": false,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": false,
+          "failed_domain_checks": [
+            "ca_rmsd_le_4_0",
+            "fraction_ca_within_5A_ge_0_60"
+          ],
+          "fraction_ca_within_5A": 0.3613707165109034,
+          "legacy_pocket_overlap": "0.9865771812080537",
+          "n_both_contact": 4,
+          "n_resolved_ca_pairs": 321,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_P01",
+          "pair_position_id": "M56_P01:Q1xR3",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "primary_pocket_overlap": 0.9865771812080537,
+          "query_chain": "A",
+          "query_contact_count": 15,
+          "query_contact_residues": "140:HIS;144:LYS;159:ASP;201:GLU;202:GLU;207:TRP;248:ASP;249:LEU;303:ILE;304:GLN;305:ASP;321:ILE;325:PHE;329:TRP;330:HIS",
+          "query_site_key": "30QJ|0|A|I|A1J7D|406||blank",
+          "reference_chain": "C",
+          "reference_contact_count": 16,
+          "reference_contact_residues": "140:HIS;144:LYS;159:ASP;160:SER;201:GLU;202:GLU;207:TRP;248:ASP;249:LEU;303:ILE;304:GLN;305:ASP;321:ILE;325:PHE;329:TRP;330:HIS",
+          "reference_site_key": "30QL|0|C|Q|A1J7E|405||blank",
+          "stored_primary_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 0.9908256880733946,
+          "ca_rmsd_angstrom": 3.0892275114280143,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 1.0,
+          "legacy_pocket_overlap": "0.9798657718120806",
+          "n_both_contact": 7,
+          "n_resolved_ca_pairs": 324,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_P01",
+          "pair_position_id": "M56_P01:Q2xR1",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9798657718120806,
+          "query_chain": "B",
+          "query_contact_count": 15,
+          "query_contact_residues": "140:HIS;144:LYS;159:ASP;201:GLU;202:GLU;207:TRP;248:ASP;249:LEU;303:ILE;304:GLN;305:ASP;321:ILE;325:PHE;329:TRP;330:HIS",
+          "query_site_key": "30QJ|0|B|N|A1J7D|405||blank",
+          "reference_chain": "A",
+          "reference_contact_count": 16,
+          "reference_contact_residues": "140:HIS;144:LYS;159:ASP;160:SER;201:GLU;202:GLU;207:TRP;248:ASP;249:LEU;303:ILE;304:GLN;305:ASP;321:ILE;325:PHE;329:TRP;330:HIS",
+          "reference_site_key": "30QL|0|A|G|A1J7E|404||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 0.9908256880733946,
+          "ca_rmsd_angstrom": 3.0884885539867524,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 1.0,
+          "legacy_pocket_overlap": "0.9798657718120806",
+          "n_both_contact": 7,
+          "n_resolved_ca_pairs": 324,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_P01",
+          "pair_position_id": "M56_P01:Q2xR2",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9798657718120806,
+          "query_chain": "B",
+          "query_contact_count": 15,
+          "query_contact_residues": "140:HIS;144:LYS;159:ASP;201:GLU;202:GLU;207:TRP;248:ASP;249:LEU;303:ILE;304:GLN;305:ASP;321:ILE;325:PHE;329:TRP;330:HIS",
+          "query_site_key": "30QJ|0|B|N|A1J7D|405||blank",
+          "reference_chain": "B",
+          "reference_contact_count": 16,
+          "reference_contact_residues": "140:HIS;144:LYS;159:ASP;160:SER;201:GLU;202:GLU;207:TRP;248:ASP;249:LEU;303:ILE;304:GLN;305:ASP;321:ILE;325:PHE;329:TRP;330:HIS",
+          "reference_site_key": "30QL|0|B|L|A1J7E|405||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 0.981651376146789,
+          "ca_rmsd_angstrom": 5.957372736622911,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": false,
+            "fraction_ca_within_5A_ge_0_60": false,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": false,
+          "failed_domain_checks": [
+            "ca_rmsd_le_4_0",
+            "fraction_ca_within_5A_ge_0_60"
+          ],
+          "fraction_ca_within_5A": 0.470404984423676,
+          "legacy_pocket_overlap": "0.9798657718120806",
+          "n_both_contact": 2,
+          "n_resolved_ca_pairs": 321,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_P01",
+          "pair_position_id": "M56_P01:Q2xR3",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "primary_pocket_overlap": 0.9798657718120806,
+          "query_chain": "B",
+          "query_contact_count": 15,
+          "query_contact_residues": "140:HIS;144:LYS;159:ASP;201:GLU;202:GLU;207:TRP;248:ASP;249:LEU;303:ILE;304:GLN;305:ASP;321:ILE;325:PHE;329:TRP;330:HIS",
+          "query_site_key": "30QJ|0|B|N|A1J7D|405||blank",
+          "reference_chain": "C",
+          "reference_contact_count": 16,
+          "reference_contact_residues": "140:HIS;144:LYS;159:ASP;160:SER;201:GLU;202:GLU;207:TRP;248:ASP;249:LEU;303:ILE;304:GLN;305:ASP;321:ILE;325:PHE;329:TRP;330:HIS",
+          "reference_site_key": "30QL|0|C|Q|A1J7E|405||blank",
+          "stored_primary_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 0.9908256880733946,
+          "ca_rmsd_angstrom": 3.1045706846782575,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 0.9969135802469136,
+          "legacy_pocket_overlap": "0.9798657718120806",
+          "n_both_contact": 7,
+          "n_resolved_ca_pairs": 324,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_P01",
+          "pair_position_id": "M56_P01:Q3xR1",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9798657718120806,
+          "query_chain": "C",
+          "query_contact_count": 15,
+          "query_contact_residues": "140:HIS;144:LYS;159:ASP;201:GLU;202:GLU;207:TRP;248:ASP;249:LEU;303:ILE;304:GLN;305:ASP;321:ILE;325:PHE;329:TRP;330:HIS",
+          "query_site_key": "30QJ|0|C|S|A1J7D|405||blank",
+          "reference_chain": "A",
+          "reference_contact_count": 16,
+          "reference_contact_residues": "140:HIS;144:LYS;159:ASP;160:SER;201:GLU;202:GLU;207:TRP;248:ASP;249:LEU;303:ILE;304:GLN;305:ASP;321:ILE;325:PHE;329:TRP;330:HIS",
+          "reference_site_key": "30QL|0|A|G|A1J7E|404||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 0.9908256880733946,
+          "ca_rmsd_angstrom": 3.1039480157977968,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 0.9969135802469136,
+          "legacy_pocket_overlap": "0.9798657718120806",
+          "n_both_contact": 7,
+          "n_resolved_ca_pairs": 324,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_P01",
+          "pair_position_id": "M56_P01:Q3xR2",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9798657718120806,
+          "query_chain": "C",
+          "query_contact_count": 15,
+          "query_contact_residues": "140:HIS;144:LYS;159:ASP;201:GLU;202:GLU;207:TRP;248:ASP;249:LEU;303:ILE;304:GLN;305:ASP;321:ILE;325:PHE;329:TRP;330:HIS",
+          "query_site_key": "30QJ|0|C|S|A1J7D|405||blank",
+          "reference_chain": "B",
+          "reference_contact_count": 16,
+          "reference_contact_residues": "140:HIS;144:LYS;159:ASP;160:SER;201:GLU;202:GLU;207:TRP;248:ASP;249:LEU;303:ILE;304:GLN;305:ASP;321:ILE;325:PHE;329:TRP;330:HIS",
+          "reference_site_key": "30QL|0|B|L|A1J7E|405||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 0.981651376146789,
+          "ca_rmsd_angstrom": 5.956028974391939,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": false,
+            "fraction_ca_within_5A_ge_0_60": false,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": false,
+          "failed_domain_checks": [
+            "ca_rmsd_le_4_0",
+            "fraction_ca_within_5A_ge_0_60"
+          ],
+          "fraction_ca_within_5A": 0.48286604361370716,
+          "legacy_pocket_overlap": "0.9865771812080537",
+          "n_both_contact": 2,
+          "n_resolved_ca_pairs": 321,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_P01",
+          "pair_position_id": "M56_P01:Q3xR3",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "primary_pocket_overlap": 0.9865771812080537,
+          "query_chain": "C",
+          "query_contact_count": 15,
+          "query_contact_residues": "140:HIS;144:LYS;159:ASP;201:GLU;202:GLU;207:TRP;248:ASP;249:LEU;303:ILE;304:GLN;305:ASP;321:ILE;325:PHE;329:TRP;330:HIS",
+          "query_site_key": "30QJ|0|C|S|A1J7D|405||blank",
+          "reference_chain": "C",
+          "reference_contact_count": 16,
+          "reference_contact_residues": "140:HIS;144:LYS;159:ASP;160:SER;201:GLU;202:GLU;207:TRP;248:ASP;249:LEU;303:ILE;304:GLN;305:ASP;321:ILE;325:PHE;329:TRP;330:HIS",
+          "reference_site_key": "30QL|0|C|Q|A1J7E|405||blank",
+          "stored_primary_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "unresolved_reason": ""
+        }
+      ],
+      "query_pdb": "30QJ",
+      "query_target_ligand_ccd": "A1J7D",
+      "reference_pdb": "30QL",
+      "reference_target_ligand_ccd": "A1J7E",
+      "selected_site_calls_recomputed": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET"
+      ],
+      "structural_pair_id": "30QJ--30QL",
+      "success_rule_id": "multiposition_positive_support",
+      "supported_position_count": 6,
+      "target_group_id": "QPCT_Q16769",
+      "target_uniprot_accessions": [
+        "Q16769"
+      ]
+    },
+    {
+      "aligned_no_pocket_position_count": 0,
+      "decision_evidence_summary": {
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "failed_domain_threshold_positions": [
+          {
+            "alignment_fraction_resolved": 1.0,
+            "ca_rmsd_angstrom": 6.172393128437082,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.172393>4.0; within5=0.225610<0.60); overlap=0.796407 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.22560975609756098,
+            "n_resolved_ca_pairs": 164,
+            "pair_position_id": "M56_P02:Q1xR2",
+            "primary_pocket_overlap": 0.7964071856287425
+          },
+          {
+            "alignment_fraction_resolved": 1.0,
+            "ca_rmsd_angstrom": 5.660016491624324,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.660016>4.0; within5=0.140244<0.60); overlap=0.791411 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.1402439024390244,
+            "n_resolved_ca_pairs": 164,
+            "pair_position_id": "M56_P02:Q2xR2",
+            "primary_pocket_overlap": 0.7914110429447853
+          },
+          {
+            "alignment_fraction_resolved": 0.9634146341463414,
+            "ca_rmsd_angstrom": 5.4256739665013605,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.425674>4.0); overlap=0.779661 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0"
+            ],
+            "fraction_ca_within_5A": 0.6392405063291139,
+            "n_resolved_ca_pairs": 158,
+            "pair_position_id": "M56_P02:Q3xR1",
+            "primary_pocket_overlap": 0.7796610169491526
+          },
+          {
+            "alignment_fraction_resolved": 0.9634146341463414,
+            "ca_rmsd_angstrom": 8.693761536171266,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=8.693762>4.0; within5=0.025316<0.60); overlap=0.760736 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.02531645569620253,
+            "n_resolved_ca_pairs": 158,
+            "pair_position_id": "M56_P02:Q3xR2",
+            "primary_pocket_overlap": 0.7607361963190185
+          },
+          {
+            "alignment_fraction_resolved": 0.9878048780487805,
+            "ca_rmsd_angstrom": 7.270782191929659,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=7.270782>4.0; within5=0.037037<0.60); overlap=0.822086 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.037037037037037035,
+            "n_resolved_ca_pairs": 162,
+            "pair_position_id": "M56_P02:Q4xR2",
+            "primary_pocket_overlap": 0.8220858895705522
+          }
+        ],
+        "gate_pass_recomputed": true,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "all_selected_calls_supported": false,
+            "all_site_combinations_present": true,
+            "at_least_one_supported": true,
+            "pair_status_unknown_ambiguous": true,
+            "selected_for_primary_count_equals_total": true
+          },
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+          "rule": "multiposition_positive_support"
+        },
+        "label_match_recomputed": false,
+        "observed_primary_label_recomputed": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "position_call_counts": {
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": 5,
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 3
+        },
+        "strict_joint_success": false,
+        "success_rule_id": "multiposition_positive_support",
+        "summary_text": "gate PASS via multiposition_positive_support but label MISMATCH (observed UNKNOWN_AMBIGUOUS_LIGAND_POSITION != expected SUPPORTED_DOMAIN_POCKET_OVERLAP); gate pass is not label agreement."
+      },
+      "decision_summary": {
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "failed_domain_threshold_positions": [
+          {
+            "alignment_fraction_resolved": 1.0,
+            "ca_rmsd_angstrom": 6.172393128437082,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.172393>4.0; within5=0.225610<0.60); overlap=0.796407 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.22560975609756098,
+            "n_resolved_ca_pairs": 164,
+            "pair_position_id": "M56_P02:Q1xR2",
+            "primary_pocket_overlap": 0.7964071856287425
+          },
+          {
+            "alignment_fraction_resolved": 1.0,
+            "ca_rmsd_angstrom": 5.660016491624324,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.660016>4.0; within5=0.140244<0.60); overlap=0.791411 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.1402439024390244,
+            "n_resolved_ca_pairs": 164,
+            "pair_position_id": "M56_P02:Q2xR2",
+            "primary_pocket_overlap": 0.7914110429447853
+          },
+          {
+            "alignment_fraction_resolved": 0.9634146341463414,
+            "ca_rmsd_angstrom": 5.4256739665013605,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.425674>4.0); overlap=0.779661 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0"
+            ],
+            "fraction_ca_within_5A": 0.6392405063291139,
+            "n_resolved_ca_pairs": 158,
+            "pair_position_id": "M56_P02:Q3xR1",
+            "primary_pocket_overlap": 0.7796610169491526
+          },
+          {
+            "alignment_fraction_resolved": 0.9634146341463414,
+            "ca_rmsd_angstrom": 8.693761536171266,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=8.693762>4.0; within5=0.025316<0.60); overlap=0.760736 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.02531645569620253,
+            "n_resolved_ca_pairs": 158,
+            "pair_position_id": "M56_P02:Q3xR2",
+            "primary_pocket_overlap": 0.7607361963190185
+          },
+          {
+            "alignment_fraction_resolved": 0.9878048780487805,
+            "ca_rmsd_angstrom": 7.270782191929659,
+            "call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=7.270782>4.0; within5=0.037037<0.60); overlap=0.822086 -> INDETERMINATE_WEAK_DOMAIN_POCKET.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.037037037037037035,
+            "n_resolved_ca_pairs": 162,
+            "pair_position_id": "M56_P02:Q4xR2",
+            "primary_pocket_overlap": 0.8220858895705522
+          }
+        ],
+        "gate_pass_recomputed": true,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "all_selected_calls_supported": false,
+            "all_site_combinations_present": true,
+            "at_least_one_supported": true,
+            "pair_status_unknown_ambiguous": true,
+            "selected_for_primary_count_equals_total": true
+          },
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+          "rule": "multiposition_positive_support"
+        },
+        "label_match_recomputed": false,
+        "observed_primary_label_recomputed": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "position_call_counts": {
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": 5,
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 3
+        },
+        "strict_joint_success": false,
+        "success_rule_id": "multiposition_positive_support",
+        "summary_text": "gate PASS via multiposition_positive_support but label MISMATCH (observed UNKNOWN_AMBIGUOUS_LIGAND_POSITION != expected SUPPORTED_DOMAIN_POCKET_OVERLAP); gate pass is not label agreement."
+      },
+      "expected_observed_explanation": "expected=SUPPORTED_DOMAIN_POCKET_OVERLAP; observed=UNKNOWN_AMBIGUOUS_LIGAND_POSITION; gate=True; label_match=False; counts={\"INDETERMINATE_WEAK_DOMAIN_POCKET\": 5, \"SUPPORTED_DOMAIN_POCKET_OVERLAP\": 3}",
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "failure_or_abstention_class": "selected_primary_pass",
+      "gate_minus_label": true,
+      "gate_pass": true,
+      "gate_pass_and_label_match": false,
+      "gate_rule_evaluation": {
+        "conditions": {
+          "all_selected_calls_supported": false,
+          "all_site_combinations_present": true,
+          "at_least_one_supported": true,
+          "pair_status_unknown_ambiguous": true,
+          "selected_for_primary_count_equals_total": true
+        },
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "rule": "multiposition_positive_support"
+      },
+      "group": "multiposition_positive_site_matched",
+      "indeterminate_position_count": 5,
+      "label_match": false,
+      "no_domain_hit_position_count": 0,
+      "observed_call": "UNRESOLVED_DATA",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "outcome_category": "positive_abstained_under_success_rule",
+      "pair_id": "M56_P02",
+      "partial_position_count": 0,
+      "position_call_counts": {
+        "INDETERMINATE_WEAK_DOMAIN_POCKET": 5,
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 3
+      },
+      "position_count": 8,
+      "positions": [
+        {
+          "alignment_fraction_resolved": 1.0,
+          "ca_rmsd_angstrom": 0.678678289256141,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 1.0,
+          "legacy_pocket_overlap": "0.807909604519774",
+          "n_both_contact": 15,
+          "n_resolved_ca_pairs": 164,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_P02",
+          "pair_position_id": "M56_P02:Q1xR1",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.807909604519774,
+          "query_chain": "A",
+          "query_contact_count": 18,
+          "query_contact_residues": "24:ILE;28:MET;29:ASP;46:LEU;49:TRP;50:TYR;54:PHE;56:ASP;59:LEU;66:PHE;70:LEU;73:GLU;110:THR;111:LEU;114:ILE;146:VAL;147:TYR;150:TYR",
+          "query_site_key": "7M93|0|A|E|YT1|201||blank",
+          "reference_chain": "A",
+          "reference_contact_count": 19,
+          "reference_contact_residues": "21:HIS;24:ILE;28:MET;29:ASP;49:TRP;50:TYR;59:LEU;66:PHE;69:PHE;70:LEU;73:GLU;77:GLN;107:THR;110:THR;111:LEU;114:ILE;146:VAL;147:TYR;150:TYR",
+          "reference_site_key": "7M95|0|A|C|ZNC|201||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 1.0,
+          "ca_rmsd_angstrom": 6.172393128437082,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": false,
+            "fraction_ca_within_5A_ge_0_60": false,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": false,
+          "failed_domain_checks": [
+            "ca_rmsd_le_4_0",
+            "fraction_ca_within_5A_ge_0_60"
+          ],
+          "fraction_ca_within_5A": 0.22560975609756098,
+          "legacy_pocket_overlap": "0.7964071856287425",
+          "n_both_contact": 5,
+          "n_resolved_ca_pairs": 164,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_P02",
+          "pair_position_id": "M56_P02:Q1xR2",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "primary_pocket_overlap": 0.7964071856287425,
+          "query_chain": "A",
+          "query_contact_count": 18,
+          "query_contact_residues": "24:ILE;28:MET;29:ASP;46:LEU;49:TRP;50:TYR;54:PHE;56:ASP;59:LEU;66:PHE;70:LEU;73:GLU;110:THR;111:LEU;114:ILE;146:VAL;147:TYR;150:TYR",
+          "query_site_key": "7M93|0|A|E|YT1|201||blank",
+          "reference_chain": "B",
+          "reference_contact_count": 18,
+          "reference_contact_residues": "21:HIS;24:ILE;28:MET;29:ASP;50:TYR;59:LEU;66:PHE;69:PHE;70:LEU;73:GLU;77:GLN;107:THR;110:THR;111:LEU;114:ILE;146:VAL;147:TYR;150:TYR",
+          "reference_site_key": "7M95|0|B|K|ZNC|201||blank",
+          "stored_primary_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 1.0,
+          "ca_rmsd_angstrom": 3.8017953780233276,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 1.0,
+          "legacy_pocket_overlap": "0.751412429378531",
+          "n_both_contact": 3,
+          "n_resolved_ca_pairs": 164,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_P02",
+          "pair_position_id": "M56_P02:Q2xR1",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.751412429378531,
+          "query_chain": "B",
+          "query_contact_count": 17,
+          "query_contact_residues": "21:HIS;24:ILE;28:MET;29:ASP;46:LEU;50:TYR;54:PHE;56:ASP;59:LEU;66:PHE;73:GLU;110:THR;111:LEU;114:ILE;146:VAL;147:TYR;150:TYR",
+          "query_site_key": "7M93|0|B|L|YT1|201||blank",
+          "reference_chain": "A",
+          "reference_contact_count": 19,
+          "reference_contact_residues": "21:HIS;24:ILE;28:MET;29:ASP;49:TRP;50:TYR;59:LEU;66:PHE;69:PHE;70:LEU;73:GLU;77:GLN;107:THR;110:THR;111:LEU;114:ILE;146:VAL;147:TYR;150:TYR",
+          "reference_site_key": "7M95|0|A|C|ZNC|201||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 1.0,
+          "ca_rmsd_angstrom": 5.660016491624324,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": false,
+            "fraction_ca_within_5A_ge_0_60": false,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": false,
+          "failed_domain_checks": [
+            "ca_rmsd_le_4_0",
+            "fraction_ca_within_5A_ge_0_60"
+          ],
+          "fraction_ca_within_5A": 0.1402439024390244,
+          "legacy_pocket_overlap": "0.7914110429447853",
+          "n_both_contact": 0,
+          "n_resolved_ca_pairs": 164,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_P02",
+          "pair_position_id": "M56_P02:Q2xR2",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "primary_pocket_overlap": 0.7914110429447853,
+          "query_chain": "B",
+          "query_contact_count": 17,
+          "query_contact_residues": "21:HIS;24:ILE;28:MET;29:ASP;46:LEU;50:TYR;54:PHE;56:ASP;59:LEU;66:PHE;73:GLU;110:THR;111:LEU;114:ILE;146:VAL;147:TYR;150:TYR",
+          "query_site_key": "7M93|0|B|L|YT1|201||blank",
+          "reference_chain": "B",
+          "reference_contact_count": 18,
+          "reference_contact_residues": "21:HIS;24:ILE;28:MET;29:ASP;50:TYR;59:LEU;66:PHE;69:PHE;70:LEU;73:GLU;77:GLN;107:THR;110:THR;111:LEU;114:ILE;146:VAL;147:TYR;150:TYR",
+          "reference_site_key": "7M95|0|B|K|ZNC|201||blank",
+          "stored_primary_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 0.9634146341463414,
+          "ca_rmsd_angstrom": 5.4256739665013605,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": false,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": false,
+          "failed_domain_checks": [
+            "ca_rmsd_le_4_0"
+          ],
+          "fraction_ca_within_5A": 0.6392405063291139,
+          "legacy_pocket_overlap": "0.7796610169491526",
+          "n_both_contact": 4,
+          "n_resolved_ca_pairs": 158,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_P02",
+          "pair_position_id": "M56_P02:Q3xR1",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "primary_pocket_overlap": 0.7796610169491526,
+          "query_chain": "C",
+          "query_contact_count": 16,
+          "query_contact_residues": "24:ILE;28:MET;29:ASP;46:LEU;49:TRP;50:TYR;54:PHE;59:LEU;66:PHE;70:LEU;73:GLU;111:LEU;114:ILE;146:VAL;147:TYR;150:TYR",
+          "query_site_key": "7M93|0|C|O|YT1|201||blank",
+          "reference_chain": "A",
+          "reference_contact_count": 19,
+          "reference_contact_residues": "21:HIS;24:ILE;28:MET;29:ASP;49:TRP;50:TYR;59:LEU;66:PHE;69:PHE;70:LEU;73:GLU;77:GLN;107:THR;110:THR;111:LEU;114:ILE;146:VAL;147:TYR;150:TYR",
+          "reference_site_key": "7M95|0|A|C|ZNC|201||blank",
+          "stored_primary_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 0.9634146341463414,
+          "ca_rmsd_angstrom": 8.693761536171266,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": false,
+            "fraction_ca_within_5A_ge_0_60": false,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": false,
+          "failed_domain_checks": [
+            "ca_rmsd_le_4_0",
+            "fraction_ca_within_5A_ge_0_60"
+          ],
+          "fraction_ca_within_5A": 0.02531645569620253,
+          "legacy_pocket_overlap": "0.7607361963190185",
+          "n_both_contact": 6,
+          "n_resolved_ca_pairs": 158,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_P02",
+          "pair_position_id": "M56_P02:Q3xR2",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "primary_pocket_overlap": 0.7607361963190185,
+          "query_chain": "C",
+          "query_contact_count": 16,
+          "query_contact_residues": "24:ILE;28:MET;29:ASP;46:LEU;49:TRP;50:TYR;54:PHE;59:LEU;66:PHE;70:LEU;73:GLU;111:LEU;114:ILE;146:VAL;147:TYR;150:TYR",
+          "query_site_key": "7M93|0|C|O|YT1|201||blank",
+          "reference_chain": "B",
+          "reference_contact_count": 18,
+          "reference_contact_residues": "21:HIS;24:ILE;28:MET;29:ASP;50:TYR;59:LEU;66:PHE;69:PHE;70:LEU;73:GLU;77:GLN;107:THR;110:THR;111:LEU;114:ILE;146:VAL;147:TYR;150:TYR",
+          "reference_site_key": "7M95|0|B|K|ZNC|201||blank",
+          "stored_primary_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 0.9878048780487805,
+          "ca_rmsd_angstrom": 3.8665906438689244,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 1.0,
+          "legacy_pocket_overlap": "0.7853107344632768",
+          "n_both_contact": 5,
+          "n_resolved_ca_pairs": 162,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_P02",
+          "pair_position_id": "M56_P02:Q4xR1",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.7853107344632768,
+          "query_chain": "D",
+          "query_contact_count": 17,
+          "query_contact_residues": "21:HIS;24:ILE;28:MET;29:ASP;46:LEU;50:TYR;54:PHE;56:ASP;59:LEU;66:PHE;70:LEU;73:GLU;111:LEU;114:ILE;146:VAL;147:TYR;150:TYR",
+          "query_site_key": "7M93|0|D|T|YT1|201||blank",
+          "reference_chain": "A",
+          "reference_contact_count": 19,
+          "reference_contact_residues": "21:HIS;24:ILE;28:MET;29:ASP;49:TRP;50:TYR;59:LEU;66:PHE;69:PHE;70:LEU;73:GLU;77:GLN;107:THR;110:THR;111:LEU;114:ILE;146:VAL;147:TYR;150:TYR",
+          "reference_site_key": "7M95|0|A|C|ZNC|201||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 0.9878048780487805,
+          "ca_rmsd_angstrom": 7.270782191929659,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": false,
+            "fraction_ca_within_5A_ge_0_60": false,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": false,
+          "failed_domain_checks": [
+            "ca_rmsd_le_4_0",
+            "fraction_ca_within_5A_ge_0_60"
+          ],
+          "fraction_ca_within_5A": 0.037037037037037035,
+          "legacy_pocket_overlap": "0.8220858895705522",
+          "n_both_contact": 7,
+          "n_resolved_ca_pairs": 162,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_P02",
+          "pair_position_id": "M56_P02:Q4xR2",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "primary_pocket_overlap": 0.8220858895705522,
+          "query_chain": "D",
+          "query_contact_count": 17,
+          "query_contact_residues": "21:HIS;24:ILE;28:MET;29:ASP;46:LEU;50:TYR;54:PHE;56:ASP;59:LEU;66:PHE;70:LEU;73:GLU;111:LEU;114:ILE;146:VAL;147:TYR;150:TYR",
+          "query_site_key": "7M93|0|D|T|YT1|201||blank",
+          "reference_chain": "B",
+          "reference_contact_count": 18,
+          "reference_contact_residues": "21:HIS;24:ILE;28:MET;29:ASP;50:TYR;59:LEU;66:PHE;69:PHE;70:LEU;73:GLU;77:GLN;107:THR;110:THR;111:LEU;114:ILE;146:VAL;147:TYR;150:TYR",
+          "reference_site_key": "7M95|0|B|K|ZNC|201||blank",
+          "stored_primary_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "unresolved_reason": ""
+        }
+      ],
+      "query_pdb": "7M93",
+      "query_target_ligand_ccd": "YT1",
+      "reference_pdb": "7M95",
+      "reference_target_ligand_ccd": "ZNC",
+      "selected_site_calls_recomputed": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET"
+      ],
+      "structural_pair_id": "7M93--7M95",
+      "success_rule_id": "multiposition_positive_support",
+      "supported_position_count": 3,
+      "target_group_id": "SIGMA2R_Q3MHW7",
+      "target_uniprot_accessions": [
+        "Q3MHW7"
+      ]
+    },
+    {
+      "aligned_no_pocket_position_count": 0,
+      "decision_evidence_summary": {
+        "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "failed_domain_threshold_positions": [],
+        "gate_pass_recomputed": false,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "observed_primary_label_equals_expected": false
+          },
+          "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+          "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "rule": "exact_expected_call"
+        },
+        "label_match_recomputed": false,
+        "observed_primary_label_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "position_call_counts": {
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 16
+        },
+        "strict_joint_success": false,
+        "success_rule_id": "exact_expected_call",
+        "summary_text": "gate FAIL and label MISMATCH (observed SUPPORTED_DOMAIN_POCKET_OVERLAP != expected UNKNOWN_AMBIGUOUS_LIGAND_POSITION)."
+      },
+      "decision_summary": {
+        "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "failed_domain_threshold_positions": [],
+        "gate_pass_recomputed": false,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "observed_primary_label_equals_expected": false
+          },
+          "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+          "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "rule": "exact_expected_call"
+        },
+        "label_match_recomputed": false,
+        "observed_primary_label_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "position_call_counts": {
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 16
+        },
+        "strict_joint_success": false,
+        "success_rule_id": "exact_expected_call",
+        "summary_text": "gate FAIL and label MISMATCH (observed SUPPORTED_DOMAIN_POCKET_OVERLAP != expected UNKNOWN_AMBIGUOUS_LIGAND_POSITION)."
+      },
+      "expected_observed_explanation": "expected=UNKNOWN_AMBIGUOUS_LIGAND_POSITION; observed=SUPPORTED_DOMAIN_POCKET_OVERLAP; gate=False; label_match=False; counts={\"SUPPORTED_DOMAIN_POCKET_OVERLAP\": 16}",
+      "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "failure_or_abstention_class": "selected_position_pair_gate_failure",
+      "gate_minus_label": false,
+      "gate_pass": false,
+      "gate_pass_and_label_match": false,
+      "gate_rule_evaluation": {
+        "conditions": {
+          "observed_primary_label_equals_expected": false
+        },
+        "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "rule": "exact_expected_call"
+      },
+      "group": "ambiguous_multi_position",
+      "indeterminate_position_count": 0,
+      "label_match": false,
+      "no_domain_hit_position_count": 0,
+      "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "observed_status": "OK_MULTI_POSITION_STABLE",
+      "outcome_category": "expected_ambiguity_collapsed",
+      "pair_id": "M56_A02",
+      "partial_position_count": 0,
+      "position_call_counts": {
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 16
+      },
+      "position_count": 16,
+      "positions": [
+        {
+          "alignment_fraction_resolved": 1.0,
+          "ca_rmsd_angstrom": 0.273818476854061,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 1.0,
+          "legacy_pocket_overlap": "0.98989898989899",
+          "n_both_contact": 23,
+          "n_resolved_ca_pairs": 628,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_A02",
+          "pair_position_id": "M56_A02:Q1xR1",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.98989898989899,
+          "query_chain": "A",
+          "query_contact_count": 23,
+          "query_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "query_site_key": "33GZ|0|A|O|A1KNR|1311||blank",
+          "reference_chain": "A",
+          "reference_contact_count": 23,
+          "reference_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "reference_site_key": "33HA|0|A|P|A1KNS|1312||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 1.0,
+          "ca_rmsd_angstrom": 0.4221621908687193,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 1.0,
+          "legacy_pocket_overlap": "0.9946524064171123",
+          "n_both_contact": 23,
+          "n_resolved_ca_pairs": 628,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_A02",
+          "pair_position_id": "M56_A02:Q1xR2",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9946524064171123,
+          "query_chain": "A",
+          "query_contact_count": 23,
+          "query_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "query_site_key": "33GZ|0|A|O|A1KNR|1311||blank",
+          "reference_chain": "B",
+          "reference_contact_count": 23,
+          "reference_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "reference_site_key": "33HA|0|B|AA|A1KNS|1307||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 1.0,
+          "ca_rmsd_angstrom": 0.4987135253954527,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 0.9984076433121019,
+          "legacy_pocket_overlap": "0.9848484848484849",
+          "n_both_contact": 23,
+          "n_resolved_ca_pairs": 628,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_A02",
+          "pair_position_id": "M56_A02:Q1xR3",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9848484848484849,
+          "query_chain": "A",
+          "query_contact_count": 23,
+          "query_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "query_site_key": "33GZ|0|A|O|A1KNR|1311||blank",
+          "reference_chain": "C",
+          "reference_contact_count": 23,
+          "reference_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "reference_site_key": "33HA|0|C|LA|A1KNS|1308||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 1.0,
+          "ca_rmsd_angstrom": 0.58578716588645,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 0.9984076433121019,
+          "legacy_pocket_overlap": "0.9625668449197861",
+          "n_both_contact": 22,
+          "n_resolved_ca_pairs": 628,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_A02",
+          "pair_position_id": "M56_A02:Q1xR4",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9625668449197861,
+          "query_chain": "A",
+          "query_contact_count": 23,
+          "query_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "query_site_key": "33GZ|0|A|O|A1KNR|1311||blank",
+          "reference_chain": "D",
+          "reference_contact_count": 22,
+          "reference_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;987:PRO",
+          "reference_site_key": "33HA|0|D|WA|A1KNS|2609||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 1.0,
+          "ca_rmsd_angstrom": 0.335933871678431,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 1.0,
+          "legacy_pocket_overlap": "0.9848484848484849",
+          "n_both_contact": 23,
+          "n_resolved_ca_pairs": 628,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_A02",
+          "pair_position_id": "M56_A02:Q2xR1",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9848484848484849,
+          "query_chain": "B",
+          "query_contact_count": 23,
+          "query_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "query_site_key": "33GZ|0|B|EA|A1KNR|1310||blank",
+          "reference_chain": "A",
+          "reference_contact_count": 23,
+          "reference_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "reference_site_key": "33HA|0|A|P|A1KNS|1312||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 1.0,
+          "ca_rmsd_angstrom": 0.2989323931833327,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 1.0,
+          "legacy_pocket_overlap": "0.9946524064171123",
+          "n_both_contact": 23,
+          "n_resolved_ca_pairs": 628,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_A02",
+          "pair_position_id": "M56_A02:Q2xR2",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9946524064171123,
+          "query_chain": "B",
+          "query_contact_count": 23,
+          "query_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "query_site_key": "33GZ|0|B|EA|A1KNR|1310||blank",
+          "reference_chain": "B",
+          "reference_contact_count": 23,
+          "reference_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "reference_site_key": "33HA|0|B|AA|A1KNS|1307||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 1.0,
+          "ca_rmsd_angstrom": 0.48014680682004285,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 0.9984076433121019,
+          "legacy_pocket_overlap": "0.9848484848484849",
+          "n_both_contact": 23,
+          "n_resolved_ca_pairs": 628,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_A02",
+          "pair_position_id": "M56_A02:Q2xR3",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9848484848484849,
+          "query_chain": "B",
+          "query_contact_count": 23,
+          "query_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "query_site_key": "33GZ|0|B|EA|A1KNR|1310||blank",
+          "reference_chain": "C",
+          "reference_contact_count": 23,
+          "reference_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "reference_site_key": "33HA|0|C|LA|A1KNS|1308||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 1.0,
+          "ca_rmsd_angstrom": 0.6257726500120767,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 0.9984076433121019,
+          "legacy_pocket_overlap": "0.9728260869565217",
+          "n_both_contact": 22,
+          "n_resolved_ca_pairs": 628,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_A02",
+          "pair_position_id": "M56_A02:Q2xR4",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9728260869565217,
+          "query_chain": "B",
+          "query_contact_count": 23,
+          "query_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "query_site_key": "33GZ|0|B|EA|A1KNR|1310||blank",
+          "reference_chain": "D",
+          "reference_contact_count": 22,
+          "reference_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;987:PRO",
+          "reference_site_key": "33HA|0|D|WA|A1KNS|2609||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 1.0,
+          "ca_rmsd_angstrom": 0.3569167717831287,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 0.9984076433121019,
+          "legacy_pocket_overlap": "0.9848484848484849",
+          "n_both_contact": 23,
+          "n_resolved_ca_pairs": 628,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_A02",
+          "pair_position_id": "M56_A02:Q3xR1",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9848484848484849,
+          "query_chain": "C",
+          "query_contact_count": 23,
+          "query_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "query_site_key": "33GZ|0|C|UA|A1KNR|2011||blank",
+          "reference_chain": "A",
+          "reference_contact_count": 23,
+          "reference_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "reference_site_key": "33HA|0|A|P|A1KNS|1312||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 1.0,
+          "ca_rmsd_angstrom": 0.41104256187886123,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 0.9984076433121019,
+          "legacy_pocket_overlap": "0.9893048128342246",
+          "n_both_contact": 23,
+          "n_resolved_ca_pairs": 628,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_A02",
+          "pair_position_id": "M56_A02:Q3xR2",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9893048128342246,
+          "query_chain": "C",
+          "query_contact_count": 23,
+          "query_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "query_site_key": "33GZ|0|C|UA|A1KNR|2011||blank",
+          "reference_chain": "B",
+          "reference_contact_count": 23,
+          "reference_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "reference_site_key": "33HA|0|B|AA|A1KNS|1307||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 1.0,
+          "ca_rmsd_angstrom": 0.19773147666599886,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 1.0,
+          "legacy_pocket_overlap": "0.9797979797979798",
+          "n_both_contact": 23,
+          "n_resolved_ca_pairs": 628,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_A02",
+          "pair_position_id": "M56_A02:Q3xR3",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9797979797979798,
+          "query_chain": "C",
+          "query_contact_count": 23,
+          "query_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "query_site_key": "33GZ|0|C|UA|A1KNR|2011||blank",
+          "reference_chain": "C",
+          "reference_contact_count": 23,
+          "reference_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "reference_site_key": "33HA|0|C|LA|A1KNS|1308||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 1.0,
+          "ca_rmsd_angstrom": 0.3515621758794474,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 1.0,
+          "legacy_pocket_overlap": "0.9572192513368984",
+          "n_both_contact": 22,
+          "n_resolved_ca_pairs": 628,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_A02",
+          "pair_position_id": "M56_A02:Q3xR4",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9572192513368984,
+          "query_chain": "C",
+          "query_contact_count": 23,
+          "query_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "query_site_key": "33GZ|0|C|UA|A1KNR|2011||blank",
+          "reference_chain": "D",
+          "reference_contact_count": 22,
+          "reference_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;987:PRO",
+          "reference_site_key": "33HA|0|D|WA|A1KNS|2609||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 0.9984076433121019,
+          "ca_rmsd_angstrom": 0.4880452455982075,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 0.9984051036682615,
+          "legacy_pocket_overlap": "0.9848484848484849",
+          "n_both_contact": 23,
+          "n_resolved_ca_pairs": 627,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_A02",
+          "pair_position_id": "M56_A02:Q4xR1",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9848484848484849,
+          "query_chain": "D",
+          "query_contact_count": 23,
+          "query_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "query_site_key": "33GZ|0|D|HB|A1KNR|1311||blank",
+          "reference_chain": "A",
+          "reference_contact_count": 23,
+          "reference_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "reference_site_key": "33HA|0|A|P|A1KNS|1312||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 0.9984076433121019,
+          "ca_rmsd_angstrom": 0.5953992024294741,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 0.9984051036682615,
+          "legacy_pocket_overlap": "0.9946524064171123",
+          "n_both_contact": 23,
+          "n_resolved_ca_pairs": 627,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_A02",
+          "pair_position_id": "M56_A02:Q4xR2",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9946524064171123,
+          "query_chain": "D",
+          "query_contact_count": 23,
+          "query_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "query_site_key": "33GZ|0|D|HB|A1KNR|1311||blank",
+          "reference_chain": "B",
+          "reference_contact_count": 23,
+          "reference_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "reference_site_key": "33HA|0|B|AA|A1KNS|1307||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 0.9984076433121019,
+          "ca_rmsd_angstrom": 0.3784710636034378,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 1.0,
+          "legacy_pocket_overlap": "0.9848484848484849",
+          "n_both_contact": 23,
+          "n_resolved_ca_pairs": 627,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_A02",
+          "pair_position_id": "M56_A02:Q4xR3",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9848484848484849,
+          "query_chain": "D",
+          "query_contact_count": 23,
+          "query_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "query_site_key": "33GZ|0|D|HB|A1KNR|1311||blank",
+          "reference_chain": "C",
+          "reference_contact_count": 23,
+          "reference_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "reference_site_key": "33HA|0|C|LA|A1KNS|1308||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        },
+        {
+          "alignment_fraction_resolved": 0.9984076433121019,
+          "ca_rmsd_angstrom": 0.2116889234368506,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 1.0,
+          "legacy_pocket_overlap": "0.9728260869565217",
+          "n_both_contact": 22,
+          "n_resolved_ca_pairs": 627,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_A02",
+          "pair_position_id": "M56_A02:Q4xR4",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.9728260869565217,
+          "query_chain": "D",
+          "query_contact_count": 23,
+          "query_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;986:GLU;987:PRO",
+          "query_site_key": "33GZ|0|D|HB|A1KNR|1311||blank",
+          "reference_chain": "D",
+          "reference_contact_count": 22,
+          "reference_contact_residues": "618:PRO;619:ARG;620:ARG;646:ILE;647:ARG;662:THR;663:ASP;664:GLY;665:MET;667:LEU;668:ARG;671:LEU;693:HIS;927:SER;930:LEU;931:SER;980:MET;981:ALA;983:PHE;984:PRO;985:LEU;987:PRO",
+          "reference_site_key": "33HA|0|D|WA|A1KNS|2609||blank",
+          "stored_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        }
+      ],
+      "query_pdb": "33GZ",
+      "query_target_ligand_ccd": "A1KNR",
+      "reference_pdb": "33HA",
+      "reference_target_ligand_ccd": "A1KNS",
+      "selected_site_calls_recomputed": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "structural_pair_id": "33GZ--33HA",
+      "success_rule_id": "exact_expected_call",
+      "supported_position_count": 16,
+      "target_group_id": "DHX8_Q14562",
+      "target_uniprot_accessions": [
+        "Q14562"
+      ]
+    },
+    {
+      "aligned_no_pocket_position_count": 0,
+      "decision_evidence_summary": {
+        "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "failed_domain_threshold_positions": [],
+        "gate_pass_recomputed": false,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "observed_primary_label_equals_expected": false
+          },
+          "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "observed_primary_label": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "rule": "exact_expected_call"
+        },
+        "label_match_recomputed": false,
+        "observed_primary_label_recomputed": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "position_call_counts": {
+          "PARTIAL_DOMAIN_POCKET_OVERLAP": 1
+        },
+        "strict_joint_success": false,
+        "success_rule_id": "exact_expected_call",
+        "summary_text": "gate FAIL and label MISMATCH (observed PARTIAL_DOMAIN_POCKET_OVERLAP != expected DOMAIN_ALIGNED_NO_POCKET_OVERLAP)."
+      },
+      "decision_summary": {
+        "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "failed_domain_threshold_positions": [],
+        "gate_pass_recomputed": false,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "observed_primary_label_equals_expected": false
+          },
+          "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "observed_primary_label": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "rule": "exact_expected_call"
+        },
+        "label_match_recomputed": false,
+        "observed_primary_label_recomputed": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "position_call_counts": {
+          "PARTIAL_DOMAIN_POCKET_OVERLAP": 1
+        },
+        "strict_joint_success": false,
+        "success_rule_id": "exact_expected_call",
+        "summary_text": "gate FAIL and label MISMATCH (observed PARTIAL_DOMAIN_POCKET_OVERLAP != expected DOMAIN_ALIGNED_NO_POCKET_OVERLAP)."
+      },
+      "expected_observed_explanation": "expected=DOMAIN_ALIGNED_NO_POCKET_OVERLAP; observed=PARTIAL_DOMAIN_POCKET_OVERLAP; gate=False; label_match=False; counts={\"PARTIAL_DOMAIN_POCKET_OVERLAP\": 1}",
+      "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "failure_or_abstention_class": "selected_position_pair_gate_failure",
+      "gate_minus_label": false,
+      "gate_pass": false,
+      "gate_pass_and_label_match": false,
+      "gate_rule_evaluation": {
+        "conditions": {
+          "observed_primary_label_equals_expected": false
+        },
+        "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "observed_primary_label": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "rule": "exact_expected_call"
+      },
+      "group": "domain_matched_pocket_discordant_negative",
+      "indeterminate_position_count": 0,
+      "label_match": false,
+      "no_domain_hit_position_count": 0,
+      "observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "observed_primary_label": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "observed_status": "OK_UNIQUE_POSITION",
+      "outcome_category": "negative_pocket_limit_overlap",
+      "pair_id": "M56_N01",
+      "partial_position_count": 1,
+      "position_call_counts": {
+        "PARTIAL_DOMAIN_POCKET_OVERLAP": 1
+      },
+      "position_count": 1,
+      "positions": [
+        {
+          "alignment_fraction_resolved": 1.0,
+          "ca_rmsd_angstrom": 0.6197301976038843,
+          "chain_pairing_ambiguous": false,
+          "domain_checks": {
+            "alignment_fraction_resolved_ge_0_50": true,
+            "ca_rmsd_le_4_0": true,
+            "fraction_ca_within_5A_ge_0_60": true,
+            "n_resolved_ca_pairs_ge_40": true
+          },
+          "domain_structurally_supported_recomputed": true,
+          "failed_domain_checks": [],
+          "fraction_ca_within_5A": 1.0,
+          "legacy_pocket_overlap": "0.23423423423423423",
+          "n_both_contact": 6,
+          "n_resolved_ca_pairs": 168,
+          "overlap_scope_note": "primary_pocket_overlap is the frozen M56/CIF pocket overlap value used by the classification thresholds; legacy_pocket_overlap is retained separately and is not substituted for the primary metric.",
+          "pair_id": "M56_N01",
+          "pair_position_id": "M56_N01:Q1xR1",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_call_recomputed": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "primary_pocket_overlap": 0.23423423423423423,
+          "query_chain": "A",
+          "query_contact_count": 25,
+          "query_contact_residues": "9:VAL;10:GLY;11:ALA;12:VAL;16:LYS;34:PRO;58:THR;59:ALA;60:GLY;61:GLN;62:GLU;63:GLU;64:TYR;68:ARG;69:ASP;72:MET;78:PHE;88:LYS;92:ASP;95:HIS;96:TYR;99:GLN;100:ILE;102:ARG;103:VAL",
+          "query_site_key": "36EO|0|A|K|A1DNN|210||blank",
+          "reference_chain": "A",
+          "reference_contact_count": 27,
+          "reference_contact_residues": "11:ALA;12:VAL;13:GLY;14:VAL;15:GLY;16:LYS;17:SER;18:ALA;28:PHE;29:VAL;30:ASP;31:GLU;32:TYR;34:PRO;35:THR;57:ASP;58:THR;59:ALA;116:ASN;117:LYS;118:ALA;119:ASP;120:LEU;144:THR;145:SER;146:ALA;147:LYS",
+          "reference_site_key": "12FO|0|A|C|GCP|302||blank",
+          "stored_primary_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "unresolved_reason": ""
+        }
+      ],
+      "query_pdb": "36EO",
+      "query_target_ligand_ccd": "A1DNN",
+      "reference_pdb": "12FO",
+      "reference_target_ligand_ccd": "GCP",
+      "selected_site_calls_recomputed": [
+        "PARTIAL_DOMAIN_POCKET_OVERLAP"
+      ],
+      "structural_pair_id": "12FO--36EO",
+      "success_rule_id": "exact_expected_call",
+      "supported_position_count": 0,
+      "target_group_id": "KRAS_P01116",
+      "target_uniprot_accessions": [
+        "P01116"
+      ]
+    }
+  ],
+  "focus_position_count": 34,
+  "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+  "remaining_pairs": [
+    {
+      "aligned_no_pocket_position_count": 1,
+      "decision_summary": {
+        "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "failed_domain_threshold_positions": [],
+        "gate_pass_recomputed": true,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "observed_primary_label_equals_expected": true
+          },
+          "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+          "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+          "rule": "exact_expected_call"
+        },
+        "label_match_recomputed": true,
+        "observed_primary_label_recomputed": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "position_call_counts": {
+          "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 1,
+          "PARTIAL_DOMAIN_POCKET_OVERLAP": 1
+        },
+        "strict_joint_success": true,
+        "success_rule_id": "exact_expected_call",
+        "summary_text": "gate PASS and label MATCH (UNKNOWN_AMBIGUOUS_LIGAND_POSITION == expected UNKNOWN_AMBIGUOUS_LIGAND_POSITION)."
+      },
+      "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "failure_or_abstention_class": "selected_primary_pass",
+      "gate_minus_label": false,
+      "gate_pass": true,
+      "gate_pass_and_label_match": true,
+      "gate_rule_evaluation": {
+        "conditions": {
+          "observed_primary_label_equals_expected": true
+        },
+        "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "rule": "exact_expected_call"
+      },
+      "group": "ambiguous_multi_position",
+      "indeterminate_position_count": 0,
+      "label_match": true,
+      "no_domain_hit_position_count": 0,
+      "observed_call": "UNRESOLVED_DATA",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "outcome_category": "expected_ambiguity_abstained",
+      "pair_id": "M56_A01",
+      "partial_position_count": 1,
+      "position_call_counts": {
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 1,
+        "PARTIAL_DOMAIN_POCKET_OVERLAP": 1
+      },
+      "position_count": 2,
+      "query_pdb": "9OJE",
+      "query_target_ligand_ccd": "A1CCI",
+      "reference_pdb": "9OHA",
+      "reference_target_ligand_ccd": "0FW",
+      "structural_pair_id": "9OHA--9OJE",
+      "success_rule_id": "exact_expected_call",
+      "supported_position_count": 0,
+      "target_group_id": "UPPS_Q5F5X2",
+      "target_uniprot_accessions": [
+        "Q5F5X2"
+      ]
+    },
+    {
+      "aligned_no_pocket_position_count": 20,
+      "decision_summary": {
+        "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "failed_domain_threshold_positions": [
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 6.9714004714909485,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.971400>4.0; within5=0.223881<0.60); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.22388059701492538,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q1xR2",
+            "primary_pocket_overlap": 0.0
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 6.9714004714909485,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.971400>4.0; within5=0.223881<0.60); overlap=0.407407 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.22388059701492538,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q2xR2",
+            "primary_pocket_overlap": 0.4074074074074074
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 7.018775952842775,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=7.018776>4.0; within5=0.197761<0.60); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.19776119402985073,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q3xR2",
+            "primary_pocket_overlap": 0.0
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 7.018775952842775,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=7.018776>4.0; within5=0.197761<0.60); overlap=0.347826 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.19776119402985073,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q4xR2",
+            "primary_pocket_overlap": 0.34782608695652173
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 6.96848225998906,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.968482>4.0; within5=0.257463<0.60); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.2574626865671642,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q5xR2",
+            "primary_pocket_overlap": 0.0
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 6.96848225998906,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.968482>4.0; within5=0.257463<0.60); overlap=0.372093 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.2574626865671642,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q6xR2",
+            "primary_pocket_overlap": 0.37209302325581395
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 6.974298212015933,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.974298>4.0; within5=0.197761<0.60); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.19776119402985073,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q7xR2",
+            "primary_pocket_overlap": 0.0
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 6.974298212015933,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.974298>4.0; within5=0.197761<0.60); overlap=0.375000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.19776119402985073,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q8xR2",
+            "primary_pocket_overlap": 0.375
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 5.36377112084646,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.363771>4.0; within5=0.279851<0.60); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.2798507462686567,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q9xR1",
+            "primary_pocket_overlap": 0.0
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 4.459183981421396,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=4.459184>4.0); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0"
+            ],
+            "fraction_ca_within_5A": 0.8544776119402985,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q9xR2",
+            "primary_pocket_overlap": 0.0
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 5.387236940843371,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.387237>4.0; within5=0.287313<0.60); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.2873134328358209,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q9xR3",
+            "primary_pocket_overlap": 0.0
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 5.356939349635246,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.356939>4.0; within5=0.287313<0.60); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.2873134328358209,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q9xR4",
+            "primary_pocket_overlap": 0.0
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 6.500067139852062,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.500067>4.0; within5=0.365672<0.60); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.3656716417910448,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q9xR5",
+            "primary_pocket_overlap": 0.0
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 5.36377112084646,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.363771>4.0; within5=0.279851<0.60); overlap=0.345679 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.2798507462686567,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q10xR1",
+            "primary_pocket_overlap": 0.345679012345679
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 4.459183981421396,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=4.459184>4.0); overlap=0.382716 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0"
+            ],
+            "fraction_ca_within_5A": 0.8544776119402985,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q10xR2",
+            "primary_pocket_overlap": 0.38271604938271603
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 5.387236940843371,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.387237>4.0; within5=0.287313<0.60); overlap=0.358025 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.2873134328358209,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q10xR3",
+            "primary_pocket_overlap": 0.35802469135802467
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 5.356939349635246,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=5.356939>4.0; within5=0.287313<0.60); overlap=0.370370 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.2873134328358209,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q10xR4",
+            "primary_pocket_overlap": 0.37037037037037035
+          },
+          {
+            "alignment_fraction_resolved": 0.9925925925925926,
+            "ca_rmsd_angstrom": 6.500067139852062,
+            "call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+            "decision_text": "domain_supported=False (domain_supported=False: ca_rmsd=6.500067>4.0; within5=0.365672<0.60); overlap=0.000000 -> WEAK_DOMAIN_NO_POCKET_SUPPORT.",
+            "failed_checks": [
+              "ca_rmsd_le_4_0",
+              "fraction_ca_within_5A_ge_0_60"
+            ],
+            "fraction_ca_within_5A": 0.3656716417910448,
+            "n_resolved_ca_pairs": 268,
+            "pair_position_id": "M56_A03:Q10xR5",
+            "primary_pocket_overlap": 0.0
+          }
+        ],
+        "gate_pass_recomputed": true,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "observed_primary_label_equals_expected": true
+          },
+          "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+          "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+          "rule": "exact_expected_call"
+        },
+        "label_match_recomputed": true,
+        "observed_primary_label_recomputed": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "position_call_counts": {
+          "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 20,
+          "PARTIAL_DOMAIN_POCKET_OVERLAP": 12,
+          "WEAK_DOMAIN_NO_POCKET_SUPPORT": 18
+        },
+        "strict_joint_success": true,
+        "success_rule_id": "exact_expected_call",
+        "summary_text": "gate PASS and label MATCH (UNKNOWN_AMBIGUOUS_LIGAND_POSITION == expected UNKNOWN_AMBIGUOUS_LIGAND_POSITION)."
+      },
+      "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "failure_or_abstention_class": "selected_primary_pass",
+      "gate_minus_label": false,
+      "gate_pass": true,
+      "gate_pass_and_label_match": true,
+      "gate_rule_evaluation": {
+        "conditions": {
+          "observed_primary_label_equals_expected": true
+        },
+        "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "rule": "exact_expected_call"
+      },
+      "group": "ambiguous_multi_position",
+      "indeterminate_position_count": 0,
+      "label_match": true,
+      "no_domain_hit_position_count": 0,
+      "observed_call": "UNRESOLVED_DATA",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "outcome_category": "expected_ambiguity_abstained",
+      "pair_id": "M56_A03",
+      "partial_position_count": 12,
+      "position_call_counts": {
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 20,
+        "PARTIAL_DOMAIN_POCKET_OVERLAP": 12,
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT": 18
+      },
+      "position_count": 50,
+      "query_pdb": "30TX",
+      "query_target_ligand_ccd": "9JK",
+      "reference_pdb": "30TY",
+      "reference_target_ligand_ccd": "H3P",
+      "structural_pair_id": "30TX--30TY",
+      "success_rule_id": "exact_expected_call",
+      "supported_position_count": 0,
+      "target_group_id": "PYCR1_P32322",
+      "target_uniprot_accessions": [
+        "P32322"
+      ]
+    },
+    {
+      "aligned_no_pocket_position_count": 0,
+      "decision_summary": {
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "failed_domain_threshold_positions": [],
+        "gate_pass_recomputed": true,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "observed_primary_label_equals_expected": true
+          },
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "rule": "exact_expected_call"
+        },
+        "label_match_recomputed": true,
+        "observed_primary_label_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "position_call_counts": {
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 1
+        },
+        "strict_joint_success": true,
+        "success_rule_id": "exact_expected_call",
+        "summary_text": "gate PASS and label MATCH (SUPPORTED_DOMAIN_POCKET_OVERLAP == expected SUPPORTED_DOMAIN_POCKET_OVERLAP)."
+      },
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "failure_or_abstention_class": "selected_primary_pass",
+      "gate_minus_label": false,
+      "gate_pass": true,
+      "gate_pass_and_label_match": true,
+      "gate_rule_evaluation": {
+        "conditions": {
+          "observed_primary_label_equals_expected": true
+        },
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "rule": "exact_expected_call"
+      },
+      "group": "single_position_positive",
+      "indeterminate_position_count": 0,
+      "label_match": true,
+      "no_domain_hit_position_count": 0,
+      "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "observed_status": "OK_UNIQUE_POSITION",
+      "outcome_category": "positive_exact_supported",
+      "pair_id": "M56_P03",
+      "partial_position_count": 0,
+      "position_call_counts": {
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 1
+      },
+      "position_count": 1,
+      "query_pdb": "9OD1",
+      "query_target_ligand_ccd": "A1CAX",
+      "reference_pdb": "9OJ7",
+      "reference_target_ligand_ccd": "A1CCN",
+      "structural_pair_id": "9OD1--9OJ7",
+      "success_rule_id": "exact_expected_call",
+      "supported_position_count": 1,
+      "target_group_id": "HIF2A_ARNT_Q99814_P27540",
+      "target_uniprot_accessions": [
+        "Q99814",
+        "P27540"
+      ]
+    },
+    {
+      "aligned_no_pocket_position_count": 0,
+      "decision_summary": {
+        "expected_primary_call": "NO_DOMAIN_HIT",
+        "failed_domain_threshold_positions": [],
+        "gate_pass_recomputed": true,
+        "gate_rule_evaluation": {
+          "conditions": {
+            "observed_primary_label_equals_expected": true
+          },
+          "expected_primary_call": "NO_DOMAIN_HIT",
+          "observed_primary_label": "NO_DOMAIN_HIT",
+          "rule": "exact_expected_call"
+        },
+        "label_match_recomputed": true,
+        "observed_primary_label_recomputed": "NO_DOMAIN_HIT",
+        "position_call_counts": {
+          "NO_DOMAIN_HIT": 1
+        },
+        "strict_joint_success": true,
+        "success_rule_id": "exact_expected_call",
+        "summary_text": "gate PASS and label MATCH (NO_DOMAIN_HIT == expected NO_DOMAIN_HIT)."
+      },
+      "expected_primary_call": "NO_DOMAIN_HIT",
+      "failure_or_abstention_class": "selected_primary_pass",
+      "gate_minus_label": false,
+      "gate_pass": true,
+      "gate_pass_and_label_match": true,
+      "gate_rule_evaluation": {
+        "conditions": {
+          "observed_primary_label_equals_expected": true
+        },
+        "expected_primary_call": "NO_DOMAIN_HIT",
+        "observed_primary_label": "NO_DOMAIN_HIT",
+        "rule": "exact_expected_call"
+      },
+      "group": "nonhomolog_negative",
+      "indeterminate_position_count": 0,
+      "label_match": true,
+      "no_domain_hit_position_count": 1,
+      "observed_call": "NO_DOMAIN_HIT",
+      "observed_primary_label": "NO_DOMAIN_HIT",
+      "observed_status": "OK_UNIQUE_POSITION",
+      "outcome_category": "negative_exact",
+      "pair_id": "M56_N02",
+      "partial_position_count": 0,
+      "position_call_counts": {
+        "NO_DOMAIN_HIT": 1
+      },
+      "position_count": 1,
+      "query_pdb": "7V3B",
+      "query_target_ligand_ccd": "PMB",
+      "reference_pdb": "21JK",
+      "reference_target_ligand_ccd": "J9X",
+      "structural_pair_id": "21JK--7V3B",
+      "success_rule_id": "exact_expected_call",
+      "supported_position_count": 0,
+      "target_group_id": "LASSA_NP_DRAD_PYRALDOLASE_P13699_Q9RYM1",
+      "target_uniprot_accessions": [
+        "P13699",
+        "Q9RYM1"
+      ]
+    }
+  ],
+  "remaining_position_count": 54,
+  "schema_id": "betelgeuze.step11_stage2_5_7_w2_m56_rule_label_audit/1.0.0",
+  "total_pair_count": 8,
+  "total_position_count": 88
+}
