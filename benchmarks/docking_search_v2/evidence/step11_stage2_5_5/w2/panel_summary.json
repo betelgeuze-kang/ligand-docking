@@ -1,0 +1,1452 @@
+{
+ "schema_id": "betelgeuze.step11_stage2_5_5_w2_independent_panel_audit/1.0.0",
+ "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+ "branch": "codex/step11-s25-w2-pockets-followup",
+ "start_head": "efa60c2cb9629246a4b1e3166315144e0d83d77e",
+ "pre_registration_commit": "0f0bd68e70b773014c40ff54db65a6381bfcd534",
+ "pre_registration_sha256": "0e5daf5238b325b59cf54f610d47606be7395f7ea1591aace096a5614880726a",
+ "protocol_sha256": "038fb6e11eb9d308bd422fb2bcbe098a687c3b93c55f2e331057546a6b43b33f",
+ "overall": {
+  "denominator": 17,
+  "pass_count": 15,
+  "failed_pair_ids": [
+   "M55_U01",
+   "M55_N03"
+  ],
+  "expected_denominator": 17
+ },
+ "by_group": {
+  "ambiguous_multi_position": {
+   "denominator": 2,
+   "pass_count": 2,
+   "failed_pair_ids": [],
+   "expected_count": 2
+  },
+  "annotation_selected_unique_site_positive": {
+   "denominator": 1,
+   "pass_count": 0,
+   "failed_pair_ids": [
+    "M55_U01"
+   ],
+   "expected_count": 1
+  },
+  "domain_matched_pocket_discordant_negative": {
+   "denominator": 3,
+   "pass_count": 2,
+   "failed_pair_ids": [
+    "M55_N03"
+   ],
+   "expected_count": 3
+  },
+  "multiposition_positive_annotation_selected": {
+   "denominator": 1,
+   "pass_count": 1,
+   "failed_pair_ids": [],
+   "expected_count": 1
+  },
+  "multiposition_positive_cross_ligand": {
+   "denominator": 2,
+   "pass_count": 2,
+   "failed_pair_ids": [],
+   "expected_count": 2
+  },
+  "multiposition_positive_site_matched": {
+   "denominator": 5,
+   "pass_count": 5,
+   "failed_pair_ids": [],
+   "expected_count": 5
+  },
+  "nonhomolog_negative": {
+   "denominator": 2,
+   "pass_count": 2,
+   "failed_pair_ids": [],
+   "expected_count": 2
+  },
+  "single_position_positive": {
+   "denominator": 1,
+   "pass_count": 1,
+   "failed_pair_ids": [],
+   "expected_count": 1
+  }
+ },
+ "counts": {
+  "pairs": 17,
+  "unique_pdbs": 21,
+  "query_pdbs": 12,
+  "reference_pdbs": 10,
+  "groups": {
+   "multiposition_positive_site_matched": 5,
+   "multiposition_positive_annotation_selected": 1,
+   "multiposition_positive_cross_ligand": 2,
+   "annotation_selected_unique_site_positive": 1,
+   "single_position_positive": 1,
+   "ambiguous_multi_position": 2,
+   "domain_matched_pocket_discordant_negative": 3,
+   "nonhomolog_negative": 2
+  },
+  "multi_position_site_combinations_total": 134,
+  "query_site_instances_total": 51,
+  "reference_site_instances_total": 45,
+  "observed_site_counts": {
+   "M55_M01": {
+    "query": 2,
+    "reference": 4
+   },
+   "M55_M02": {
+    "query": 2,
+    "reference": 2
+   },
+   "M55_M03": {
+    "query": 2,
+    "reference": 2
+   },
+   "M55_M04": {
+    "query": 2,
+    "reference": 4
+   },
+   "M55_M05": {
+    "query": 6,
+    "reference": 2
+   },
+   "M55_M06": {
+    "query": 4,
+    "reference": 6
+   },
+   "M55_M07": {
+    "query": 2,
+    "reference": 4
+   },
+   "M55_M08": {
+    "query": 2,
+    "reference": 2
+   },
+   "M55_U01": {
+    "query": 3,
+    "reference": 3
+   },
+   "M55_S01": {
+    "query": 1,
+    "reference": 1
+   },
+   "M55_A01": {
+    "query": 1,
+    "reference": 2
+   },
+   "M55_A02": {
+    "query": 2,
+    "reference": 2
+   },
+   "M55_N01": {
+    "query": 1,
+    "reference": 3
+   },
+   "M55_N02": {
+    "query": 1,
+    "reference": 1
+   },
+   "M55_N03": {
+    "query": 2,
+    "reference": 4
+   },
+   "M55_N04": {
+    "query": 16,
+    "reference": 2
+   },
+   "M55_N05": {
+    "query": 2,
+    "reference": 1
+   }
+  }
+ },
+ "completeness": {
+  "pair_count": 17,
+  "position_count": 134,
+  "expected_pair_count": 17,
+  "expected_position_count": 134,
+  "all_pairs_present": true,
+  "all_positions_present": true
+ },
+ "position_status_counts": {
+  "OK_EVALUATED": 134
+ },
+ "selected_position_status_counts": {
+  "OK_EVALUATED": 104
+ },
+ "unknown_or_failed_details": [
+  {
+   "pair_id": "M55_M05",
+   "query_pdb": "6HN0",
+   "reference_pdb": "8BSG",
+   "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+   "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+   "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+   "observed_call": "UNRESOLVED_DATA",
+   "gate_pass": true,
+   "selected_site_calls": [
+    "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP"
+   ],
+   "selected_ca_rmsd_min": 2.1775586790499775,
+   "alignment_fident": "0.723",
+   "alignment_alnlen": "583",
+   "unresolved_reason": null
+  },
+  {
+   "pair_id": "M55_M06",
+   "query_pdb": "4J2V",
+   "reference_pdb": "5OSW",
+   "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+   "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+   "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+   "observed_call": "UNRESOLVED_DATA",
+   "gate_pass": true,
+   "selected_site_calls": [
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP"
+   ],
+   "selected_ca_rmsd_min": 2.2457539066959953,
+   "alignment_fident": "0.750",
+   "alignment_alnlen": "581",
+   "unresolved_reason": null
+  },
+  {
+   "pair_id": "M55_U01",
+   "query_pdb": "4LUF",
+   "reference_pdb": "4LUH",
+   "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+   "observed_primary_label": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+   "observed_status": "OK_ANNOTATED_UNIQUE",
+   "observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+   "gate_pass": false,
+   "selected_site_calls": [
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP"
+   ],
+   "selected_ca_rmsd_min": 0.13877505704276044,
+   "alignment_fident": "1.000",
+   "alignment_alnlen": "583",
+   "unresolved_reason": null
+  },
+  {
+   "pair_id": "M55_A01",
+   "query_pdb": "4LUF",
+   "reference_pdb": "4LUH",
+   "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+   "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+   "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+   "observed_call": "UNRESOLVED_DATA",
+   "gate_pass": true,
+   "selected_site_calls": [
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+   ],
+   "selected_ca_rmsd_min": 0.13877505704276044,
+   "alignment_fident": "1.000",
+   "alignment_alnlen": "583",
+   "unresolved_reason": null
+  },
+  {
+   "pair_id": "M55_A02",
+   "query_pdb": "4LUF",
+   "reference_pdb": "4LUH",
+   "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+   "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+   "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+   "observed_call": "UNRESOLVED_DATA",
+   "gate_pass": true,
+   "selected_site_calls": [
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+   ],
+   "selected_ca_rmsd_min": 0.13877505704276044,
+   "alignment_fident": "1.000",
+   "alignment_alnlen": "583",
+   "unresolved_reason": null
+  },
+  {
+   "pair_id": "M55_N03",
+   "query_pdb": "11BA",
+   "reference_pdb": "11BG",
+   "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+   "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+   "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+   "observed_call": "UNRESOLVED_DATA",
+   "gate_pass": false,
+   "selected_site_calls": [
+    "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+   ],
+   "selected_ca_rmsd_min": 0.6891401451608187,
+   "alignment_fident": "1.000",
+   "alignment_alnlen": "124",
+   "unresolved_reason": null
+  }
+ ],
+ "legacy_baseline": {
+  "old31": {
+   "legacy_panel_count": 31,
+   "legacy_pass_count": 27,
+   "legacy_fail_count": 4,
+   "legacy_failed_pair_ids": [
+    "N_10",
+    "N_15",
+    "P_02",
+    "P_03"
+   ],
+   "old13_count": 13,
+   "new9_count": 9,
+   "fresh9_count": 9,
+   "preserved": true
+  },
+  "prior17": {
+   "denominator": 17,
+   "pass_count": 13,
+   "failed_pair_ids": [
+    "A_01",
+    "A_02",
+    "N_03",
+    "S_03"
+   ],
+   "exact_label_matches": 12,
+   "preserved": true
+  },
+  "legacy_panel_count": 31,
+  "legacy_pass_count": 27,
+  "legacy_fail_count": 4,
+  "legacy_failed_pair_ids": [
+   "N_10",
+   "N_15",
+   "P_02",
+   "P_03"
+  ],
+  "old13_count": 13,
+  "new9_count": 9,
+  "fresh9_count": 9,
+  "preserved": true
+ },
+ "frozen_inputs_verified": 39,
+ "independence": {
+  "old31_unique_pdbs": 60,
+  "old31_pdb_overlap": [],
+  "prior17_panel_pdbs": 20,
+  "prior17_panel_pdb_overlap": [],
+  "domain_review_97_pdb_overlap": [],
+  "strict277_pdb_overlap": [],
+  "all573_pdb_overlap": [],
+  "prior_alt_pdb_overlap": [],
+  "prior_local_cif_files_scanned": 2487,
+  "prior_local_cif_pdb_overlap": [],
+  "prior_reference_fasta_sequences": 4775,
+  "old31_pair_count": 31,
+  "prior17_pair_count": 17,
+  "candidate_PDB_pair_overlap_with_old31_or_prior17_pairs": 0
+ },
+ "sequence_overlaps": {
+  "prior_reference_exact_pdbs": [],
+  "prior_alt_query_exact_pdbs": [],
+  "prior_alt_reference_exact_pdbs": [],
+  "old31_exact_pdbs": {}
+ },
+ "candidate_pool_audit": {
+  "prior_stage254_candidate_pdbs_total": 54,
+  "prior_stage254_selected_panel_pdbs_total": 20,
+  "prior_stage254_unused_candidate_pdbs_total": 34,
+  "unused_candidate_pdbs_with_exact_prior_sequence_match": [
+   "1AFK",
+   "1AN5",
+   "2BX8",
+   "2BXB",
+   "2BXI",
+   "2BXN",
+   "2BXO",
+   "8RCP",
+   "9EOS"
+  ],
+  "excluded_from_clean_unused_pool_due_to_exact_prior_sequence_match": [
+   "1AFK",
+   "1AN5",
+   "2BX8",
+   "2BXB",
+   "2BXI",
+   "2BXN",
+   "2BXO",
+   "8RCP",
+   "9EOS"
+  ],
+  "all_candidate_pdbs_with_exact_prior_sequence_match": [
+   "1AFK",
+   "1AN5",
+   "1AQW",
+   "1AXW",
+   "1BIR",
+   "1ETA",
+   "1F86",
+   "1GSY",
+   "1HK1",
+   "1HK2",
+   "1HK4",
+   "1HK5",
+   "1I0X",
+   "1KCE",
+   "2BX8",
+   "2BXB",
+   "2BXI",
+   "2BXK",
+   "2BXN",
+   "2BXO",
+   "2BXQ",
+   "2VDB",
+   "4Z69",
+   "4ZBQ",
+   "4ZBR",
+   "5DBY",
+   "6Y1E",
+   "8RCP",
+   "9EOS"
+  ],
+  "exact_prior_sequence_match_evidence": {
+   "10GS": [],
+   "11BA": [],
+   "11BG": [],
+   "1AFK": [
+    {
+     "chain_id": "1AFK_A_124",
+     "length": 124,
+     "source": "prior_reference_fasta"
+    }
+   ],
+   "1AN5": [
+    {
+     "chain_id": "1AN5_A_264",
+     "length": 264,
+     "source": "prior_reference_fasta"
+    },
+    {
+     "chain_id": "1AN5_A_264",
+     "length": 264,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1AXW"
+     ]
+    }
+   ],
+   "1AQW": [
+    {
+     "chain_id": "1AQW_A_209",
+     "length": 209,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1AQW",
+      "6Y1E"
+     ]
+    }
+   ],
+   "1AXW": [
+    {
+     "chain_id": "1AXW_A_264",
+     "length": 264,
+     "source": "prior_reference_fasta"
+    },
+    {
+     "chain_id": "1AXW_A_264",
+     "length": 264,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1AXW"
+     ]
+    }
+   ],
+   "1BIR": [
+    {
+     "chain_id": "1BIR_A_104",
+     "length": 104,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1BIR"
+     ]
+    }
+   ],
+   "1BQ1": [],
+   "1CH0": [],
+   "1ETA": [
+    {
+     "chain_id": "1ETA_1_128",
+     "length": 128,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1ETA"
+     ]
+    }
+   ],
+   "1ETB": [],
+   "1F86": [
+    {
+     "chain_id": "1F86_A_115",
+     "length": 115,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1F86"
+     ]
+    }
+   ],
+   "1GSY": [
+    {
+     "chain_id": "1GSY_A_209",
+     "length": 209,
+     "source": "prior_reference_fasta"
+    },
+    {
+     "chain_id": "1GSY_A_209",
+     "length": 209,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1GSY"
+     ]
+    }
+   ],
+   "1HK1": [
+    {
+     "chain_id": "1HK1_A_553",
+     "length": 553,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1HK1"
+     ]
+    }
+   ],
+   "1HK2": [
+    {
+     "chain_id": "1HK2_A_560",
+     "length": 560,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1HK2"
+     ]
+    }
+   ],
+   "1HK3": [],
+   "1HK4": [
+    {
+     "chain_id": "1HK4_A_582",
+     "length": 582,
+     "source": "old31_control_cif",
+     "matches": [
+      [
+       "2BXM",
+       "A",
+       582
+      ]
+     ]
+    },
+    {
+     "chain_id": "1HK4_A_582",
+     "length": 582,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1HK4"
+     ]
+    }
+   ],
+   "1HK5": [
+    {
+     "chain_id": "1HK5_A_582",
+     "length": 582,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1HK5"
+     ]
+    }
+   ],
+   "1HVY": [],
+   "1I0X": [
+    {
+     "chain_id": "1I0X_A_104",
+     "length": 104,
+     "source": "prior_reference_fasta"
+    },
+    {
+     "chain_id": "1I0X_A_104",
+     "length": 104,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1I0X"
+     ]
+    }
+   ],
+   "1ICT": [],
+   "1KBN": [],
+   "1KCE": [
+    {
+     "chain_id": "1KCE_A_264",
+     "length": 264,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1KCE"
+     ]
+    }
+   ],
+   "1SN0": [],
+   "1SN5": [],
+   "2BX8": [
+    {
+     "chain_id": "2BX8_A_578",
+     "length": 578,
+     "source": "old31_control_cif",
+     "matches": [
+      [
+       "2BXC",
+       "A",
+       578
+      ],
+      [
+       "2BXC",
+       "B",
+       578
+      ],
+      [
+       "2BXD",
+       "A",
+       578
+      ],
+      [
+       "2BXD",
+       "B",
+       578
+      ],
+      [
+       "2BXF",
+       "A",
+       578
+      ],
+      [
+       "2BXF",
+       "B",
+       578
+      ],
+      [
+       "2BXG",
+       "A",
+       578
+      ],
+      [
+       "2BXG",
+       "B",
+       578
+      ]
+     ]
+    }
+   ],
+   "2BXB": [
+    {
+     "chain_id": "2BXB_A_578",
+     "length": 578,
+     "source": "old31_control_cif",
+     "matches": [
+      [
+       "2BXC",
+       "A",
+       578
+      ],
+      [
+       "2BXC",
+       "B",
+       578
+      ],
+      [
+       "2BXD",
+       "A",
+       578
+      ],
+      [
+       "2BXD",
+       "B",
+       578
+      ],
+      [
+       "2BXF",
+       "A",
+       578
+      ],
+      [
+       "2BXF",
+       "B",
+       578
+      ],
+      [
+       "2BXG",
+       "A",
+       578
+      ],
+      [
+       "2BXG",
+       "B",
+       578
+      ]
+     ]
+    }
+   ],
+   "2BXE": [],
+   "2BXI": [
+    {
+     "chain_id": "2BXI_A_582",
+     "length": 582,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "2BXK",
+      "2BXQ"
+     ]
+    }
+   ],
+   "2BXK": [
+    {
+     "chain_id": "2BXK_A_582",
+     "length": 582,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "2BXK",
+      "2BXQ"
+     ]
+    }
+   ],
+   "2BXN": [
+    {
+     "chain_id": "2BXN_A_582",
+     "length": 582,
+     "source": "old31_control_cif",
+     "matches": [
+      [
+       "2BXM",
+       "A",
+       582
+      ]
+     ]
+    },
+    {
+     "chain_id": "2BXN_A_582",
+     "length": 582,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1HK4"
+     ]
+    }
+   ],
+   "2BXO": [
+    {
+     "chain_id": "2BXO_A_582",
+     "length": 582,
+     "source": "old31_control_cif",
+     "matches": [
+      [
+       "2BXM",
+       "A",
+       582
+      ]
+     ]
+    },
+    {
+     "chain_id": "2BXO_A_582",
+     "length": 582,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1HK4"
+     ]
+    }
+   ],
+   "2BXQ": [
+    {
+     "chain_id": "2BXQ_A_582",
+     "length": 582,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "2BXK",
+      "2BXQ"
+     ]
+    }
+   ],
+   "2VCV": [],
+   "2VDB": [
+    {
+     "chain_id": "2VDB_A_574",
+     "length": 574,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "2VDB"
+     ]
+    }
+   ],
+   "2VUF": [],
+   "32LY": [],
+   "32MA": [],
+   "3CSI": [],
+   "4J2V": [],
+   "4LUF": [],
+   "4LUH": [],
+   "4Z69": [
+    {
+     "chain_id": "4Z69_A_581",
+     "length": 581,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "4Z69"
+     ]
+    }
+   ],
+   "4ZBQ": [
+    {
+     "chain_id": "4ZBQ_A_580",
+     "length": 580,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "4ZBQ",
+      "4ZBR",
+      "5DBY"
+     ]
+    }
+   ],
+   "4ZBR": [
+    {
+     "chain_id": "4ZBR_A_580",
+     "length": 580,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "4ZBQ",
+      "4ZBR",
+      "5DBY"
+     ]
+    }
+   ],
+   "5DBY": [
+    {
+     "chain_id": "5DBY_A_580",
+     "length": 580,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "4ZBQ",
+      "4ZBR",
+      "5DBY"
+     ]
+    }
+   ],
+   "5OSW": [],
+   "6HN0": [],
+   "6Y1E": [
+    {
+     "chain_id": "6Y1E_A_209",
+     "length": 209,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1AQW",
+      "6Y1E"
+     ]
+    }
+   ],
+   "8BSG": [],
+   "8RCP": [
+    {
+     "chain_id": "8RCP_A_582",
+     "length": 582,
+     "source": "old31_control_cif",
+     "matches": [
+      [
+       "2BXM",
+       "A",
+       582
+      ]
+     ]
+    },
+    {
+     "chain_id": "8RCP_A_582",
+     "length": 582,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1HK4"
+     ]
+    }
+   ],
+   "9EOS": [
+    {
+     "chain_id": "9EOS_A_582",
+     "length": 582,
+     "source": "old31_control_cif",
+     "matches": [
+      [
+       "2BXM",
+       "A",
+       582
+      ]
+     ]
+    },
+    {
+     "chain_id": "9EOS_A_582",
+     "length": 582,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1HK4"
+     ]
+    }
+   ],
+   "9IK6": []
+  },
+  "clean_unused_candidate_pdbs_total": 25,
+  "clean_unused_candidate_pdbs": [
+   "10GS",
+   "11BA",
+   "11BG",
+   "1BQ1",
+   "1CH0",
+   "1ETB",
+   "1HK3",
+   "1HVY",
+   "1ICT",
+   "1KBN",
+   "1SN0",
+   "1SN5",
+   "2BXE",
+   "2VCV",
+   "2VUF",
+   "32LY",
+   "32MA",
+   "3CSI",
+   "4J2V",
+   "4LUF",
+   "4LUH",
+   "5OSW",
+   "6HN0",
+   "8BSG",
+   "9IK6"
+  ],
+  "selected_pdbs_total": 21,
+  "clean_unused_not_selected_pdbs": [
+   "1HK3",
+   "2BXE",
+   "2VUF",
+   "9IK6"
+  ],
+  "clean_unused_not_selected_reason": "Not selected: same human serum albumin family homologs or redundant ligand-family coverage; no outcome metrics computed.",
+  "selected_pdbs_all_disjoint_from_old31_prior17_97_277_573_prior_alt_prior_local_cif": true,
+  "selected_pdbs_all_sequence_nonmatching_prior_reference_alt_old31_prior17": true
+ },
+ "ligand_overlap": {
+  "panel_target_ccds": [
+   "2GP",
+   "DIF",
+   "DIU",
+   "GSH",
+   "LMR",
+   "LZ6",
+   "MLI",
+   "NPS",
+   "PLM",
+   "SIN",
+   "T3",
+   "T44",
+   "U2G",
+   "UMP",
+   "UPA",
+   "VWW"
+  ],
+  "old31_target_ccds_by_panel": {
+   "old13": [
+    "815",
+    "AQ4",
+    "BEN",
+    "IBP",
+    "MK1",
+    "MTX",
+    "NAP",
+    "RWF",
+    "VAC"
+   ],
+   "new9": [
+    "A88",
+    "AL5",
+    "ATP",
+    "B19",
+    "BED",
+    "GNT",
+    "HEC",
+    "HEM",
+    "HUP",
+    "M77",
+    "MYR",
+    "NDP",
+    "NIL",
+    "RTL",
+    "RWF",
+    "XK2"
+   ],
+   "fresh9": [
+    "BEN",
+    "CEL",
+    "DZP",
+    "EST",
+    "F1M",
+    "FB2",
+    "HEM",
+    "IMN",
+    "IN7",
+    "P1Z",
+    "PTS",
+    "RAL",
+    "RIT",
+    "S58",
+    "SWF",
+    "TPV",
+    "TQD"
+   ]
+  },
+  "old31_union_target_ccds": [
+   "815",
+   "A88",
+   "AL5",
+   "AQ4",
+   "ATP",
+   "B19",
+   "BED",
+   "BEN",
+   "CEL",
+   "DZP",
+   "EST",
+   "F1M",
+   "FB2",
+   "GNT",
+   "HEC",
+   "HEM",
+   "HUP",
+   "IBP",
+   "IMN",
+   "IN7",
+   "M77",
+   "MK1",
+   "MTX",
+   "MYR",
+   "NAP",
+   "NDP",
+   "NIL",
+   "P1Z",
+   "PTS",
+   "RAL",
+   "RIT",
+   "RTL",
+   "RWF",
+   "S58",
+   "SWF",
+   "TPV",
+   "TQD",
+   "VAC",
+   "XK2"
+  ],
+  "prior17_target_ccds": [
+   "2GP",
+   "DIF",
+   "GSH",
+   "IMN",
+   "NPS",
+   "T44",
+   "UMP"
+  ],
+  "direct_target_ccd_overlap_with_old31": [],
+  "direct_target_ccd_overlap_with_prior17": [
+   "2GP",
+   "DIF",
+   "GSH",
+   "NPS",
+   "T44",
+   "UMP"
+  ],
+  "notes": [
+   "Panel target ligands include CCDs also present in old control panels; target/ligand reuse is explicitly disclosed and is not treated as structural independence.",
+   "Independence is asserted at PDB-structure and full-chain-sequence level; no claim of ligand novelty is made."
+  ],
+  "target_ccd_overlap_with_old31": []
+ },
+ "literature_overlaps": {
+  "selected_panel_citations": {
+   "10GS": {
+    "title": "HUMAN GLUTATHIONE S-TRANSFERASE P1-1, COMPLEX WITH TER117",
+    "resolution": 2.2,
+    "citation_title": "The structures of human glutathione transferase P1-1 in complex with glutathione and various inhibitors at high resolution.",
+    "pubmed_id": 9398518,
+    "citation_year": 1997,
+    "struct_keywords": null
+   },
+   "11BA": {
+    "title": "BINDING OF A SUBSTRATE ANALOGUE TO A DOMAIN SWAPPING PROTEIN IN THE COMPLEX OF BOVINE SEMINAL RIBONUCLEASE WITH URIDYLYL-2',5'-ADENOSINE",
+    "resolution": 2.06,
+    "citation_title": "Binding of a substrate analog to a domain swapping protein: X-ray structure of the complex of bovine seminal ribonuclease with uridylyl(2',5')adenosine.",
+    "pubmed_id": 10082366,
+    "citation_year": 1998,
+    "struct_keywords": null
+   },
+   "11BG": {
+    "title": "A POTENTIAL ALLOSTERIC SUBSITE GENERATED BY DOMAIN SWAPPING IN BOVINE SEMINAL RIBONUCLEASE",
+    "resolution": 1.9,
+    "citation_title": "A potential allosteric subsite generated by domain swapping in bovine seminal ribonuclease.",
+    "pubmed_id": 10543951,
+    "citation_year": 1999,
+    "struct_keywords": null
+   },
+   "1BQ1": {
+    "title": "E. COLI THYMIDYLATE SYNTHASE MUTANT N177A IN COMPLEX WITH CB3717 AND 2'-DEOXYURIDINE 5'-MONOPHOSPHATE (DUMP)",
+    "resolution": 2.5,
+    "citation_title": "Inactivity of N229A thymidylate synthase due to water-mediated effects: isolating a late stage in methyl transfer.",
+    "pubmed_id": 9826509,
+    "citation_year": 1998,
+    "struct_keywords": null
+   },
+   "1CH0": {
+    "title": "RNASE T1 VARIANT WITH ALTERED GUANINE BINDING SEGMENT",
+    "resolution": 2.3,
+    "citation_title": "Structural analysis of an RNase T1 variant with an altered guanine binding segment.",
+    "pubmed_id": 10600381,
+    "citation_year": 1999,
+    "struct_keywords": null
+   },
+   "1ETB": {
+    "title": "THE X-RAY CRYSTAL STRUCTURE REFINEMENTS OF NORMAL HUMAN TRANSTHYRETIN AND THE AMYLOIDOGENIC VAL 30-->MET VARIANT TO 1.7 ANGSTROMS RESOLUTION",
+    "resolution": 1.7,
+    "citation_title": "The x-ray crystal structure refinements of normal human transthyretin and the amyloidogenic Val-30-->Met variant to 1.7-A resolution.",
+    "pubmed_id": 8428915,
+    "citation_year": 1993,
+    "struct_keywords": null
+   },
+   "1HVY": {
+    "title": "Human thymidylate synthase complexed with dUMP and Raltitrexed, an antifolate drug, is in the closed conformation",
+    "resolution": 1.9,
+    "citation_title": "Human thymidylate synthase is in the closed conformation when complexed with dUMP and raltitrexed, an antifolate drug",
+    "pubmed_id": 11329255,
+    "citation_year": 2001,
+    "struct_keywords": null
+   },
+   "1ICT": {
+    "title": "MONOCLINIC FORM OF HUMAN TRANSTHYRETIN COMPLEXED WITH THYROXINE (T4)",
+    "resolution": 3.0,
+    "citation_title": "Structure of a new polymorphic monoclinic form of human transthyretin at 3 A resolution reveals a mixed complex between unliganded and T4-bound tetramers of TTR.",
+    "pubmed_id": 11418763,
+    "citation_year": 2001,
+    "struct_keywords": null
+   },
+   "1KBN": {
+    "title": "Glutathione transferase mutant",
+    "resolution": 2.0,
+    "citation_title": "Crystal Structure of Glutathione transferase mutant",
+    "pubmed_id": null,
+    "citation_year": null,
+    "struct_keywords": null
+   },
+   "1SN0": {
+    "title": "Crystal Structure Of Sea Bream Transthyretin in complex with thyroxine At 1.9A Resolution",
+    "resolution": 1.9,
+    "citation_title": "High resolution crystal structures of piscine transthyretin reveal different binding modes for triiodothyronine and thyroxine.",
+    "pubmed_id": 15082720,
+    "citation_year": 2004,
+    "struct_keywords": null
+   },
+   "1SN5": {
+    "title": "Crystal Structure of Sea Bream Transthyretin in complex with Triiodothyronine at 1.90A Resolution",
+    "resolution": 1.9,
+    "citation_title": "High resolution crystal structures of piscine transthyretin reveal different binding modes for triiodothyronine and thyroxine.",
+    "pubmed_id": 15082720,
+    "citation_year": 2004,
+    "struct_keywords": null
+   },
+   "2VCV": {
+    "title": "Glutathione transferase A3-3 in complex with glutathione and delta-4- androstene-3-17-dione",
+    "resolution": 1.8,
+    "citation_title": "Structural Basis for Featuring of Steroid Isomerase Activity in Alpha Class Glutathione Transferases.",
+    "pubmed_id": 20083122,
+    "citation_year": 2010,
+    "struct_keywords": null
+   },
+   "32LY": {
+    "title": "Complex of Duck Serum Albumin with naproxen",
+    "resolution": 1.65,
+    "citation_title": "The crystal structures of avian serum albumin from domesticated birds.",
+    "pubmed_id": 43050946,
+    "citation_year": 2026,
+    "struct_keywords": null
+   },
+   "32MA": {
+    "title": "Complex of Turkey Serum Albumin with naproxen",
+    "resolution": 1.97,
+    "citation_title": "The crystal structures of avian serum albumin from domesticated birds.",
+    "pubmed_id": 43050946,
+    "citation_year": 2026,
+    "struct_keywords": null
+   },
+   "3CSI": {
+    "title": "Crystal Structure of the Glutathione Transferase Pi allelic variant*C, I104V/A113V, in complex with the Chlorambucil-Glutathione Conjugate",
+    "resolution": 1.9,
+    "citation_title": "The anti-cancer drug chlorambucil as a substrate for the human polymorphic enzyme glutathione transferase P1-1: kinetic properties and crystallographic characterisation of allelic variants.",
+    "pubmed_id": 18511072,
+    "citation_year": 2008,
+    "struct_keywords": null
+   },
+   "4J2V": {
+    "title": "Crystal Structure of Equine Serum Albumin in complex with 3,5-diiodosalicylic acid",
+    "resolution": 2.12,
+    "citation_title": "Crystallographic studies of the complexes of bovine and equine serum albumin with 3,5-diiodosalicylic acid.",
+    "pubmed_id": 23769932,
+    "citation_year": 2013,
+    "struct_keywords": null
+   },
+   "4LUF": {
+    "title": "Crystal Structure of Ovine Serum Albumin",
+    "resolution": 2.3,
+    "citation_title": "Crystal structure of ovine serum albumin and its complex with 3,5-diiodosalicylic acid",
+    "pubmed_id": null,
+    "citation_year": null,
+    "struct_keywords": null
+   },
+   "4LUH": {
+    "title": "Complex of ovine serum albumin with 3,5-diiodosalicylic acid",
+    "resolution": 2.2,
+    "citation_title": "Crystal structure of ovine serum albumin and its complex with 3,5-diiodosalicylic acid",
+    "pubmed_id": null,
+    "citation_year": null,
+    "struct_keywords": null
+   },
+   "5OSW": {
+    "title": "Structure of caprine serum albumin in complex with 3,5-diiodosalicylic acid",
+    "resolution": 1.78,
+    "citation_title": "Crystal structures of serum albumins from domesticated ruminants and their complexes with 3,5-diiodosalicylic acid.",
+    "pubmed_id": 29095162,
+    "citation_year": 2017,
+    "struct_keywords": null
+   },
+   "6HN0": {
+    "title": "Complex of Ovine Serum Albumin with diclofenac",
+    "resolution": 2.12,
+    "citation_title": "Structural Investigation of Diclofenac Binding to Ovine, Caprine, and Leporine Serum Albumins.",
+    "pubmed_id": 36675044,
+    "citation_year": 2023,
+    "struct_keywords": null
+   },
+   "8BSG": {
+    "title": "COMPLEX OF LEPORINE SERUM ALBUMIN WITH DICLOFENAC",
+    "resolution": 1.89,
+    "citation_title": "Structural Investigation of Diclofenac Binding to Ovine, Caprine, and Leporine Serum Albumins.",
+    "pubmed_id": 36675044,
+    "citation_year": 2023,
+    "struct_keywords": null
+   }
+  },
+  "old31_citation_records_resolved": 82,
+  "selected_pubmed_id_overlap_with_prior17": [
+   "8428915"
+  ],
+  "selected_pubmed_id_overlap_with_old31": [],
+  "selected_title_overlap_with_prior17": [
+   "the x-ray crystal structure refinements of normal human transthyretin and the amyloidogenic val-30-->met variant to 1.7-a resolution."
+  ],
+  "selected_title_overlap_with_old31": [],
+  "note": "Publication-level overlap is reported separately from PDB/sequence independence; overlapping papers do not imply reuse of an observed control pair."
+ },
+ "mmseqs": {
+  "path": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+  "sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+  "threads": 2
+ },
+ "compatibility_evidence": {
+  "old31_pair_count": 31,
+  "old31_pass_count": 27,
+  "old31_failed_pair_ids": [
+   "N_10",
+   "N_15",
+   "P_02",
+   "P_03"
+  ],
+  "prior17_pair_count": 17,
+  "prior17_pass_count": 13,
+  "prior17_failed_pair_ids": [
+   "S_03",
+   "A_01",
+   "A_02",
+   "N_03"
+  ],
+  "prior17_exact_label_matches": 12,
+  "old_evidence_files_untouched": true,
+  "old_s254_pair_results_sha256": "d7b869fb55d261fb2ca84e68b0d12f6a9373233a213f7012543a21626e4ccde5",
+  "old_s254_position_results_sha256": "e46964caa3ba056255e4b9265d216ccab248a82941ea02bf19a94edcc7066cdc"
+ },
+ "frozen_inputs_count": 39,
+ "legacy_control_denominator_preserved": 31,
+ "legacy_pass_count_preserved": 27,
+ "legacy_failed_pair_ids_preserved": [
+  "N_10",
+  "N_15",
+  "P_02",
+  "P_03"
+ ],
+ "prior17_denominator_preserved": 17,
+ "prior17_pass_count_preserved": 13,
+ "prior17_failed_pair_ids_preserved": [
+  "S_03",
+  "A_01",
+  "A_02",
+  "N_03"
+ ],
+ "pre_registration_file": "pre_registration.json",
+ "protocol_file": "SELECTION_PROTOCOL.ko.md",
+ "report_file": "REPORT.ko.md",
+ "ambiguity_analysis_file": "ambiguity_failure_analysis.json",
+ "w3_contract_file": "w3_column_contract.json",
+ "generated_at_utc": "2026-12-28T01:10:11Z",
+ "alignment_cache": {
+  "M55_M01": {
+   "original_rows": 1,
+   "qualifying_rows": 1,
+   "extended_rows": 1,
+   "matching_extended_rows": 1,
+   "original_tsv_sha256": "8ecb0694d513d3031f5a14d05aa5104f59859320c71d3f72a0be29edc5808c97",
+   "extended_tsv_sha256": "125306f9ccebfd6c0beba9aa8dd585adbbd1b63cbd61e486c8c864c64db55f9e"
+  },
+  "M55_M02": {
+   "original_rows": 1,
+   "qualifying_rows": 1,
+   "extended_rows": 1,
+   "matching_extended_rows": 1,
+   "original_tsv_sha256": "1981b6a018a12e5c172e706cedfac20616360c1dc6e738038eefc306d0924ffd",
+   "extended_tsv_sha256": "7bbe213a9deeca63b81056b49a99228c10f3e910cc1b1db3e2fc91e24670580f"
+  },
+  "M55_M03": {
+   "original_rows": 1,
+   "qualifying_rows": 1,
+   "extended_rows": 1,
+   "matching_extended_rows": 1,
+   "original_tsv_sha256": "61c9af54973f7c28d953973fb5e191a0a53c1368b124040c6a6b0a12e3e916a9",
+   "extended_tsv_sha256": "9882d4943d0c53c99b76e85185029f2caea48f54e3e896c4190c177b6390b68c"
+  },
+  "M55_M04": {
+   "original_rows": 1,
+   "qualifying_rows": 1,
+   "extended_rows": 1,
+   "matching_extended_rows": 1,
+   "original_tsv_sha256": "148224bd4e66ee6ade074c56d543eaacdd79ed690c87ca86240853ec6fa93690",
+   "extended_tsv_sha256": "aa1015cc906a73f744cd89ac8ba4056110463a4735de552bef55e854ec72781a"
+  },
+  "M55_M05": {
+   "original_rows": 1,
+   "qualifying_rows": 1,
+   "extended_rows": 1,
+   "matching_extended_rows": 1,
+   "original_tsv_sha256": "88e0ff4204b5f1034b8dc6d47d2f61db3fcc56313ac5cfd7d77131cecdab6fe3",
+   "extended_tsv_sha256": "83cf8678bd641c9be91c6ff6c6b4cd8be2402390597860ad4d225c729700b935"
+  },
+  "M55_M06": {
+   "original_rows": 1,
+   "qualifying_rows": 1,
+   "extended_rows": 1,
+   "matching_extended_rows": 1,
+   "original_tsv_sha256": "1723fa7eacbb7213940f03e322450a89a89685d09521a01160e9eaa5136c6861",
+   "extended_tsv_sha256": "ec781ed9cb92c94610e00161fbd814de8b231dbbb6728825a40f254ce5e6402f"
+  },
+  "M55_M07": {
+   "original_rows": 1,
+   "qualifying_rows": 1,
+   "extended_rows": 1,
+   "matching_extended_rows": 1,
+   "original_tsv_sha256": "d1e2a57f513da71e66577a9ff4bb4fa18f5842ea6931f1161a177e31fff0e793",
+   "extended_tsv_sha256": "1dbdc94d15cf69b75b8da48962b77ab188a76883b200652ff53ba6276813f204"
+  },
+  "M55_M08": {
+   "original_rows": 1,
+   "qualifying_rows": 1,
+   "extended_rows": 1,
+   "matching_extended_rows": 1,
+   "original_tsv_sha256": "4f82006483b7d2bc50a8a975a72bb38c898f612ee7251e73757ceb34a592b635",
+   "extended_tsv_sha256": "f2148de010ac3b605c730a13da05666c0e78a0e56993a55fce9e9536c44c44f1"
+  },
+  "M55_U01": {
+   "original_rows": 1,
+   "qualifying_rows": 1,
+   "extended_rows": 1,
+   "matching_extended_rows": 1,
+   "original_tsv_sha256": "1e71213df917df2d8b60be8f904874599c847cbb7e3e1c5cb36b96d52128a47a",
+   "extended_tsv_sha256": "e5a6807483dbd55c912d4bd2bb880c8c10cea53e152b3b39726aa504487cb12e"
+  },
+  "M55_S01": {
+   "original_rows": 1,
+   "qualifying_rows": 1,
+   "extended_rows": 1,
+   "matching_extended_rows": 1,
+   "original_tsv_sha256": "6cf68928ca427cf19370b687d85c4e384ba94a8b93396d9fbf9f56e24f2e863b",
+   "extended_tsv_sha256": "e73dd054b3be90561abbc167180fe7a81a8d131cb527c2fc5b601b2d1be7fedd"
+  },
+  "M55_A01": {
+   "original_rows": 1,
+   "qualifying_rows": 1,
+   "extended_rows": 1,
+   "matching_extended_rows": 1,
+   "original_tsv_sha256": "1e71213df917df2d8b60be8f904874599c847cbb7e3e1c5cb36b96d52128a47a",
+   "extended_tsv_sha256": "e5a6807483dbd55c912d4bd2bb880c8c10cea53e152b3b39726aa504487cb12e"
+  },
+  "M55_A02": {
+   "original_rows": 1,
+   "qualifying_rows": 1,
+   "extended_rows": 1,
+   "matching_extended_rows": 1,
+   "original_tsv_sha256": "1e71213df917df2d8b60be8f904874599c847cbb7e3e1c5cb36b96d52128a47a",
+   "extended_tsv_sha256": "e5a6807483dbd55c912d4bd2bb880c8c10cea53e152b3b39726aa504487cb12e"
+  },
+  "M55_N01": {
+   "original_rows": 1,
+   "qualifying_rows": 1,
+   "extended_rows": 1,
+   "matching_extended_rows": 1,
+   "original_tsv_sha256": "1e71213df917df2d8b60be8f904874599c847cbb7e3e1c5cb36b96d52128a47a",
+   "extended_tsv_sha256": "e5a6807483dbd55c912d4bd2bb880c8c10cea53e152b3b39726aa504487cb12e"
+  },
+  "M55_N02": {
+   "original_rows": 1,
+   "qualifying_rows": 1,
+   "extended_rows": 1,
+   "matching_extended_rows": 1,
+   "original_tsv_sha256": "6cf68928ca427cf19370b687d85c4e384ba94a8b93396d9fbf9f56e24f2e863b",
+   "extended_tsv_sha256": "e73dd054b3be90561abbc167180fe7a81a8d131cb527c2fc5b601b2d1be7fedd"
+  },
+  "M55_N03": {
+   "original_rows": 1,
+   "qualifying_rows": 1,
+   "extended_rows": 1,
+   "matching_extended_rows": 1,
+   "original_tsv_sha256": "536866ab3071a53c51d0c23875c2548792b267476556147f183c3f5a67621aa0",
+   "extended_tsv_sha256": "a09f2c51ee5977e62857c0e1242ef71f120c232b983af63c93809f268bcd0104"
+  },
+  "M55_N04": {
+   "original_rows": 0,
+   "qualifying_rows": 0,
+   "extended_rows": 0,
+   "matching_extended_rows": 0,
+   "original_tsv_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "extended_tsv_sha256": null
+  },
+  "M55_N05": {
+   "original_rows": 0,
+   "qualifying_rows": 0,
+   "extended_rows": 0,
+   "matching_extended_rows": 0,
+   "original_tsv_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "extended_tsv_sha256": null
+  }
+ }
+}

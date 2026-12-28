@@ -1,0 +1,1889 @@
+{
+  "abstention_cases": [
+    {
+      "abstention_is_pre_registered": true,
+      "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "gate_pass": true,
+      "group": "ambiguous_multi_position",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "pair_id": "M56_A01",
+      "status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION"
+    },
+    {
+      "abstention_is_pre_registered": true,
+      "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "gate_pass": true,
+      "group": "ambiguous_multi_position",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "pair_id": "M56_A03",
+      "status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION"
+    },
+    {
+      "abstention_is_pre_registered": false,
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "gate_pass": true,
+      "group": "multiposition_positive_site_matched",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "pair_id": "M56_P01",
+      "status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION"
+    },
+    {
+      "abstention_is_pre_registered": false,
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "gate_pass": true,
+      "group": "multiposition_positive_site_matched",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "pair_id": "M56_P02",
+      "status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION"
+    }
+  ],
+  "ambiguity_pairs_share_structural_pair": false,
+  "ambiguity_pairs_share_target_group": false,
+  "expected_ambiguity_pairs": [
+    "M56_A01",
+    "M56_A02",
+    "M56_A03"
+  ],
+  "failure_cases": [
+    {
+      "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "gate_pass": false,
+      "group": "ambiguous_multi_position",
+      "label_match": false,
+      "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "outcome_class": "pre_registered_ambiguity_collapsed_stable",
+      "pair_id": "M56_A02"
+    },
+    {
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "gate_pass": true,
+      "group": "multiposition_positive_site_matched",
+      "label_match": false,
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "outcome_class": "pre_registered_label_mismatch",
+      "pair_id": "M56_P01"
+    },
+    {
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "gate_pass": true,
+      "group": "multiposition_positive_site_matched",
+      "label_match": false,
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "outcome_class": "pre_registered_label_mismatch",
+      "pair_id": "M56_P02"
+    },
+    {
+      "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "gate_pass": false,
+      "group": "domain_matched_pocket_discordant_negative",
+      "label_match": false,
+      "observed_primary_label": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "outcome_class": "pre_registered_label_mismatch",
+      "pair_id": "M56_N01"
+    }
+  ],
+  "independent_structural_pair_count": 3,
+  "independent_target_group_count": 3,
+  "interpretation_note": "Three ambiguity pairs use distinct structural pairs and distinct target groups; their expected ambiguity is an annotation-independent expectation derived from multiple unannotated physical sites and the frozen rules, not from external experimental site assignments.",
+  "observed_ambiguity_pair_count": 4,
+  "pair_analyses": [
+    {
+      "all_call_counts": {
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 1,
+        "PARTIAL_DOMAIN_POCKET_OVERLAP": 1
+      },
+      "all_calls_distinct": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP"
+      ],
+      "all_status_counts": {
+        "OK_EVALUATED": 2
+      },
+      "all_status_distinct": [
+        "OK_EVALUATED"
+      ],
+      "combo_details": [
+        {
+          "ca_rmsd_angstrom": 0.4359900925560285,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A01:Q1xR1",
+          "position_observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.4690265486725664,
+          "query_contact_count": 11,
+          "query_site_key": "9OJE|0|A|B|A1CCI|301||blank",
+          "reference_contact_count": 27,
+          "reference_site_key": "9OHA|0|A|B|0FW|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.4359900925560285,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A01:Q2xR1",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.008849557522123894,
+          "query_contact_count": 5,
+          "query_site_key": "9OJE|0|A|C|A1CCI|302||blank",
+          "reference_contact_count": 27,
+          "reference_site_key": "9OHA|0|A|B|0FW|301||blank",
+          "selected_for_primary": true
+        }
+      ],
+      "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "gate_pass": true,
+      "group": "ambiguous_multi_position",
+      "label_match": true,
+      "observed_call": "UNRESOLVED_DATA",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "outcome_class": "pre_registered_ambiguity_retained",
+      "pair_id": "M56_A01",
+      "query_pdb": "9OJE",
+      "query_target_ligand_ccd": "A1CCI",
+      "reference_pdb": "9OHA",
+      "reference_target_ligand_ccd": "0FW",
+      "selected_call_counts": {
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 1,
+        "PARTIAL_DOMAIN_POCKET_OVERLAP": 1
+      },
+      "selected_calls": [
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP"
+      ],
+      "selected_calls_distinct": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP"
+      ],
+      "selected_calls_uniform": false,
+      "selected_site_combination_count": 2,
+      "selected_status_counts": {
+        "OK_EVALUATED": 2
+      },
+      "selected_status_distinct": [
+        "OK_EVALUATED"
+      ],
+      "selected_supported_count": 0,
+      "selected_unresolved_count": 0,
+      "site_combinations_evaluated": 2,
+      "site_combinations_total": 2,
+      "structural_pair_id": "9OHA--9OJE",
+      "success_rule_id": "exact_expected_call",
+      "target_group_id": "UPPS_Q5F5X2",
+      "target_uniprot_accessions": [
+        "Q5F5X2"
+      ]
+    },
+    {
+      "all_call_counts": {
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 16
+      },
+      "all_calls_distinct": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "all_status_counts": {
+        "OK_EVALUATED": 16
+      },
+      "all_status_distinct": [
+        "OK_EVALUATED"
+      ],
+      "combo_details": [
+        {
+          "ca_rmsd_angstrom": 0.273818476854061,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A02:Q1xR1",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.98989898989899,
+          "query_contact_count": 23,
+          "query_site_key": "33GZ|0|A|O|A1KNR|1311||blank",
+          "reference_contact_count": 23,
+          "reference_site_key": "33HA|0|A|P|A1KNS|1312||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.4221621908687193,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A02:Q1xR2",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9946524064171123,
+          "query_contact_count": 23,
+          "query_site_key": "33GZ|0|A|O|A1KNR|1311||blank",
+          "reference_contact_count": 23,
+          "reference_site_key": "33HA|0|B|AA|A1KNS|1307||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.4987135253954527,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A02:Q1xR3",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9848484848484849,
+          "query_contact_count": 23,
+          "query_site_key": "33GZ|0|A|O|A1KNR|1311||blank",
+          "reference_contact_count": 23,
+          "reference_site_key": "33HA|0|C|LA|A1KNS|1308||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.58578716588645,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A02:Q1xR4",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9625668449197861,
+          "query_contact_count": 23,
+          "query_site_key": "33GZ|0|A|O|A1KNR|1311||blank",
+          "reference_contact_count": 22,
+          "reference_site_key": "33HA|0|D|WA|A1KNS|2609||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.335933871678431,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A02:Q2xR1",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9848484848484849,
+          "query_contact_count": 23,
+          "query_site_key": "33GZ|0|B|EA|A1KNR|1310||blank",
+          "reference_contact_count": 23,
+          "reference_site_key": "33HA|0|A|P|A1KNS|1312||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.2989323931833327,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A02:Q2xR2",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9946524064171123,
+          "query_contact_count": 23,
+          "query_site_key": "33GZ|0|B|EA|A1KNR|1310||blank",
+          "reference_contact_count": 23,
+          "reference_site_key": "33HA|0|B|AA|A1KNS|1307||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.48014680682004285,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A02:Q2xR3",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9848484848484849,
+          "query_contact_count": 23,
+          "query_site_key": "33GZ|0|B|EA|A1KNR|1310||blank",
+          "reference_contact_count": 23,
+          "reference_site_key": "33HA|0|C|LA|A1KNS|1308||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.6257726500120767,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A02:Q2xR4",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9728260869565217,
+          "query_contact_count": 23,
+          "query_site_key": "33GZ|0|B|EA|A1KNR|1310||blank",
+          "reference_contact_count": 22,
+          "reference_site_key": "33HA|0|D|WA|A1KNS|2609||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.3569167717831287,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A02:Q3xR1",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9848484848484849,
+          "query_contact_count": 23,
+          "query_site_key": "33GZ|0|C|UA|A1KNR|2011||blank",
+          "reference_contact_count": 23,
+          "reference_site_key": "33HA|0|A|P|A1KNS|1312||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.41104256187886123,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A02:Q3xR2",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9893048128342246,
+          "query_contact_count": 23,
+          "query_site_key": "33GZ|0|C|UA|A1KNR|2011||blank",
+          "reference_contact_count": 23,
+          "reference_site_key": "33HA|0|B|AA|A1KNS|1307||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.19773147666599886,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A02:Q3xR3",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9797979797979798,
+          "query_contact_count": 23,
+          "query_site_key": "33GZ|0|C|UA|A1KNR|2011||blank",
+          "reference_contact_count": 23,
+          "reference_site_key": "33HA|0|C|LA|A1KNS|1308||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.3515621758794474,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A02:Q3xR4",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9572192513368984,
+          "query_contact_count": 23,
+          "query_site_key": "33GZ|0|C|UA|A1KNR|2011||blank",
+          "reference_contact_count": 22,
+          "reference_site_key": "33HA|0|D|WA|A1KNS|2609||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.4880452455982075,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A02:Q4xR1",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9848484848484849,
+          "query_contact_count": 23,
+          "query_site_key": "33GZ|0|D|HB|A1KNR|1311||blank",
+          "reference_contact_count": 23,
+          "reference_site_key": "33HA|0|A|P|A1KNS|1312||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.5953992024294741,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A02:Q4xR2",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9946524064171123,
+          "query_contact_count": 23,
+          "query_site_key": "33GZ|0|D|HB|A1KNR|1311||blank",
+          "reference_contact_count": 23,
+          "reference_site_key": "33HA|0|B|AA|A1KNS|1307||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.3784710636034378,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A02:Q4xR3",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9848484848484849,
+          "query_contact_count": 23,
+          "query_site_key": "33GZ|0|D|HB|A1KNR|1311||blank",
+          "reference_contact_count": 23,
+          "reference_site_key": "33HA|0|C|LA|A1KNS|1308||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.2116889234368506,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A02:Q4xR4",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9728260869565217,
+          "query_contact_count": 23,
+          "query_site_key": "33GZ|0|D|HB|A1KNR|1311||blank",
+          "reference_contact_count": 22,
+          "reference_site_key": "33HA|0|D|WA|A1KNS|2609||blank",
+          "selected_for_primary": true
+        }
+      ],
+      "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "gate_pass": false,
+      "group": "ambiguous_multi_position",
+      "label_match": false,
+      "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "observed_status": "OK_MULTI_POSITION_STABLE",
+      "outcome_class": "pre_registered_ambiguity_collapsed_stable",
+      "pair_id": "M56_A02",
+      "query_pdb": "33GZ",
+      "query_target_ligand_ccd": "A1KNR",
+      "reference_pdb": "33HA",
+      "reference_target_ligand_ccd": "A1KNS",
+      "selected_call_counts": {
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 16
+      },
+      "selected_calls": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "selected_calls_distinct": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "selected_calls_uniform": true,
+      "selected_site_combination_count": 16,
+      "selected_status_counts": {
+        "OK_EVALUATED": 16
+      },
+      "selected_status_distinct": [
+        "OK_EVALUATED"
+      ],
+      "selected_supported_count": 16,
+      "selected_unresolved_count": 0,
+      "site_combinations_evaluated": 16,
+      "site_combinations_total": 16,
+      "structural_pair_id": "33GZ--33HA",
+      "success_rule_id": "exact_expected_call",
+      "target_group_id": "DHX8_Q14562",
+      "target_uniprot_accessions": [
+        "Q14562"
+      ]
+    },
+    {
+      "all_call_counts": {
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 20,
+        "PARTIAL_DOMAIN_POCKET_OVERLAP": 12,
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT": 18
+      },
+      "all_calls_distinct": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT"
+      ],
+      "all_status_counts": {
+        "OK_EVALUATED": 50
+      },
+      "all_status_distinct": [
+        "OK_EVALUATED"
+      ],
+      "combo_details": [
+        {
+          "ca_rmsd_angstrom": 0.8465243736520235,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q1xR1",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|A|F|9JK|301||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|A|G|H3P|302||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 6.9714004714909485,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_A03:Q1xR2",
+          "position_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|A|F|9JK|301||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|B|H|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.8414866182693348,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q1xR3",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|A|F|9JK|301||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|C|J|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.7685838313123572,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q1xR4",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|A|F|9JK|301||blank",
+          "reference_contact_count": 8,
+          "reference_site_key": "30TY|0|C|L|H3P|303||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 3.842072163158003,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q1xR5",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|A|F|9JK|301||blank",
+          "reference_contact_count": 7,
+          "reference_site_key": "30TY|0|E|N|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.8465243736520235,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q2xR1",
+          "position_observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.38271604938271603,
+          "query_contact_count": 12,
+          "query_site_key": "30TX|0|A|G|9JK|302||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|A|G|H3P|302||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 6.9714004714909485,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_A03:Q2xR2",
+          "position_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.4074074074074074,
+          "query_contact_count": 12,
+          "query_site_key": "30TX|0|A|G|9JK|302||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|B|H|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.8414866182693348,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q2xR3",
+          "position_observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.39436619718309857,
+          "query_contact_count": 12,
+          "query_site_key": "30TX|0|A|G|9JK|302||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|C|J|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.7685838313123572,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q2xR4",
+          "position_observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.3950617283950617,
+          "query_contact_count": 12,
+          "query_site_key": "30TX|0|A|G|9JK|302||blank",
+          "reference_contact_count": 8,
+          "reference_site_key": "30TY|0|C|L|H3P|303||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 3.842072163158003,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q2xR5",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 12,
+          "query_site_key": "30TX|0|A|G|9JK|302||blank",
+          "reference_contact_count": 7,
+          "reference_site_key": "30TY|0|E|N|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.796918851128228,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q3xR1",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|B|I|9JK|301||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|A|G|H3P|302||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 7.018775952842775,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_A03:Q3xR2",
+          "position_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|B|I|9JK|301||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|B|H|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.7670486415094047,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q3xR3",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|B|I|9JK|301||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|C|J|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.7582235180730337,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q3xR4",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|B|I|9JK|301||blank",
+          "reference_contact_count": 8,
+          "reference_site_key": "30TY|0|C|L|H3P|303||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 3.786026490235059,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q3xR5",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|B|I|9JK|301||blank",
+          "reference_contact_count": 7,
+          "reference_site_key": "30TY|0|E|N|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.796918851128228,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q4xR1",
+          "position_observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.32608695652173914,
+          "query_contact_count": 14,
+          "query_site_key": "30TX|0|B|J|9JK|302||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|A|G|H3P|302||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 7.018775952842775,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_A03:Q4xR2",
+          "position_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.34782608695652173,
+          "query_contact_count": 14,
+          "query_site_key": "30TX|0|B|J|9JK|302||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|B|H|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.7670486415094047,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q4xR3",
+          "position_observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.33695652173913043,
+          "query_contact_count": 14,
+          "query_site_key": "30TX|0|B|J|9JK|302||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|C|J|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.7582235180730337,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q4xR4",
+          "position_observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.32608695652173914,
+          "query_contact_count": 14,
+          "query_site_key": "30TX|0|B|J|9JK|302||blank",
+          "reference_contact_count": 8,
+          "reference_site_key": "30TY|0|C|L|H3P|303||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 3.786026490235059,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q4xR5",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 14,
+          "query_site_key": "30TX|0|B|J|9JK|302||blank",
+          "reference_contact_count": 7,
+          "reference_site_key": "30TY|0|E|N|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.8088800447171892,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q5xR1",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|C|N|9JK|301||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|A|G|H3P|302||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 6.96848225998906,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_A03:Q5xR2",
+          "position_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|C|N|9JK|301||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|B|H|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.7858217150381055,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q5xR3",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|C|N|9JK|301||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|C|J|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.7116283275208238,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q5xR4",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|C|N|9JK|301||blank",
+          "reference_contact_count": 8,
+          "reference_site_key": "30TY|0|C|L|H3P|303||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 3.8372405608947835,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q5xR5",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|C|N|9JK|301||blank",
+          "reference_contact_count": 7,
+          "reference_site_key": "30TY|0|E|N|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.8088800447171892,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q6xR1",
+          "position_observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.36046511627906974,
+          "query_contact_count": 13,
+          "query_site_key": "30TX|0|C|O|9JK|302||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|A|G|H3P|302||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 6.96848225998906,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_A03:Q6xR2",
+          "position_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.37209302325581395,
+          "query_contact_count": 13,
+          "query_site_key": "30TX|0|C|O|9JK|302||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|B|H|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.7858217150381055,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q6xR3",
+          "position_observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.36046511627906974,
+          "query_contact_count": 13,
+          "query_site_key": "30TX|0|C|O|9JK|302||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|C|J|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.7116283275208238,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q6xR4",
+          "position_observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.3488372093023256,
+          "query_contact_count": 13,
+          "query_site_key": "30TX|0|C|O|9JK|302||blank",
+          "reference_contact_count": 8,
+          "reference_site_key": "30TY|0|C|L|H3P|303||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 3.8372405608947835,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q6xR5",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 13,
+          "query_site_key": "30TX|0|C|O|9JK|302||blank",
+          "reference_contact_count": 7,
+          "reference_site_key": "30TY|0|E|N|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.8668178015662481,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q7xR1",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|D|S|9JK|301||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|A|G|H3P|302||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 6.974298212015933,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_A03:Q7xR2",
+          "position_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|D|S|9JK|301||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|B|H|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.8310786906489592,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q7xR3",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|D|S|9JK|301||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|C|J|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.8169263352466688,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q7xR4",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|D|S|9JK|301||blank",
+          "reference_contact_count": 8,
+          "reference_site_key": "30TY|0|C|L|H3P|303||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 3.8236425637869718,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q7xR5",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|D|S|9JK|301||blank",
+          "reference_contact_count": 7,
+          "reference_site_key": "30TY|0|E|N|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.8668178015662481,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q8xR1",
+          "position_observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.3522727272727273,
+          "query_contact_count": 13,
+          "query_site_key": "30TX|0|D|T|9JK|302||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|A|G|H3P|302||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 6.974298212015933,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_A03:Q8xR2",
+          "position_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.375,
+          "query_contact_count": 13,
+          "query_site_key": "30TX|0|D|T|9JK|302||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|B|H|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.8310786906489592,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q8xR3",
+          "position_observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.3522727272727273,
+          "query_contact_count": 13,
+          "query_site_key": "30TX|0|D|T|9JK|302||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|C|J|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.8169263352466688,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q8xR4",
+          "position_observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.36363636363636365,
+          "query_contact_count": 13,
+          "query_site_key": "30TX|0|D|T|9JK|302||blank",
+          "reference_contact_count": 8,
+          "reference_site_key": "30TY|0|C|L|H3P|303||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 3.8236425637869718,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_A03:Q8xR5",
+          "position_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 13,
+          "query_site_key": "30TX|0|D|T|9JK|302||blank",
+          "reference_contact_count": 7,
+          "reference_site_key": "30TY|0|E|N|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 5.36377112084646,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_A03:Q9xR1",
+          "position_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|E|V|9JK|301||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|A|G|H3P|302||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 4.459183981421396,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_A03:Q9xR2",
+          "position_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|E|V|9JK|301||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|B|H|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 5.387236940843371,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_A03:Q9xR3",
+          "position_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|E|V|9JK|301||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|C|J|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 5.356939349635246,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_A03:Q9xR4",
+          "position_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|E|V|9JK|301||blank",
+          "reference_contact_count": 8,
+          "reference_site_key": "30TY|0|C|L|H3P|303||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 6.500067139852062,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_A03:Q9xR5",
+          "position_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 4,
+          "query_site_key": "30TX|0|E|V|9JK|301||blank",
+          "reference_contact_count": 7,
+          "reference_site_key": "30TY|0|E|N|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 5.36377112084646,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_A03:Q10xR1",
+          "position_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.345679012345679,
+          "query_contact_count": 12,
+          "query_site_key": "30TX|0|E|W|9JK|302||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|A|G|H3P|302||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 4.459183981421396,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_A03:Q10xR2",
+          "position_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.38271604938271603,
+          "query_contact_count": 12,
+          "query_site_key": "30TX|0|E|W|9JK|302||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|B|H|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 5.387236940843371,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_A03:Q10xR3",
+          "position_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.35802469135802467,
+          "query_contact_count": 12,
+          "query_site_key": "30TX|0|E|W|9JK|302||blank",
+          "reference_contact_count": 9,
+          "reference_site_key": "30TY|0|C|J|H3P|301||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 5.356939349635246,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_A03:Q10xR4",
+          "position_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.37037037037037035,
+          "query_contact_count": 12,
+          "query_site_key": "30TX|0|E|W|9JK|302||blank",
+          "reference_contact_count": 8,
+          "reference_site_key": "30TY|0|C|L|H3P|303||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 6.500067139852062,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_A03:Q10xR5",
+          "position_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.0,
+          "query_contact_count": 12,
+          "query_site_key": "30TX|0|E|W|9JK|302||blank",
+          "reference_contact_count": 7,
+          "reference_site_key": "30TY|0|E|N|H3P|301||blank",
+          "selected_for_primary": true
+        }
+      ],
+      "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "gate_pass": true,
+      "group": "ambiguous_multi_position",
+      "label_match": true,
+      "observed_call": "UNRESOLVED_DATA",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "outcome_class": "pre_registered_ambiguity_retained",
+      "pair_id": "M56_A03",
+      "query_pdb": "30TX",
+      "query_target_ligand_ccd": "9JK",
+      "reference_pdb": "30TY",
+      "reference_target_ligand_ccd": "H3P",
+      "selected_call_counts": {
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 20,
+        "PARTIAL_DOMAIN_POCKET_OVERLAP": 12,
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT": 18
+      },
+      "selected_calls": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT"
+      ],
+      "selected_calls_distinct": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT"
+      ],
+      "selected_calls_uniform": false,
+      "selected_site_combination_count": 50,
+      "selected_status_counts": {
+        "OK_EVALUATED": 50
+      },
+      "selected_status_distinct": [
+        "OK_EVALUATED"
+      ],
+      "selected_supported_count": 0,
+      "selected_unresolved_count": 0,
+      "site_combinations_evaluated": 50,
+      "site_combinations_total": 50,
+      "structural_pair_id": "30TX--30TY",
+      "success_rule_id": "exact_expected_call",
+      "target_group_id": "PYCR1_P32322",
+      "target_uniprot_accessions": [
+        "P32322"
+      ]
+    },
+    {
+      "all_call_counts": {
+        "INDETERMINATE_WEAK_DOMAIN_POCKET": 3,
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 6
+      },
+      "all_calls_distinct": [
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "all_status_counts": {
+        "OK_EVALUATED": 9
+      },
+      "all_status_distinct": [
+        "OK_EVALUATED"
+      ],
+      "combo_details": [
+        {
+          "ca_rmsd_angstrom": 0.12199683109253098,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_P01:Q1xR1",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9798657718120806,
+          "query_contact_count": 15,
+          "query_site_key": "30QJ|0|A|I|A1J7D|406||blank",
+          "reference_contact_count": 16,
+          "reference_site_key": "30QL|0|A|G|A1J7E|404||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 0.12156377757605075,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_P01:Q1xR2",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9798657718120806,
+          "query_contact_count": 15,
+          "query_site_key": "30QJ|0|A|I|A1J7D|406||blank",
+          "reference_contact_count": 16,
+          "reference_site_key": "30QL|0|B|L|A1J7E|405||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 7.256437990835311,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_P01:Q1xR3",
+          "position_observed_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9865771812080537,
+          "query_contact_count": 15,
+          "query_site_key": "30QJ|0|A|I|A1J7D|406||blank",
+          "reference_contact_count": 16,
+          "reference_site_key": "30QL|0|C|Q|A1J7E|405||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 3.0892275114280143,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_P01:Q2xR1",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9798657718120806,
+          "query_contact_count": 15,
+          "query_site_key": "30QJ|0|B|N|A1J7D|405||blank",
+          "reference_contact_count": 16,
+          "reference_site_key": "30QL|0|A|G|A1J7E|404||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 3.0884885539867524,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_P01:Q2xR2",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9798657718120806,
+          "query_contact_count": 15,
+          "query_site_key": "30QJ|0|B|N|A1J7D|405||blank",
+          "reference_contact_count": 16,
+          "reference_site_key": "30QL|0|B|L|A1J7E|405||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 5.957372736622911,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_P01:Q2xR3",
+          "position_observed_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9798657718120806,
+          "query_contact_count": 15,
+          "query_site_key": "30QJ|0|B|N|A1J7D|405||blank",
+          "reference_contact_count": 16,
+          "reference_site_key": "30QL|0|C|Q|A1J7E|405||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 3.1045706846782575,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_P01:Q3xR1",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9798657718120806,
+          "query_contact_count": 15,
+          "query_site_key": "30QJ|0|C|S|A1J7D|405||blank",
+          "reference_contact_count": 16,
+          "reference_site_key": "30QL|0|A|G|A1J7E|404||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 3.1039480157977968,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_P01:Q3xR2",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9798657718120806,
+          "query_contact_count": 15,
+          "query_site_key": "30QJ|0|C|S|A1J7D|405||blank",
+          "reference_contact_count": 16,
+          "reference_site_key": "30QL|0|B|L|A1J7E|405||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 5.956028974391939,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_P01:Q3xR3",
+          "position_observed_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.9865771812080537,
+          "query_contact_count": 15,
+          "query_site_key": "30QJ|0|C|S|A1J7D|405||blank",
+          "reference_contact_count": 16,
+          "reference_site_key": "30QL|0|C|Q|A1J7E|405||blank",
+          "selected_for_primary": true
+        }
+      ],
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "gate_pass": true,
+      "group": "multiposition_positive_site_matched",
+      "label_match": false,
+      "observed_call": "UNRESOLVED_DATA",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "outcome_class": "pre_registered_label_mismatch",
+      "pair_id": "M56_P01",
+      "query_pdb": "30QJ",
+      "query_target_ligand_ccd": "A1J7D",
+      "reference_pdb": "30QL",
+      "reference_target_ligand_ccd": "A1J7E",
+      "selected_call_counts": {
+        "INDETERMINATE_WEAK_DOMAIN_POCKET": 3,
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 6
+      },
+      "selected_calls": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET"
+      ],
+      "selected_calls_distinct": [
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "selected_calls_uniform": false,
+      "selected_site_combination_count": 9,
+      "selected_status_counts": {
+        "OK_EVALUATED": 9
+      },
+      "selected_status_distinct": [
+        "OK_EVALUATED"
+      ],
+      "selected_supported_count": 6,
+      "selected_unresolved_count": 0,
+      "site_combinations_evaluated": 9,
+      "site_combinations_total": 9,
+      "structural_pair_id": "30QJ--30QL",
+      "success_rule_id": "multiposition_positive_support",
+      "target_group_id": "QPCT_Q16769",
+      "target_uniprot_accessions": [
+        "Q16769"
+      ]
+    },
+    {
+      "all_call_counts": {
+        "INDETERMINATE_WEAK_DOMAIN_POCKET": 5,
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 3
+      },
+      "all_calls_distinct": [
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "all_status_counts": {
+        "OK_EVALUATED": 8
+      },
+      "all_status_distinct": [
+        "OK_EVALUATED"
+      ],
+      "combo_details": [
+        {
+          "ca_rmsd_angstrom": 0.678678289256141,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_P02:Q1xR1",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.807909604519774,
+          "query_contact_count": 18,
+          "query_site_key": "7M93|0|A|E|YT1|201||blank",
+          "reference_contact_count": 19,
+          "reference_site_key": "7M95|0|A|C|ZNC|201||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 6.172393128437082,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_P02:Q1xR2",
+          "position_observed_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.7964071856287425,
+          "query_contact_count": 18,
+          "query_site_key": "7M93|0|A|E|YT1|201||blank",
+          "reference_contact_count": 18,
+          "reference_site_key": "7M95|0|B|K|ZNC|201||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 3.8017953780233276,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_P02:Q2xR1",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.751412429378531,
+          "query_contact_count": 17,
+          "query_site_key": "7M93|0|B|L|YT1|201||blank",
+          "reference_contact_count": 19,
+          "reference_site_key": "7M95|0|A|C|ZNC|201||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 5.660016491624324,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_P02:Q2xR2",
+          "position_observed_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.7914110429447853,
+          "query_contact_count": 17,
+          "query_site_key": "7M93|0|B|L|YT1|201||blank",
+          "reference_contact_count": 18,
+          "reference_site_key": "7M95|0|B|K|ZNC|201||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 5.4256739665013605,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_P02:Q3xR1",
+          "position_observed_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.7796610169491526,
+          "query_contact_count": 16,
+          "query_site_key": "7M93|0|C|O|YT1|201||blank",
+          "reference_contact_count": 19,
+          "reference_site_key": "7M95|0|A|C|ZNC|201||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 8.693761536171266,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_P02:Q3xR2",
+          "position_observed_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.7607361963190185,
+          "query_contact_count": 16,
+          "query_site_key": "7M93|0|C|O|YT1|201||blank",
+          "reference_contact_count": 18,
+          "reference_site_key": "7M95|0|B|K|ZNC|201||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 3.8665906438689244,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_P02:Q4xR1",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.7853107344632768,
+          "query_contact_count": 17,
+          "query_site_key": "7M93|0|D|T|YT1|201||blank",
+          "reference_contact_count": 19,
+          "reference_site_key": "7M95|0|A|C|ZNC|201||blank",
+          "selected_for_primary": true
+        },
+        {
+          "ca_rmsd_angstrom": 7.270782191929659,
+          "domain_structurally_supported": false,
+          "pair_position_id": "M56_P02:Q4xR2",
+          "position_observed_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.8220858895705522,
+          "query_contact_count": 17,
+          "query_site_key": "7M93|0|D|T|YT1|201||blank",
+          "reference_contact_count": 18,
+          "reference_site_key": "7M95|0|B|K|ZNC|201||blank",
+          "selected_for_primary": true
+        }
+      ],
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "gate_pass": true,
+      "group": "multiposition_positive_site_matched",
+      "label_match": false,
+      "observed_call": "UNRESOLVED_DATA",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "outcome_class": "pre_registered_label_mismatch",
+      "pair_id": "M56_P02",
+      "query_pdb": "7M93",
+      "query_target_ligand_ccd": "YT1",
+      "reference_pdb": "7M95",
+      "reference_target_ligand_ccd": "ZNC",
+      "selected_call_counts": {
+        "INDETERMINATE_WEAK_DOMAIN_POCKET": 5,
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 3
+      },
+      "selected_calls": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET"
+      ],
+      "selected_calls_distinct": [
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "selected_calls_uniform": false,
+      "selected_site_combination_count": 8,
+      "selected_status_counts": {
+        "OK_EVALUATED": 8
+      },
+      "selected_status_distinct": [
+        "OK_EVALUATED"
+      ],
+      "selected_supported_count": 3,
+      "selected_unresolved_count": 0,
+      "site_combinations_evaluated": 8,
+      "site_combinations_total": 8,
+      "structural_pair_id": "7M93--7M95",
+      "success_rule_id": "multiposition_positive_support",
+      "target_group_id": "SIGMA2R_Q3MHW7",
+      "target_uniprot_accessions": [
+        "Q3MHW7"
+      ]
+    },
+    {
+      "all_call_counts": {
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 1
+      },
+      "all_calls_distinct": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "all_status_counts": {
+        "OK_EVALUATED": 1
+      },
+      "all_status_distinct": [
+        "OK_EVALUATED"
+      ],
+      "combo_details": [
+        {
+          "ca_rmsd_angstrom": 1.1289275159476613,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_P03:Q1xR1",
+          "position_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.8652173913043478,
+          "query_contact_count": 27,
+          "query_site_key": "9OD1|0|A|C|A1CAX|401||blank",
+          "reference_contact_count": 26,
+          "reference_site_key": "9OJ7|0|A|C|A1CCN|401||blank",
+          "selected_for_primary": true
+        }
+      ],
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "gate_pass": true,
+      "group": "single_position_positive",
+      "label_match": true,
+      "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "observed_status": "OK_UNIQUE_POSITION",
+      "outcome_class": "pre_registered_control_matched",
+      "pair_id": "M56_P03",
+      "query_pdb": "9OD1",
+      "query_target_ligand_ccd": "A1CAX",
+      "reference_pdb": "9OJ7",
+      "reference_target_ligand_ccd": "A1CCN",
+      "selected_call_counts": {
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 1
+      },
+      "selected_calls": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "selected_calls_distinct": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "selected_calls_uniform": true,
+      "selected_site_combination_count": 1,
+      "selected_status_counts": {
+        "OK_EVALUATED": 1
+      },
+      "selected_status_distinct": [
+        "OK_EVALUATED"
+      ],
+      "selected_supported_count": 1,
+      "selected_unresolved_count": 0,
+      "site_combinations_evaluated": 1,
+      "site_combinations_total": 1,
+      "structural_pair_id": "9OD1--9OJ7",
+      "success_rule_id": "exact_expected_call",
+      "target_group_id": "HIF2A_ARNT_Q99814_P27540",
+      "target_uniprot_accessions": [
+        "Q99814",
+        "P27540"
+      ]
+    },
+    {
+      "all_call_counts": {
+        "PARTIAL_DOMAIN_POCKET_OVERLAP": 1
+      },
+      "all_calls_distinct": [
+        "PARTIAL_DOMAIN_POCKET_OVERLAP"
+      ],
+      "all_status_counts": {
+        "OK_EVALUATED": 1
+      },
+      "all_status_distinct": [
+        "OK_EVALUATED"
+      ],
+      "combo_details": [
+        {
+          "ca_rmsd_angstrom": 0.6197301976038843,
+          "domain_structurally_supported": true,
+          "pair_position_id": "M56_N01:Q1xR1",
+          "position_observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": 0.23423423423423423,
+          "query_contact_count": 25,
+          "query_site_key": "36EO|0|A|K|A1DNN|210||blank",
+          "reference_contact_count": 27,
+          "reference_site_key": "12FO|0|A|C|GCP|302||blank",
+          "selected_for_primary": true
+        }
+      ],
+      "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "gate_pass": false,
+      "group": "domain_matched_pocket_discordant_negative",
+      "label_match": false,
+      "observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "observed_primary_label": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "observed_status": "OK_UNIQUE_POSITION",
+      "outcome_class": "pre_registered_label_mismatch",
+      "pair_id": "M56_N01",
+      "query_pdb": "36EO",
+      "query_target_ligand_ccd": "A1DNN",
+      "reference_pdb": "12FO",
+      "reference_target_ligand_ccd": "GCP",
+      "selected_call_counts": {
+        "PARTIAL_DOMAIN_POCKET_OVERLAP": 1
+      },
+      "selected_calls": [
+        "PARTIAL_DOMAIN_POCKET_OVERLAP"
+      ],
+      "selected_calls_distinct": [
+        "PARTIAL_DOMAIN_POCKET_OVERLAP"
+      ],
+      "selected_calls_uniform": true,
+      "selected_site_combination_count": 1,
+      "selected_status_counts": {
+        "OK_EVALUATED": 1
+      },
+      "selected_status_distinct": [
+        "OK_EVALUATED"
+      ],
+      "selected_supported_count": 0,
+      "selected_unresolved_count": 0,
+      "site_combinations_evaluated": 1,
+      "site_combinations_total": 1,
+      "structural_pair_id": "12FO--36EO",
+      "success_rule_id": "exact_expected_call",
+      "target_group_id": "KRAS_P01116",
+      "target_uniprot_accessions": [
+        "P01116"
+      ]
+    },
+    {
+      "all_call_counts": {
+        "NO_DOMAIN_HIT": 1
+      },
+      "all_calls_distinct": [
+        "NO_DOMAIN_HIT"
+      ],
+      "all_status_counts": {
+        "OK_EVALUATED": 1
+      },
+      "all_status_distinct": [
+        "OK_EVALUATED"
+      ],
+      "combo_details": [
+        {
+          "ca_rmsd_angstrom": null,
+          "domain_structurally_supported": null,
+          "pair_position_id": "M56_N02:Q1xR1",
+          "position_observed_call": "NO_DOMAIN_HIT",
+          "position_reason": "evaluated",
+          "position_status": "OK_EVALUATED",
+          "primary_pocket_overlap": null,
+          "query_contact_count": 9,
+          "query_site_key": "7V3B|0|A|D|PMB|602||blank",
+          "reference_contact_count": 12,
+          "reference_site_key": "21JK|0|A|C|J9X|302||blank",
+          "selected_for_primary": true
+        }
+      ],
+      "expected_primary_call": "NO_DOMAIN_HIT",
+      "gate_pass": true,
+      "group": "nonhomolog_negative",
+      "label_match": true,
+      "observed_call": "NO_DOMAIN_HIT",
+      "observed_primary_label": "NO_DOMAIN_HIT",
+      "observed_status": "OK_UNIQUE_POSITION",
+      "outcome_class": "pre_registered_control_matched",
+      "pair_id": "M56_N02",
+      "query_pdb": "7V3B",
+      "query_target_ligand_ccd": "PMB",
+      "reference_pdb": "21JK",
+      "reference_target_ligand_ccd": "J9X",
+      "selected_call_counts": {
+        "NO_DOMAIN_HIT": 1
+      },
+      "selected_calls": [
+        "NO_DOMAIN_HIT"
+      ],
+      "selected_calls_distinct": [
+        "NO_DOMAIN_HIT"
+      ],
+      "selected_calls_uniform": true,
+      "selected_site_combination_count": 1,
+      "selected_status_counts": {
+        "OK_EVALUATED": 1
+      },
+      "selected_status_distinct": [
+        "OK_EVALUATED"
+      ],
+      "selected_supported_count": 0,
+      "selected_unresolved_count": 0,
+      "site_combinations_evaluated": 1,
+      "site_combinations_total": 1,
+      "structural_pair_id": "21JK--7V3B",
+      "success_rule_id": "exact_expected_call",
+      "target_group_id": "LASSA_NP_DRAD_PYRALDOLASE_P13699_Q9RYM1",
+      "target_uniprot_accessions": [
+        "P13699",
+        "Q9RYM1"
+      ]
+    }
+  ],
+  "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+  "pre_registration_commit": "4da9645015788d526658416db2e7c92f1bfa4626",
+  "prior_m55_ambiguity_preserved": {
+    "ambiguous_pair_count": 2,
+    "cannot_replace_prior_pair_replication": true,
+    "pair_ids": [
+      "M55_A01",
+      "M55_A02"
+    ],
+    "prior_result": "15/17 gate pass, 13/17 exact-label matches; M55_U01 and M55_N03 failures preserved",
+    "shared_structural_pair": "4LUF--4LUH",
+    "structural_pair_count": 1
+  },
+  "registered_ambiguity_pair_count": 3,
+  "schema_id": "betelgeuze.step11_stage2_5_6_w2_ambiguity_analysis/1.0.0",
+  "selected_ambiguous_combo_count": 68
+}

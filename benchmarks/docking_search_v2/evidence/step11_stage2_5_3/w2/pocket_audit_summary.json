@@ -1,0 +1,3082 @@
+{
+  "cache_audit_overview": {
+    "cache_key": "11a5ba48506602503a422c8664b436222c6ae5ad5e7850ebb434849f5363d6cc",
+    "counters": {
+      "cache_hit": 1,
+      "cache_invalid": 0,
+      "cache_miss": 0,
+      "recomputations": 0
+    },
+    "frozen_alt_row_verification": {
+      "checked_rows": 7233,
+      "mismatch_count": 0,
+      "result": {
+        "checked_rows": 7233,
+        "mismatch_count": 0,
+        "mismatches": []
+      }
+    },
+    "input_digest": "c7d5efbb9e827d73141cb58c512b5e5d8803cf6fc4e9f40f49c8406f0900e114",
+    "new_cache_status": "REUSED_VALID_CACHE",
+    "old_cache_comparison": {
+      "mismatch_count": 0,
+      "mismatches": [],
+      "new_n_reference_alt_pairs": 3529,
+      "new_n_unique_pdbs": 2179,
+      "old_cache_bytes": 1054621,
+      "old_cache_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/cache/alt_mapping_audit.json",
+      "old_cache_sha256": "741f50755b33d2c5aaf398339ec92bcecaffc50c7e0ea765b18ab903db0f7414",
+      "old_n_reference_alt_pairs": 1944,
+      "old_n_unique_pdbs": 1588,
+      "old_results_by_pdb_count": 1588,
+      "old_schema_id": "stage252_alt_mapping_audit_v1",
+      "overlap_pair_comparisons": 1944,
+      "scope_note": "Frozen old cache covers the unresolved47 subset (1,588 PDBs / 1,944 pairs); the new content-addressed cache covers all 7,233 alt rows (2,179 PDBs / 3,529 pairs)."
+    },
+    "result_digest": "c7d176d9447eb2bba99f6d80e6384b39f70820b964219022140054d0820852cd"
+  },
+  "control_panel_counts": {
+    "stage2_5_1_new9": 9,
+    "stage2_5_2_fresh9": 9,
+    "stage2_5_old13": 13
+  },
+  "decision_change_count": 4,
+  "decision_changes": [
+    {
+      "candidate_calls": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP;SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "candidate_count": 2,
+      "candidate_overlap_bands": "NO_OVERLAP;SUPPORTED",
+      "candidate_overlaps": "0.0;0.5147058823529411",
+      "current_overlap_band": "INDETERMINATE",
+      "current_primary_pocket_overlap": "MULTIPLE:0.000000;0.514706",
+      "current_site_rule_call": "UNRESOLVED_DATA",
+      "current_site_rule_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "decision_change": "true",
+      "decision_change_reasons": "call_changed_vs_frozen_observed;site_status_unknown:UNKNOWN_AMBIGUOUS_LIGAND_POSITION;candidate_call_differs_from_frozen_observed;candidate_overlap_band_differs_from_frozen",
+      "expected_match": "false",
+      "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "frozen_overlap_band": "SUPPORTED",
+      "frozen_primary_pocket_overlap": "0.514706",
+      "gate_pass": "false",
+      "group": "domain_matched_pocket_discordant_negative",
+      "n_query_physical_sites": 1,
+      "n_reference_physical_sites": 2,
+      "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "p02_role_alternative_calls": "",
+      "p02_role_alternative_overlaps": "",
+      "pair_id": "N_15",
+      "panel_id": "stage2_5_2_fresh9",
+      "query_pdb": "1HA2",
+      "query_site_status": "OK_UNIQUE_POSITION",
+      "query_target_ligand_ccd": "SWF",
+      "reference_pdb": "2BXM",
+      "reference_site_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "reference_target_ligand_ccd": "IMN",
+      "selected_legacy_coords_call": null,
+      "selected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "selected_query_chain": "A",
+      "selected_query_contact_count": 16,
+      "selected_query_site_ids": "('1HA2', 0, 'A', 'H', 'SWF', '3001', '', 'blank')",
+      "selected_reference_chain": "A",
+      "selected_reference_contact_count": 15,
+      "selected_reference_site_ids": "('2BXM', 0, 'A', 'I', 'IMN', '2001', '', 'blank');('2BXM', 0, 'A', 'J', 'IMN', '2002', '', 'blank')",
+      "selected_site_combination_count": 2,
+      "selection_reason": "site_rule_status=UNKNOWN_AMBIGUOUS_LIGAND_POSITION;query_site_status=OK_UNIQUE_POSITION;reference_site_status=UNKNOWN_AMBIGUOUS_LIGAND_POSITION;primary_sites_selected=2",
+      "unresolved_reason": ""
+    },
+    {
+      "candidate_calls": "INDETERMINATE_WEAK_DOMAIN_POCKET;SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "candidate_count": 12,
+      "candidate_overlap_bands": "SUPPORTED",
+      "candidate_overlaps": "0.7233009708737864;0.7281553398058253;0.8203883495145631;0.8252427184466019;0.8300970873786407",
+      "current_overlap_band": "INDETERMINATE",
+      "current_primary_pocket_overlap": "MULTIPLE:0.723301;0.728155;0.820388;0.825243;0.830097",
+      "current_site_rule_call": "UNRESOLVED_DATA",
+      "current_site_rule_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "decision_change": "true",
+      "decision_change_reasons": "call_changed_vs_frozen_observed;site_status_unknown:UNKNOWN_AMBIGUOUS_LIGAND_POSITION;candidate_call_differs_from_frozen_observed",
+      "expected_match": "true",
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "frozen_overlap_band": "SUPPORTED",
+      "frozen_primary_pocket_overlap": "0.830097",
+      "gate_pass": "true",
+      "group": "positive_homolog",
+      "n_query_physical_sites": 6,
+      "n_reference_physical_sites": 2,
+      "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "p02_role_alternative_calls": "",
+      "p02_role_alternative_overlaps": "",
+      "pair_id": "P_15",
+      "panel_id": "stage2_5_2_fresh9",
+      "query_pdb": "1ERE",
+      "query_site_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "query_target_ligand_ccd": "EST",
+      "reference_pdb": "1ERR",
+      "reference_site_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "reference_target_ligand_ccd": "RAL",
+      "selected_legacy_coords_call": null,
+      "selected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "selected_query_chain": "A",
+      "selected_query_contact_count": 19,
+      "selected_query_site_ids": "('1ERE', 0, 'A', 'G', 'EST', '600', '', 'blank');('1ERE', 0, 'B', 'H', 'EST', '600', '', 'blank');('1ERE', 0, 'C', 'I', 'EST', '600', '', 'blank');('1ERE', 0, 'D', 'J', 'EST', '600', '', 'blank');('1ERE', 0, 'E', 'K', 'EST', '600', '', 'blank');('1ERE', 0, 'F', 'L', 'EST', '600', '', 'blank')",
+      "selected_reference_chain": "A",
+      "selected_reference_contact_count": 25,
+      "selected_reference_site_ids": "('1ERR', 0, 'A', 'C', 'RAL', '600', '', 'blank');('1ERR', 0, 'B', 'D', 'RAL', '600', '', 'blank')",
+      "selected_site_combination_count": 12,
+      "selection_reason": "site_rule_status=UNKNOWN_AMBIGUOUS_LIGAND_POSITION;query_site_status=UNKNOWN_AMBIGUOUS_LIGAND_POSITION;reference_site_status=UNKNOWN_AMBIGUOUS_LIGAND_POSITION;primary_sites_selected=12",
+      "unresolved_reason": ""
+    },
+    {
+      "candidate_calls": "INDETERMINATE_WEAK_DOMAIN_POCKET;SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "candidate_count": 4,
+      "candidate_overlap_bands": "SUPPORTED",
+      "candidate_overlaps": "0.6892655367231638;0.6918604651162791;0.7401129943502824;0.75",
+      "current_overlap_band": "INDETERMINATE",
+      "current_primary_pocket_overlap": "MULTIPLE:0.689266;0.691860;0.740113;0.750000",
+      "current_site_rule_call": "UNRESOLVED_DATA",
+      "current_site_rule_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "decision_change": "true",
+      "decision_change_reasons": "call_changed_vs_frozen_observed;site_status_unknown:UNKNOWN_AMBIGUOUS_LIGAND_POSITION;candidate_call_differs_from_frozen_observed",
+      "expected_match": "true",
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "frozen_overlap_band": "SUPPORTED",
+      "frozen_primary_pocket_overlap": "0.740113",
+      "gate_pass": "true",
+      "group": "positive_homolog",
+      "n_query_physical_sites": 2,
+      "n_reference_physical_sites": 2,
+      "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "p02_role_alternative_calls": "",
+      "p02_role_alternative_overlaps": "",
+      "pair_id": "P_09",
+      "panel_id": "stage2_5_1_new9",
+      "query_pdb": "4EY6",
+      "query_site_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "query_target_ligand_ccd": "GNT",
+      "reference_pdb": "4EY5",
+      "reference_site_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "reference_target_ligand_ccd": "HUP",
+      "selected_legacy_coords_call": null,
+      "selected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "selected_query_chain": "A",
+      "selected_query_contact_count": 20,
+      "selected_query_site_ids": "('4EY6', 0, 'A', 'E', 'GNT', '604', '', 'blank');('4EY6', 0, 'B', 'I', 'GNT', '605', '', 'blank')",
+      "selected_reference_chain": "A",
+      "selected_reference_contact_count": 20,
+      "selected_reference_site_ids": "('4EY5', 0, 'A', 'E', 'HUP', '604', '', 'blank');('4EY5', 0, 'B', 'J', 'HUP', '605', '', 'blank')",
+      "selected_site_combination_count": 4,
+      "selection_reason": "site_rule_status=UNKNOWN_AMBIGUOUS_LIGAND_POSITION;query_site_status=UNKNOWN_AMBIGUOUS_LIGAND_POSITION;reference_site_status=UNKNOWN_AMBIGUOUS_LIGAND_POSITION;primary_sites_selected=4",
+      "unresolved_reason": ""
+    },
+    {
+      "candidate_calls": "PARTIAL_DOMAIN_POCKET_OVERLAP;SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "candidate_count": 4,
+      "candidate_overlap_bands": "PARTIAL;SUPPORTED",
+      "candidate_overlaps": "0.26587301587301587;0.872928",
+      "current_overlap_band": "PARTIAL",
+      "current_primary_pocket_overlap": "0.265873",
+      "current_site_rule_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "current_site_rule_status": "OK_MULTI_POSITION_STABLE",
+      "decision_change": "true",
+      "decision_change_reasons": "candidate_call_differs_from_frozen_observed;candidate_overlap_band_differs_from_frozen",
+      "expected_match": "false",
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "frozen_overlap_band": "PARTIAL",
+      "frozen_primary_pocket_overlap": "0.265873",
+      "gate_pass": "false",
+      "group": "positive_homolog",
+      "n_query_physical_sites": 2,
+      "n_reference_physical_sites": 1,
+      "observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "p02_role_alternative_calls": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "p02_role_alternative_overlaps": "0.872928",
+      "pair_id": "P_02",
+      "panel_id": "stage2_5_old13",
+      "query_pdb": "4DFR",
+      "query_site_status": "OK_MULTI_POSITION_STABLE",
+      "query_target_ligand_ccd": "MTX",
+      "reference_pdb": "1RX2",
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ligand_ccd": "NAP",
+      "selected_legacy_coords_call": null,
+      "selected_primary_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "selected_query_chain": "A",
+      "selected_query_contact_count": 20,
+      "selected_query_site_ids": "('4DFR', 0, 'A', 'D', 'MTX', '161', '', 'blank');('4DFR', 0, 'B', 'G', 'MTX', '162', '', 'blank')",
+      "selected_reference_chain": "A",
+      "selected_reference_contact_count": 34,
+      "selected_reference_site_ids": "('1RX2', 0, 'A', 'E', 'NAP', '164', '', 'blank')",
+      "selected_site_combination_count": 2,
+      "selection_reason": "site_rule_status=OK_MULTI_POSITION_STABLE;query_site_status=OK_MULTI_POSITION_STABLE;reference_site_status=OK_UNIQUE_POSITION;primary_sites_selected=2;role_alternative_fol_candidates=2",
+      "unresolved_reason": ""
+    }
+  ],
+  "exploratory_post_hoc_audit": true,
+  "file_counts": {
+    "candidate_rows": 75,
+    "decision_rows": 31,
+    "inventory_rows": 181,
+    "link_rows": 31
+  },
+  "frozen_official_failures_preserved": [
+    "N_10",
+    "N_15",
+    "P_02",
+    "P_03"
+  ],
+  "gate_pass_counts": {
+    "false": 4,
+    "true": 27
+  },
+  "generated_at_utc": "2026-12-27T21:59:01Z",
+  "independent_validation_note": "Existing 31 control pairs are exploratory post-hoc evidence only; independent validation requires a separate future pre-registration.",
+  "multi_position_pairs": [
+    {
+      "candidate_calls": [
+        "NO_DOMAIN_HIT"
+      ],
+      "pair_id": "N_12",
+      "query_pdb": "1HHO",
+      "query_sites": 2,
+      "reference_pdb": "1B8Y",
+      "reference_sites": 1,
+      "status": "OK_MULTI_POSITION_STABLE"
+    },
+    {
+      "candidate_calls": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "pair_id": "N_15",
+      "query_pdb": "1HA2",
+      "query_sites": 1,
+      "reference_pdb": "2BXM",
+      "reference_sites": 2,
+      "status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION"
+    },
+    {
+      "candidate_calls": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP"
+      ],
+      "pair_id": "N_16",
+      "query_pdb": "2BXC",
+      "query_sites": 2,
+      "reference_pdb": "2BXF",
+      "reference_sites": 2,
+      "status": "OK_MULTI_POSITION_STABLE"
+    },
+    {
+      "candidate_calls": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "pair_id": "P_13",
+      "query_pdb": "1CX2",
+      "query_sites": 4,
+      "reference_pdb": "3LN1",
+      "reference_sites": 4,
+      "status": "OK_MULTI_POSITION_STABLE"
+    },
+    {
+      "candidate_calls": [
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "pair_id": "P_15",
+      "query_pdb": "1ERE",
+      "query_sites": 6,
+      "reference_pdb": "1ERR",
+      "reference_sites": 2,
+      "status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION"
+    },
+    {
+      "candidate_calls": [
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT"
+      ],
+      "pair_id": "N_10",
+      "query_pdb": "3CS9",
+      "query_sites": 4,
+      "reference_pdb": "1OPL",
+      "reference_sites": 1,
+      "status": "OK_MULTI_POSITION_STABLE"
+    },
+    {
+      "candidate_calls": [
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "pair_id": "P_09",
+      "query_pdb": "4EY6",
+      "query_sites": 2,
+      "reference_pdb": "4EY5",
+      "reference_sites": 2,
+      "status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION"
+    },
+    {
+      "candidate_calls": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP"
+      ],
+      "pair_id": "N_07",
+      "query_pdb": "2BXD",
+      "query_sites": 2,
+      "reference_pdb": "2BXG",
+      "reference_sites": 4,
+      "status": "OK_MULTI_POSITION_STABLE"
+    },
+    {
+      "candidate_calls": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "pair_id": "P_01",
+      "query_pdb": "3PTB",
+      "query_sites": 1,
+      "reference_pdb": "1A0J",
+      "reference_sites": 4,
+      "status": "OK_MULTI_POSITION_STABLE"
+    },
+    {
+      "candidate_calls": [
+        "PARTIAL_DOMAIN_POCKET_OVERLAP"
+      ],
+      "pair_id": "P_02",
+      "query_pdb": "4DFR",
+      "query_sites": 2,
+      "reference_pdb": "1RX2",
+      "reference_sites": 1,
+      "status": "OK_MULTI_POSITION_STABLE"
+    }
+  ],
+  "n15_independent_site_reproduction": [
+    {
+      "ca_rmsd_angstrom": "0.289000",
+      "chain_pairing_ambiguous": false,
+      "domain_structurally_supported": true,
+      "n_resolved_ca_pairs": 582,
+      "primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "primary_pocket_overlap": "0.514706",
+      "query_chain": "A",
+      "query_contact_count": 16,
+      "query_site_auth_seq_id": "3001",
+      "reference_chain": "A",
+      "reference_contact_count": 15,
+      "reference_site_altloc": "blank",
+      "reference_site_annotations": "",
+      "reference_site_auth_seq_id": "2001",
+      "reference_site_id": [
+        "2BXM",
+        0,
+        "A",
+        "I",
+        "IMN",
+        "2001",
+        "",
+        "blank"
+      ]
+    },
+    {
+      "ca_rmsd_angstrom": "0.289000",
+      "chain_pairing_ambiguous": false,
+      "domain_structurally_supported": true,
+      "n_resolved_ca_pairs": 582,
+      "primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "primary_pocket_overlap": "0.000000",
+      "query_chain": "A",
+      "query_contact_count": 16,
+      "query_site_auth_seq_id": "3001",
+      "reference_chain": "A",
+      "reference_contact_count": 15,
+      "reference_site_altloc": "blank",
+      "reference_site_annotations": "",
+      "reference_site_auth_seq_id": "2002",
+      "reference_site_id": [
+        "2BXM",
+        0,
+        "A",
+        "J",
+        "IMN",
+        "2002",
+        "",
+        "blank"
+      ]
+    }
+  ],
+  "non_sealing_guard": {
+    "G4_STATUS": "BLOCKED",
+    "G6_STATUS": "BLOCKED",
+    "STAGE2_TRAINING_AUTHORIZED": false,
+    "central_approval_artifact_issued": false,
+    "claim_flags": {
+      "calibrated": false,
+      "claim_safe": false,
+      "product_qualified": false,
+      "scientific_validity_green": false,
+      "scientifically_validated": false
+    },
+    "locked_v1_exists": false,
+    "locked_v1_path": "/home/betelgeuze/.betelgeuze/sealed_r5_vault/locked_v1",
+    "non_sealing_audit_only": true,
+    "stage253_w2_evidence_only": true,
+    "vault_sealed": false
+  },
+  "not_independent_validation": true,
+  "official_control_results_preserved": true,
+  "p02_role_alternative": {
+    "base_pair_candidates": [
+      {
+        "ca_rmsd_angstrom": "0.946281",
+        "chain_pairing_ambiguous": false,
+        "n_resolved_ca_pairs": 159,
+        "primary_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "primary_pocket_overlap": "0.265873",
+        "query_chain": "A",
+        "query_contact_count": 20,
+        "query_site_auth_seq_id": "161",
+        "reference_chain": "A",
+        "reference_contact_count": 34,
+        "reference_site_auth_seq_id": "164",
+        "reference_site_id": [
+          "1RX2",
+          0,
+          "A",
+          "E",
+          "NAP",
+          "164",
+          "",
+          "blank"
+        ],
+        "site_scope": "primary_selection"
+      },
+      {
+        "ca_rmsd_angstrom": "0.798837",
+        "chain_pairing_ambiguous": false,
+        "n_resolved_ca_pairs": 159,
+        "primary_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "primary_pocket_overlap": "0.265873",
+        "query_chain": "B",
+        "query_contact_count": 20,
+        "query_site_auth_seq_id": "162",
+        "reference_chain": "A",
+        "reference_contact_count": 34,
+        "reference_site_auth_seq_id": "164",
+        "reference_site_id": [
+          "1RX2",
+          0,
+          "A",
+          "E",
+          "NAP",
+          "164",
+          "",
+          "blank"
+        ],
+        "site_scope": "primary_selection"
+      }
+    ],
+    "note": "FOL at 1RX2 residue 161 is evaluated only as role-alternative sensitivity; it never replaces the primary registered NAP site at residue 164.",
+    "primary_reference_ccd": "NAP",
+    "role_alternative_candidates": [
+      {
+        "ca_rmsd_angstrom": "0.946281",
+        "chain_pairing_ambiguous": false,
+        "n_resolved_ca_pairs": 159,
+        "primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "primary_pocket_overlap": "0.872928",
+        "query_chain": "A",
+        "query_contact_count": 20,
+        "query_site_auth_seq_id": "161",
+        "reference_chain": "A",
+        "reference_contact_count": 21,
+        "reference_site_auth_seq_id": "161",
+        "reference_site_id": [
+          "1RX2",
+          0,
+          "A",
+          "C",
+          "FOL",
+          "161",
+          "",
+          "blank"
+        ],
+        "site_scope": "role_alternative"
+      },
+      {
+        "ca_rmsd_angstrom": "0.798837",
+        "chain_pairing_ambiguous": false,
+        "n_resolved_ca_pairs": 159,
+        "primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "primary_pocket_overlap": "0.872928",
+        "query_chain": "B",
+        "query_contact_count": 20,
+        "query_site_auth_seq_id": "162",
+        "reference_chain": "A",
+        "reference_contact_count": 21,
+        "reference_site_auth_seq_id": "161",
+        "reference_site_id": [
+          "1RX2",
+          0,
+          "A",
+          "C",
+          "FOL",
+          "161",
+          "",
+          "blank"
+        ],
+        "site_scope": "role_alternative"
+      }
+    ],
+    "role_alternative_reference_ccd": "FOL",
+    "role_alternative_result": {
+      "current_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "current_status": "OK_MULTI_POSITION_STABLE",
+      "q_status": "OK_MULTI_POSITION_STABLE",
+      "r_annotated_site_ids": [
+        [
+          "1RX2",
+          0,
+          "A",
+          "C",
+          "FOL",
+          "161",
+          "",
+          "blank"
+        ]
+      ],
+      "r_site_count": 1,
+      "r_status": "OK_UNIQUE_POSITION",
+      "selected_site_combos": [
+        [
+          [
+            "4DFR",
+            0,
+            "A",
+            "D",
+            "MTX",
+            "161",
+            "",
+            "blank"
+          ],
+          [
+            "1RX2",
+            0,
+            "A",
+            "C",
+            "FOL",
+            "161",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "4DFR",
+            0,
+            "B",
+            "G",
+            "MTX",
+            "162",
+            "",
+            "blank"
+          ],
+          [
+            "1RX2",
+            0,
+            "A",
+            "C",
+            "FOL",
+            "161",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    "role_alternative_summary": {
+      "candidate_calls": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "candidate_count": 2,
+      "candidate_overlaps": [
+        "0.872928"
+      ],
+      "pair_id": "P_02",
+      "primary_reference_target_ccd": "NAP",
+      "query_pdb": "4DFR",
+      "query_target_ccd": "MTX",
+      "reference_pdb": "1RX2",
+      "role_alternative_reference_target_ccd": "FOL"
+    }
+  },
+  "pair_count": 31,
+  "pair_summaries": [
+    {
+      "candidate_calls": [
+        "NO_DOMAIN_HIT"
+      ],
+      "candidate_count": 2,
+      "candidate_overlaps": [],
+      "current_site_rule_call": "NO_DOMAIN_HIT",
+      "current_site_rule_status": "OK_MULTI_POSITION_STABLE",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "NO_DOMAIN_HIT",
+      "frozen_legacy_official_call": "NO_DOMAIN_HIT",
+      "group": "nonhomolog_negative",
+      "pair_id": "N_12",
+      "panel_id": "stage2_5_2_fresh9",
+      "query_pdb": "1HHO",
+      "query_site_count": 2,
+      "query_site_status": "MULTI_POSITION_PENDING",
+      "query_target_ccd": "HEM",
+      "reference_pdb": "1B8Y",
+      "reference_site_count": 1,
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ccd": "IN7",
+      "selected_site_combos": [
+        [
+          [
+            "1HHO",
+            0,
+            "A",
+            "D",
+            "HEM",
+            "143",
+            "",
+            "blank"
+          ],
+          [
+            "1B8Y",
+            0,
+            "A",
+            "H",
+            "IN7",
+            "502",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1HHO",
+            0,
+            "B",
+            "F",
+            "HEM",
+            "147",
+            "",
+            "blank"
+          ],
+          [
+            "1B8Y",
+            0,
+            "A",
+            "H",
+            "IN7",
+            "502",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "NO_DOMAIN_HIT"
+      ],
+      "candidate_count": 1,
+      "candidate_overlaps": [],
+      "current_site_rule_call": "NO_DOMAIN_HIT",
+      "current_site_rule_status": "OK_UNIQUE_POSITION",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "NO_DOMAIN_HIT",
+      "frozen_legacy_official_call": "NO_DOMAIN_HIT",
+      "group": "nonhomolog_negative",
+      "pair_id": "N_13",
+      "panel_id": "stage2_5_2_fresh9",
+      "query_pdb": "1H4W",
+      "query_site_count": 1,
+      "query_site_status": "OK_UNIQUE_POSITION",
+      "query_target_ccd": "BEN",
+      "reference_pdb": "2ZJM",
+      "reference_site_count": 1,
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ccd": "F1M",
+      "selected_site_combos": [
+        [
+          [
+            "1H4W",
+            0,
+            "A",
+            "B",
+            "BEN",
+            "250",
+            "",
+            "blank"
+          ],
+          [
+            "2ZJM",
+            0,
+            "A",
+            "B",
+            "F1M",
+            "395",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "NO_DOMAIN_HIT"
+      ],
+      "candidate_count": 1,
+      "candidate_overlaps": [],
+      "current_site_rule_call": "NO_DOMAIN_HIT",
+      "current_site_rule_status": "OK_UNIQUE_POSITION",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "NO_DOMAIN_HIT",
+      "frozen_legacy_official_call": "NO_DOMAIN_HIT",
+      "group": "nonhomolog_negative",
+      "pair_id": "N_14",
+      "panel_id": "stage2_5_2_fresh9",
+      "query_pdb": "1BZP",
+      "query_site_count": 1,
+      "query_site_status": "OK_UNIQUE_POSITION",
+      "query_target_ccd": "HEM",
+      "reference_pdb": "1S3V",
+      "reference_site_count": 1,
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ccd": "TQD",
+      "selected_site_combos": [
+        [
+          [
+            "1BZP",
+            0,
+            "A",
+            "E",
+            "HEM",
+            "154",
+            "",
+            "blank,A,B"
+          ],
+          [
+            "1S3V",
+            0,
+            "A",
+            "D",
+            "TQD",
+            "187",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "candidate_count": 2,
+      "candidate_overlaps": [
+        "0.000000",
+        "0.514706"
+      ],
+      "current_site_rule_call": "UNRESOLVED_DATA",
+      "current_site_rule_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "frozen_gate_pass": false,
+      "frozen_legacy_expected_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "group": "domain_matched_pocket_discordant_negative",
+      "pair_id": "N_15",
+      "panel_id": "stage2_5_2_fresh9",
+      "query_pdb": "1HA2",
+      "query_site_count": 1,
+      "query_site_status": "OK_UNIQUE_POSITION",
+      "query_target_ccd": "SWF",
+      "reference_pdb": "2BXM",
+      "reference_site_count": 2,
+      "reference_site_status": "MULTI_POSITION_PENDING",
+      "reference_target_ccd": "IMN",
+      "selected_site_combos": [
+        [
+          [
+            "1HA2",
+            0,
+            "A",
+            "H",
+            "SWF",
+            "3001",
+            "",
+            "blank"
+          ],
+          [
+            "2BXM",
+            0,
+            "A",
+            "I",
+            "IMN",
+            "2001",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1HA2",
+            0,
+            "A",
+            "H",
+            "SWF",
+            "3001",
+            "",
+            "blank"
+          ],
+          [
+            "2BXM",
+            0,
+            "A",
+            "J",
+            "IMN",
+            "2002",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP"
+      ],
+      "candidate_count": 4,
+      "candidate_overlaps": [
+        "0.000000"
+      ],
+      "current_site_rule_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "current_site_rule_status": "OK_MULTI_POSITION_STABLE",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "group": "domain_matched_pocket_discordant_negative",
+      "pair_id": "N_16",
+      "panel_id": "stage2_5_2_fresh9",
+      "query_pdb": "2BXC",
+      "query_site_count": 2,
+      "query_site_status": "MULTI_POSITION_PENDING",
+      "query_target_ccd": "P1Z",
+      "reference_pdb": "2BXF",
+      "reference_site_count": 2,
+      "reference_site_status": "MULTI_POSITION_PENDING",
+      "reference_target_ccd": "DZP",
+      "selected_site_combos": [
+        [
+          [
+            "2BXC",
+            0,
+            "A",
+            "C",
+            "P1Z",
+            "2001",
+            "",
+            "blank"
+          ],
+          [
+            "2BXF",
+            0,
+            "A",
+            "C",
+            "DZP",
+            "2001",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "2BXC",
+            0,
+            "A",
+            "C",
+            "P1Z",
+            "2001",
+            "",
+            "blank"
+          ],
+          [
+            "2BXF",
+            0,
+            "B",
+            "D",
+            "DZP",
+            "2001",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "2BXC",
+            0,
+            "B",
+            "D",
+            "P1Z",
+            "2001",
+            "",
+            "blank"
+          ],
+          [
+            "2BXF",
+            0,
+            "A",
+            "C",
+            "DZP",
+            "2001",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "2BXC",
+            0,
+            "B",
+            "D",
+            "P1Z",
+            "2001",
+            "",
+            "blank"
+          ],
+          [
+            "2BXF",
+            0,
+            "B",
+            "D",
+            "DZP",
+            "2001",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "candidate_count": 1,
+      "candidate_overlaps": [
+        "0.831169"
+      ],
+      "current_site_rule_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "current_site_rule_status": "OK_UNIQUE_POSITION",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "group": "positive_homolog",
+      "pair_id": "P_12",
+      "panel_id": "stage2_5_2_fresh9",
+      "query_pdb": "1CIM",
+      "query_site_count": 1,
+      "query_site_status": "OK_UNIQUE_POSITION",
+      "query_target_ccd": "PTS",
+      "reference_pdb": "2WEJ",
+      "reference_site_count": 1,
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ccd": "FB2",
+      "selected_site_combos": [
+        [
+          [
+            "1CIM",
+            0,
+            "A",
+            "D",
+            "PTS",
+            "264",
+            "",
+            "blank"
+          ],
+          [
+            "2WEJ",
+            0,
+            "A",
+            "C",
+            "FB2",
+            "1263",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "candidate_count": 16,
+      "candidate_overlaps": [
+        "0.990000",
+        "1.000000"
+      ],
+      "current_site_rule_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "current_site_rule_status": "OK_MULTI_POSITION_STABLE",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "group": "positive_homolog",
+      "pair_id": "P_13",
+      "panel_id": "stage2_5_2_fresh9",
+      "query_pdb": "1CX2",
+      "query_site_count": 4,
+      "query_site_status": "MULTI_POSITION_PENDING",
+      "query_target_ccd": "S58",
+      "reference_pdb": "3LN1",
+      "reference_site_count": 4,
+      "reference_site_status": "MULTI_POSITION_PENDING",
+      "reference_target_ccd": "CEL",
+      "selected_site_combos": [
+        [
+          [
+            "1CX2",
+            0,
+            "A",
+            "I",
+            "S58",
+            "701",
+            "",
+            "blank"
+          ],
+          [
+            "3LN1",
+            0,
+            "A",
+            "L",
+            "CEL",
+            "682",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1CX2",
+            0,
+            "A",
+            "I",
+            "S58",
+            "701",
+            "",
+            "blank"
+          ],
+          [
+            "3LN1",
+            0,
+            "B",
+            "Q",
+            "CEL",
+            "682",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1CX2",
+            0,
+            "A",
+            "I",
+            "S58",
+            "701",
+            "",
+            "blank"
+          ],
+          [
+            "3LN1",
+            0,
+            "C",
+            "U",
+            "CEL",
+            "682",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1CX2",
+            0,
+            "A",
+            "I",
+            "S58",
+            "701",
+            "",
+            "blank"
+          ],
+          [
+            "3LN1",
+            0,
+            "D",
+            "Y",
+            "CEL",
+            "682",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1CX2",
+            0,
+            "B",
+            "N",
+            "S58",
+            "701",
+            "",
+            "blank"
+          ],
+          [
+            "3LN1",
+            0,
+            "A",
+            "L",
+            "CEL",
+            "682",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1CX2",
+            0,
+            "B",
+            "N",
+            "S58",
+            "701",
+            "",
+            "blank"
+          ],
+          [
+            "3LN1",
+            0,
+            "B",
+            "Q",
+            "CEL",
+            "682",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1CX2",
+            0,
+            "B",
+            "N",
+            "S58",
+            "701",
+            "",
+            "blank"
+          ],
+          [
+            "3LN1",
+            0,
+            "C",
+            "U",
+            "CEL",
+            "682",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1CX2",
+            0,
+            "B",
+            "N",
+            "S58",
+            "701",
+            "",
+            "blank"
+          ],
+          [
+            "3LN1",
+            0,
+            "D",
+            "Y",
+            "CEL",
+            "682",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1CX2",
+            0,
+            "C",
+            "S",
+            "S58",
+            "701",
+            "",
+            "blank"
+          ],
+          [
+            "3LN1",
+            0,
+            "A",
+            "L",
+            "CEL",
+            "682",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1CX2",
+            0,
+            "C",
+            "S",
+            "S58",
+            "701",
+            "",
+            "blank"
+          ],
+          [
+            "3LN1",
+            0,
+            "B",
+            "Q",
+            "CEL",
+            "682",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1CX2",
+            0,
+            "C",
+            "S",
+            "S58",
+            "701",
+            "",
+            "blank"
+          ],
+          [
+            "3LN1",
+            0,
+            "C",
+            "U",
+            "CEL",
+            "682",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1CX2",
+            0,
+            "C",
+            "S",
+            "S58",
+            "701",
+            "",
+            "blank"
+          ],
+          [
+            "3LN1",
+            0,
+            "D",
+            "Y",
+            "CEL",
+            "682",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1CX2",
+            0,
+            "D",
+            "X",
+            "S58",
+            "701",
+            "",
+            "blank"
+          ],
+          [
+            "3LN1",
+            0,
+            "A",
+            "L",
+            "CEL",
+            "682",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1CX2",
+            0,
+            "D",
+            "X",
+            "S58",
+            "701",
+            "",
+            "blank"
+          ],
+          [
+            "3LN1",
+            0,
+            "B",
+            "Q",
+            "CEL",
+            "682",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1CX2",
+            0,
+            "D",
+            "X",
+            "S58",
+            "701",
+            "",
+            "blank"
+          ],
+          [
+            "3LN1",
+            0,
+            "C",
+            "U",
+            "CEL",
+            "682",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1CX2",
+            0,
+            "D",
+            "X",
+            "S58",
+            "701",
+            "",
+            "blank"
+          ],
+          [
+            "3LN1",
+            0,
+            "D",
+            "Y",
+            "CEL",
+            "682",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "candidate_count": 1,
+      "candidate_overlaps": [
+        "0.881890"
+      ],
+      "current_site_rule_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "current_site_rule_status": "OK_UNIQUE_POSITION",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "group": "positive_homolog",
+      "pair_id": "P_14",
+      "panel_id": "stage2_5_2_fresh9",
+      "query_pdb": "1D4S",
+      "query_site_count": 1,
+      "query_site_status": "OK_UNIQUE_POSITION",
+      "query_target_ccd": "TPV",
+      "reference_pdb": "1HXW",
+      "reference_site_count": 1,
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ccd": "RIT",
+      "selected_site_combos": [
+        [
+          [
+            "1D4S",
+            0,
+            "A",
+            "C",
+            "TPV",
+            "201",
+            "",
+            "blank"
+          ],
+          [
+            "1HXW",
+            0,
+            "B",
+            "C",
+            "RIT",
+            "301",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "candidate_count": 12,
+      "candidate_overlaps": [
+        "0.723301",
+        "0.728155",
+        "0.820388",
+        "0.825243",
+        "0.830097"
+      ],
+      "current_site_rule_call": "UNRESOLVED_DATA",
+      "current_site_rule_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "group": "positive_homolog",
+      "pair_id": "P_15",
+      "panel_id": "stage2_5_2_fresh9",
+      "query_pdb": "1ERE",
+      "query_site_count": 6,
+      "query_site_status": "MULTI_POSITION_PENDING",
+      "query_target_ccd": "EST",
+      "reference_pdb": "1ERR",
+      "reference_site_count": 2,
+      "reference_site_status": "MULTI_POSITION_PENDING",
+      "reference_target_ccd": "RAL",
+      "selected_site_combos": [
+        [
+          [
+            "1ERE",
+            0,
+            "A",
+            "G",
+            "EST",
+            "600",
+            "",
+            "blank"
+          ],
+          [
+            "1ERR",
+            0,
+            "A",
+            "C",
+            "RAL",
+            "600",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1ERE",
+            0,
+            "A",
+            "G",
+            "EST",
+            "600",
+            "",
+            "blank"
+          ],
+          [
+            "1ERR",
+            0,
+            "B",
+            "D",
+            "RAL",
+            "600",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1ERE",
+            0,
+            "B",
+            "H",
+            "EST",
+            "600",
+            "",
+            "blank"
+          ],
+          [
+            "1ERR",
+            0,
+            "A",
+            "C",
+            "RAL",
+            "600",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1ERE",
+            0,
+            "B",
+            "H",
+            "EST",
+            "600",
+            "",
+            "blank"
+          ],
+          [
+            "1ERR",
+            0,
+            "B",
+            "D",
+            "RAL",
+            "600",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1ERE",
+            0,
+            "C",
+            "I",
+            "EST",
+            "600",
+            "",
+            "blank"
+          ],
+          [
+            "1ERR",
+            0,
+            "A",
+            "C",
+            "RAL",
+            "600",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1ERE",
+            0,
+            "C",
+            "I",
+            "EST",
+            "600",
+            "",
+            "blank"
+          ],
+          [
+            "1ERR",
+            0,
+            "B",
+            "D",
+            "RAL",
+            "600",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1ERE",
+            0,
+            "D",
+            "J",
+            "EST",
+            "600",
+            "",
+            "blank"
+          ],
+          [
+            "1ERR",
+            0,
+            "A",
+            "C",
+            "RAL",
+            "600",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1ERE",
+            0,
+            "D",
+            "J",
+            "EST",
+            "600",
+            "",
+            "blank"
+          ],
+          [
+            "1ERR",
+            0,
+            "B",
+            "D",
+            "RAL",
+            "600",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1ERE",
+            0,
+            "E",
+            "K",
+            "EST",
+            "600",
+            "",
+            "blank"
+          ],
+          [
+            "1ERR",
+            0,
+            "A",
+            "C",
+            "RAL",
+            "600",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1ERE",
+            0,
+            "E",
+            "K",
+            "EST",
+            "600",
+            "",
+            "blank"
+          ],
+          [
+            "1ERR",
+            0,
+            "B",
+            "D",
+            "RAL",
+            "600",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1ERE",
+            0,
+            "F",
+            "L",
+            "EST",
+            "600",
+            "",
+            "blank"
+          ],
+          [
+            "1ERR",
+            0,
+            "A",
+            "C",
+            "RAL",
+            "600",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "1ERE",
+            0,
+            "F",
+            "L",
+            "EST",
+            "600",
+            "",
+            "blank"
+          ],
+          [
+            "1ERR",
+            0,
+            "B",
+            "D",
+            "RAL",
+            "600",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "NO_DOMAIN_HIT"
+      ],
+      "candidate_count": 1,
+      "candidate_overlaps": [],
+      "current_site_rule_call": "NO_DOMAIN_HIT",
+      "current_site_rule_status": "OK_UNIQUE_POSITION",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "NO_DOMAIN_HIT",
+      "frozen_legacy_official_call": "NO_DOMAIN_HIT",
+      "group": "nonhomolog_negative",
+      "pair_id": "N_08",
+      "panel_id": "stage2_5_1_new9",
+      "query_pdb": "1A6M",
+      "query_site_count": 1,
+      "query_site_status": "OK_UNIQUE_POSITION",
+      "query_target_ccd": "HEM",
+      "reference_pdb": "1GX8",
+      "reference_site_count": 1,
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ccd": "RTL",
+      "selected_site_combos": [
+        [
+          [
+            "1A6M",
+            0,
+            "A",
+            "D",
+            "HEM",
+            "154",
+            "",
+            "blank"
+          ],
+          [
+            "1GX8",
+            0,
+            "A",
+            "B",
+            "RTL",
+            "1163",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "NO_DOMAIN_HIT"
+      ],
+      "candidate_count": 1,
+      "candidate_overlaps": [],
+      "current_site_rule_call": "NO_DOMAIN_HIT",
+      "current_site_rule_status": "OK_UNIQUE_POSITION",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "NO_DOMAIN_HIT",
+      "frozen_legacy_official_call": "NO_DOMAIN_HIT",
+      "group": "nonhomolog_negative",
+      "pair_id": "N_09",
+      "panel_id": "stage2_5_1_new9",
+      "query_pdb": "1PRO",
+      "query_site_count": 1,
+      "query_site_status": "OK_UNIQUE_POSITION",
+      "query_target_ccd": "A88",
+      "reference_pdb": "5CYT",
+      "reference_site_count": 1,
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ccd": "HEC",
+      "selected_site_combos": [
+        [
+          [
+            "1PRO",
+            0,
+            "A",
+            "C",
+            "A88",
+            "301",
+            "",
+            "blank"
+          ],
+          [
+            "5CYT",
+            0,
+            "R",
+            "B",
+            "HEC",
+            "105",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT"
+      ],
+      "candidate_count": 4,
+      "candidate_overlaps": [
+        "0.000000"
+      ],
+      "current_site_rule_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+      "current_site_rule_status": "OK_MULTI_POSITION_STABLE",
+      "frozen_gate_pass": false,
+      "frozen_legacy_expected_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+      "group": "domain_matched_pocket_discordant_negative",
+      "pair_id": "N_10",
+      "panel_id": "stage2_5_1_new9",
+      "query_pdb": "3CS9",
+      "query_site_count": 4,
+      "query_site_status": "MULTI_POSITION_PENDING",
+      "query_target_ccd": "NIL",
+      "reference_pdb": "1OPL",
+      "reference_site_count": 1,
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ccd": "MYR",
+      "selected_site_combos": [
+        [
+          [
+            "3CS9",
+            0,
+            "A",
+            "E",
+            "NIL",
+            "600",
+            "",
+            "blank"
+          ],
+          [
+            "1OPL",
+            0,
+            "A",
+            "C",
+            "MYR",
+            "538",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "3CS9",
+            0,
+            "B",
+            "F",
+            "NIL",
+            "600",
+            "",
+            "blank"
+          ],
+          [
+            "1OPL",
+            0,
+            "A",
+            "C",
+            "MYR",
+            "538",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "3CS9",
+            0,
+            "C",
+            "G",
+            "NIL",
+            "600",
+            "",
+            "blank"
+          ],
+          [
+            "1OPL",
+            0,
+            "A",
+            "C",
+            "MYR",
+            "538",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "3CS9",
+            0,
+            "D",
+            "H",
+            "NIL",
+            "600",
+            "",
+            "blank"
+          ],
+          [
+            "1OPL",
+            0,
+            "A",
+            "C",
+            "MYR",
+            "538",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP"
+      ],
+      "candidate_count": 1,
+      "candidate_overlaps": [
+        "0.000000"
+      ],
+      "current_site_rule_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "current_site_rule_status": "OK_UNIQUE_POSITION",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "group": "domain_matched_pocket_discordant_negative",
+      "pair_id": "N_11",
+      "panel_id": "stage2_5_1_new9",
+      "query_pdb": "1H9Z",
+      "query_site_count": 1,
+      "query_site_status": "OK_UNIQUE_POSITION",
+      "query_target_ccd": "RWF",
+      "reference_pdb": "1N5U",
+      "reference_site_count": 1,
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ccd": "HEM",
+      "selected_site_combos": [
+        [
+          [
+            "1H9Z",
+            0,
+            "A",
+            "H",
+            "RWF",
+            "3001",
+            "",
+            "blank"
+          ],
+          [
+            "1N5U",
+            0,
+            "A",
+            "G",
+            "HEM",
+            "605",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "candidate_count": 1,
+      "candidate_overlaps": [
+        "0.631841"
+      ],
+      "current_site_rule_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "current_site_rule_status": "OK_UNIQUE_POSITION",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "group": "positive_homolog",
+      "pair_id": "P_07",
+      "panel_id": "stage2_5_1_new9",
+      "query_pdb": "1BN1",
+      "query_site_count": 1,
+      "query_site_status": "OK_UNIQUE_POSITION",
+      "query_target_ccd": "AL5",
+      "reference_pdb": "2H15",
+      "reference_site_count": 1,
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ccd": "B19",
+      "selected_site_combos": [
+        [
+          [
+            "1BN1",
+            0,
+            "A",
+            "D",
+            "AL5",
+            "555",
+            "",
+            "blank"
+          ],
+          [
+            "2H15",
+            0,
+            "A",
+            "D",
+            "B19",
+            "300",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "candidate_count": 1,
+      "candidate_overlaps": [
+        "0.880435"
+      ],
+      "current_site_rule_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "current_site_rule_status": "OK_UNIQUE_POSITION",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "group": "positive_homolog",
+      "pair_id": "P_08",
+      "panel_id": "stage2_5_1_new9",
+      "query_pdb": "1U72",
+      "query_site_count": 1,
+      "query_site_status": "OK_UNIQUE_POSITION",
+      "query_target_ccd": "NDP",
+      "reference_pdb": "4M6J",
+      "reference_site_count": 1,
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ccd": "NDP",
+      "selected_site_combos": [
+        [
+          [
+            "1U72",
+            0,
+            "A",
+            "B",
+            "NDP",
+            "187",
+            "",
+            "blank"
+          ],
+          [
+            "4M6J",
+            0,
+            "A",
+            "B",
+            "NDP",
+            "201",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "candidate_count": 4,
+      "candidate_overlaps": [
+        "0.689266",
+        "0.691860",
+        "0.740113",
+        "0.750000"
+      ],
+      "current_site_rule_call": "UNRESOLVED_DATA",
+      "current_site_rule_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "group": "positive_homolog",
+      "pair_id": "P_09",
+      "panel_id": "stage2_5_1_new9",
+      "query_pdb": "4EY6",
+      "query_site_count": 2,
+      "query_site_status": "MULTI_POSITION_PENDING",
+      "query_target_ccd": "GNT",
+      "reference_pdb": "4EY5",
+      "reference_site_count": 2,
+      "reference_site_status": "MULTI_POSITION_PENDING",
+      "reference_target_ccd": "HUP",
+      "selected_site_combos": [
+        [
+          [
+            "4EY6",
+            0,
+            "A",
+            "E",
+            "GNT",
+            "604",
+            "",
+            "blank"
+          ],
+          [
+            "4EY5",
+            0,
+            "A",
+            "E",
+            "HUP",
+            "604",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "4EY6",
+            0,
+            "A",
+            "E",
+            "GNT",
+            "604",
+            "",
+            "blank"
+          ],
+          [
+            "4EY5",
+            0,
+            "B",
+            "J",
+            "HUP",
+            "605",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "4EY6",
+            0,
+            "B",
+            "I",
+            "GNT",
+            "605",
+            "",
+            "blank"
+          ],
+          [
+            "4EY5",
+            0,
+            "A",
+            "E",
+            "HUP",
+            "604",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "4EY6",
+            0,
+            "B",
+            "I",
+            "GNT",
+            "605",
+            "",
+            "blank"
+          ],
+          [
+            "4EY5",
+            0,
+            "B",
+            "J",
+            "HUP",
+            "605",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "candidate_count": 1,
+      "candidate_overlaps": [
+        "0.729592"
+      ],
+      "current_site_rule_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "current_site_rule_status": "OK_UNIQUE_POSITION",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "group": "positive_homolog",
+      "pair_id": "P_10",
+      "panel_id": "stage2_5_1_new9",
+      "query_pdb": "1ATP",
+      "query_site_count": 1,
+      "query_site_status": "OK_UNIQUE_POSITION",
+      "query_target_ccd": "ATP",
+      "reference_pdb": "1Q8W",
+      "reference_site_count": 1,
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ccd": "M77",
+      "selected_site_combos": [
+        [
+          [
+            "1ATP",
+            0,
+            "E",
+            "E",
+            "ATP",
+            "355",
+            "",
+            "blank"
+          ],
+          [
+            "1Q8W",
+            0,
+            "A",
+            "C",
+            "M77",
+            "960",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "candidate_count": 1,
+      "candidate_overlaps": [
+        "0.976378"
+      ],
+      "current_site_rule_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "current_site_rule_status": "OK_UNIQUE_POSITION",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "group": "positive_homolog",
+      "pair_id": "P_11",
+      "panel_id": "stage2_5_1_new9",
+      "query_pdb": "1EC0",
+      "query_site_count": 1,
+      "query_site_status": "OK_UNIQUE_POSITION",
+      "query_target_ccd": "BED",
+      "reference_pdb": "1HVR",
+      "reference_site_count": 1,
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ccd": "XK2",
+      "selected_site_combos": [
+        [
+          [
+            "1EC0",
+            0,
+            "A",
+            "C",
+            "BED",
+            "501",
+            "",
+            "blank"
+          ],
+          [
+            "1HVR",
+            0,
+            "A",
+            "C",
+            "XK2",
+            "263",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [],
+      "candidate_count": 0,
+      "candidate_overlaps": [],
+      "current_site_rule_call": "NO_DOMAIN_HIT",
+      "current_site_rule_status": "NO_TARGET_LIGAND_NA",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "NO_DOMAIN_HIT",
+      "frozen_legacy_official_call": "NO_DOMAIN_HIT",
+      "group": "nonhomolog_negative",
+      "pair_id": "N_01",
+      "panel_id": "stage2_5_old13",
+      "query_pdb": "1STP",
+      "query_site_count": 0,
+      "query_site_status": "NO_TARGET_LIGAND_NA",
+      "query_target_ccd": null,
+      "reference_pdb": "1MBN",
+      "reference_site_count": 0,
+      "reference_site_status": "NO_TARGET_LIGAND_NA",
+      "reference_target_ccd": null,
+      "selected_site_combos": []
+    },
+    {
+      "candidate_calls": [],
+      "candidate_count": 0,
+      "candidate_overlaps": [],
+      "current_site_rule_call": "NO_DOMAIN_HIT",
+      "current_site_rule_status": "NO_TARGET_LIGAND_NA",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "NO_DOMAIN_HIT",
+      "frozen_legacy_official_call": "NO_DOMAIN_HIT",
+      "group": "nonhomolog_negative",
+      "pair_id": "N_02",
+      "panel_id": "stage2_5_old13",
+      "query_pdb": "1FKB",
+      "query_site_count": 0,
+      "query_site_status": "NO_TARGET_LIGAND_NA",
+      "query_target_ccd": null,
+      "reference_pdb": "7TIM",
+      "reference_site_count": 0,
+      "reference_site_status": "NO_TARGET_LIGAND_NA",
+      "reference_target_ccd": null,
+      "selected_site_combos": []
+    },
+    {
+      "candidate_calls": [],
+      "candidate_count": 0,
+      "candidate_overlaps": [],
+      "current_site_rule_call": "NO_DOMAIN_HIT",
+      "current_site_rule_status": "NO_TARGET_LIGAND_NA",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "NO_DOMAIN_HIT",
+      "frozen_legacy_official_call": "NO_DOMAIN_HIT",
+      "group": "nonhomolog_negative",
+      "pair_id": "N_03",
+      "panel_id": "stage2_5_old13",
+      "query_pdb": "1RBP",
+      "query_site_count": 0,
+      "query_site_status": "NO_TARGET_LIGAND_NA",
+      "query_target_ccd": null,
+      "reference_pdb": "1CYO",
+      "reference_site_count": 0,
+      "reference_site_status": "NO_TARGET_LIGAND_NA",
+      "reference_target_ccd": null,
+      "selected_site_combos": []
+    },
+    {
+      "candidate_calls": [],
+      "candidate_count": 0,
+      "candidate_overlaps": [],
+      "current_site_rule_call": "NO_DOMAIN_HIT",
+      "current_site_rule_status": "NO_TARGET_LIGAND_NA",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "NO_DOMAIN_HIT",
+      "frozen_legacy_official_call": "NO_DOMAIN_HIT",
+      "group": "nonhomolog_negative",
+      "pair_id": "N_04",
+      "panel_id": "stage2_5_old13",
+      "query_pdb": "1GKY",
+      "query_site_count": 0,
+      "query_site_status": "NO_TARGET_LIGAND_NA",
+      "query_target_ccd": null,
+      "reference_pdb": "1BLS",
+      "reference_site_count": 0,
+      "reference_site_status": "NO_TARGET_LIGAND_NA",
+      "reference_target_ccd": null,
+      "selected_site_combos": []
+    },
+    {
+      "candidate_calls": [],
+      "candidate_count": 0,
+      "candidate_overlaps": [],
+      "current_site_rule_call": "NO_DOMAIN_HIT",
+      "current_site_rule_status": "NO_TARGET_LIGAND_NA",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "NO_DOMAIN_HIT",
+      "frozen_legacy_official_call": "NO_DOMAIN_HIT",
+      "group": "nonhomolog_negative",
+      "pair_id": "N_05",
+      "panel_id": "stage2_5_old13",
+      "query_pdb": "1K3U",
+      "query_site_count": 0,
+      "query_site_status": "NO_TARGET_LIGAND_NA",
+      "query_target_ccd": null,
+      "reference_pdb": "1AKE",
+      "reference_site_count": 0,
+      "reference_site_status": "NO_TARGET_LIGAND_NA",
+      "reference_target_ccd": null,
+      "selected_site_combos": []
+    },
+    {
+      "candidate_calls": [],
+      "candidate_count": 0,
+      "candidate_overlaps": [],
+      "current_site_rule_call": "NO_DOMAIN_HIT",
+      "current_site_rule_status": "NO_TARGET_LIGAND_NA",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "NO_DOMAIN_HIT",
+      "frozen_legacy_official_call": "NO_DOMAIN_HIT",
+      "group": "nonhomolog_negative",
+      "pair_id": "N_06",
+      "panel_id": "stage2_5_old13",
+      "query_pdb": "4MDH",
+      "query_site_count": 0,
+      "query_site_status": "NO_TARGET_LIGAND_NA",
+      "query_target_ccd": null,
+      "reference_pdb": "1KZN",
+      "reference_site_count": 0,
+      "reference_site_status": "NO_TARGET_LIGAND_NA",
+      "reference_target_ccd": null,
+      "selected_site_combos": []
+    },
+    {
+      "candidate_calls": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP"
+      ],
+      "candidate_count": 8,
+      "candidate_overlaps": [
+        "0.000000",
+        "0.029586",
+        "0.039735",
+        "0.052980"
+      ],
+      "current_site_rule_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "current_site_rule_status": "OK_MULTI_POSITION_STABLE",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "group": "domain_matched_pocket_discordant_negative",
+      "pair_id": "N_07",
+      "panel_id": "stage2_5_old13",
+      "query_pdb": "2BXD",
+      "query_site_count": 2,
+      "query_site_status": "MULTI_POSITION_PENDING",
+      "query_target_ccd": "RWF",
+      "reference_pdb": "2BXG",
+      "reference_site_count": 4,
+      "reference_site_status": "MULTI_POSITION_PENDING",
+      "reference_target_ccd": "IBP",
+      "selected_site_combos": [
+        [
+          [
+            "2BXD",
+            0,
+            "A",
+            "C",
+            "RWF",
+            "2001",
+            "",
+            "blank"
+          ],
+          [
+            "2BXG",
+            0,
+            "A",
+            "C",
+            "IBP",
+            "2001",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "2BXD",
+            0,
+            "A",
+            "C",
+            "RWF",
+            "2001",
+            "",
+            "blank"
+          ],
+          [
+            "2BXG",
+            0,
+            "A",
+            "D",
+            "IBP",
+            "2002",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "2BXD",
+            0,
+            "A",
+            "C",
+            "RWF",
+            "2001",
+            "",
+            "blank"
+          ],
+          [
+            "2BXG",
+            0,
+            "B",
+            "E",
+            "IBP",
+            "2001",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "2BXD",
+            0,
+            "A",
+            "C",
+            "RWF",
+            "2001",
+            "",
+            "blank"
+          ],
+          [
+            "2BXG",
+            0,
+            "B",
+            "F",
+            "IBP",
+            "2002",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "2BXD",
+            0,
+            "B",
+            "D",
+            "RWF",
+            "2001",
+            "",
+            "blank"
+          ],
+          [
+            "2BXG",
+            0,
+            "A",
+            "C",
+            "IBP",
+            "2001",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "2BXD",
+            0,
+            "B",
+            "D",
+            "RWF",
+            "2001",
+            "",
+            "blank"
+          ],
+          [
+            "2BXG",
+            0,
+            "A",
+            "D",
+            "IBP",
+            "2002",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "2BXD",
+            0,
+            "B",
+            "D",
+            "RWF",
+            "2001",
+            "",
+            "blank"
+          ],
+          [
+            "2BXG",
+            0,
+            "B",
+            "E",
+            "IBP",
+            "2001",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "2BXD",
+            0,
+            "B",
+            "D",
+            "RWF",
+            "2001",
+            "",
+            "blank"
+          ],
+          [
+            "2BXG",
+            0,
+            "B",
+            "F",
+            "IBP",
+            "2002",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "candidate_count": 4,
+      "candidate_overlaps": [
+        "0.931818",
+        "0.956897",
+        "0.965517"
+      ],
+      "current_site_rule_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "current_site_rule_status": "OK_MULTI_POSITION_STABLE",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "group": "positive_homolog",
+      "pair_id": "P_01",
+      "panel_id": "stage2_5_old13",
+      "query_pdb": "3PTB",
+      "query_site_count": 1,
+      "query_site_status": "OK_UNIQUE_POSITION",
+      "query_target_ccd": "BEN",
+      "reference_pdb": "1A0J",
+      "reference_site_count": 4,
+      "reference_site_status": "MULTI_POSITION_PENDING",
+      "reference_target_ccd": "BEN",
+      "selected_site_combos": [
+        [
+          [
+            "3PTB",
+            0,
+            "A",
+            "C",
+            "BEN",
+            "1",
+            "",
+            "blank"
+          ],
+          [
+            "1A0J",
+            0,
+            "A",
+            "H",
+            "BEN",
+            "246",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "3PTB",
+            0,
+            "A",
+            "C",
+            "BEN",
+            "1",
+            "",
+            "blank"
+          ],
+          [
+            "1A0J",
+            0,
+            "B",
+            "K",
+            "BEN",
+            "246",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "3PTB",
+            0,
+            "A",
+            "C",
+            "BEN",
+            "1",
+            "",
+            "blank"
+          ],
+          [
+            "1A0J",
+            0,
+            "C",
+            "N",
+            "BEN",
+            "246",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "3PTB",
+            0,
+            "A",
+            "C",
+            "BEN",
+            "1",
+            "",
+            "blank"
+          ],
+          [
+            "1A0J",
+            0,
+            "D",
+            "S",
+            "BEN",
+            "246",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "PARTIAL_DOMAIN_POCKET_OVERLAP"
+      ],
+      "candidate_count": 2,
+      "candidate_overlaps": [
+        "0.265873"
+      ],
+      "current_site_rule_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "current_site_rule_status": "OK_MULTI_POSITION_STABLE",
+      "frozen_gate_pass": false,
+      "frozen_legacy_expected_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "group": "positive_homolog",
+      "pair_id": "P_02",
+      "panel_id": "stage2_5_old13",
+      "query_pdb": "4DFR",
+      "query_site_count": 2,
+      "query_site_status": "MULTI_POSITION_PENDING",
+      "query_target_ccd": "MTX",
+      "reference_pdb": "1RX2",
+      "reference_site_count": 1,
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ccd": "NAP",
+      "selected_site_combos": [
+        [
+          [
+            "4DFR",
+            0,
+            "A",
+            "D",
+            "MTX",
+            "161",
+            "",
+            "blank"
+          ],
+          [
+            "1RX2",
+            0,
+            "A",
+            "E",
+            "NAP",
+            "164",
+            "",
+            "blank"
+          ]
+        ],
+        [
+          [
+            "4DFR",
+            0,
+            "B",
+            "G",
+            "MTX",
+            "162",
+            "",
+            "blank"
+          ],
+          [
+            "1RX2",
+            0,
+            "A",
+            "E",
+            "NAP",
+            "164",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "INDETERMINATE_WEAK_DOMAIN_POCKET"
+      ],
+      "candidate_count": 1,
+      "candidate_overlaps": [
+        "0.885350"
+      ],
+      "current_site_rule_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+      "current_site_rule_status": "OK_UNIQUE_POSITION",
+      "frozen_gate_pass": false,
+      "frozen_legacy_expected_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+      "group": "positive_homolog",
+      "pair_id": "P_03",
+      "panel_id": "stage2_5_old13",
+      "query_pdb": "1M17",
+      "query_site_count": 1,
+      "query_site_status": "OK_UNIQUE_POSITION",
+      "query_target_ccd": "AQ4",
+      "reference_pdb": "4HJO",
+      "reference_site_count": 1,
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ccd": "AQ4",
+      "selected_site_combos": [
+        [
+          [
+            "1M17",
+            0,
+            "A",
+            "B",
+            "AQ4",
+            "999",
+            "",
+            "blank"
+          ],
+          [
+            "4HJO",
+            0,
+            "A",
+            "B",
+            "AQ4",
+            "1001",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "candidate_count": 1,
+      "candidate_overlaps": [
+        "1.000000"
+      ],
+      "current_site_rule_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "current_site_rule_status": "OK_UNIQUE_POSITION",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "group": "positive_homolog",
+      "pair_id": "P_04",
+      "panel_id": "stage2_5_old13",
+      "query_pdb": "1HSG",
+      "query_site_count": 1,
+      "query_site_status": "OK_UNIQUE_POSITION",
+      "query_target_ccd": "MK1",
+      "reference_pdb": "4PHV",
+      "reference_site_count": 1,
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ccd": "VAC",
+      "selected_site_combos": [
+        [
+          [
+            "1HSG",
+            0,
+            "B",
+            "C",
+            "MK1",
+            "902",
+            "",
+            "blank"
+          ],
+          [
+            "4PHV",
+            0,
+            "B",
+            "C",
+            "VAC",
+            "100",
+            "",
+            "A"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "candidate_count": 1,
+      "candidate_overlaps": [
+        "0.923077"
+      ],
+      "current_site_rule_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "current_site_rule_status": "OK_UNIQUE_POSITION",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "group": "positive_homolog",
+      "pair_id": "P_05",
+      "panel_id": "stage2_5_old13",
+      "query_pdb": "3PTB",
+      "query_site_count": 1,
+      "query_site_status": "OK_UNIQUE_POSITION",
+      "query_target_ccd": "BEN",
+      "reference_pdb": "1DWB",
+      "reference_site_count": 1,
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ccd": "BEN",
+      "selected_site_combos": [
+        [
+          [
+            "3PTB",
+            0,
+            "A",
+            "C",
+            "BEN",
+            "1",
+            "",
+            "blank"
+          ],
+          [
+            "1DWB",
+            0,
+            "H",
+            "D",
+            "BEN",
+            "1",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    },
+    {
+      "candidate_calls": [
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "candidate_count": 1,
+      "candidate_overlaps": [
+        "0.644928"
+      ],
+      "current_site_rule_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "current_site_rule_status": "OK_UNIQUE_POSITION",
+      "frozen_gate_pass": true,
+      "frozen_legacy_expected_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "frozen_legacy_official_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "group": "positive_homolog",
+      "pair_id": "P_06",
+      "panel_id": "stage2_5_old13",
+      "query_pdb": "1DWB",
+      "query_site_count": 1,
+      "query_site_status": "OK_UNIQUE_POSITION",
+      "query_target_ccd": "BEN",
+      "reference_pdb": "1F0R",
+      "reference_site_count": 1,
+      "reference_site_status": "OK_UNIQUE_POSITION",
+      "reference_target_ccd": "815",
+      "selected_site_combos": [
+        [
+          [
+            "1DWB",
+            0,
+            "H",
+            "D",
+            "BEN",
+            "1",
+            "",
+            "blank"
+          ],
+          [
+            "1F0R",
+            0,
+            "A",
+            "D",
+            "815",
+            "401",
+            "",
+            "blank"
+          ]
+        ]
+      ]
+    }
+  ],
+  "schema_id": "stage253_pocket_audit_summary_v1",
+  "site_rule_call_counts": {
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 3,
+    "INDETERMINATE_WEAK_DOMAIN_POCKET": 1,
+    "NO_DOMAIN_HIT": 11,
+    "PARTIAL_DOMAIN_POCKET_OVERLAP": 1,
+    "SUPPORTED_DOMAIN_POCKET_OVERLAP": 11,
+    "UNRESOLVED_DATA": 3,
+    "WEAK_DOMAIN_NO_POCKET_SUPPORT": 1
+  },
+  "site_rule_status_counts": {
+    "NO_TARGET_LIGAND_NA": 6,
+    "OK_MULTI_POSITION_STABLE": 7,
+    "OK_UNIQUE_POSITION": 15,
+    "UNKNOWN_AMBIGUOUS_LIGAND_POSITION": 3
+  },
+  "status": "READY_FOR_CENTRAL_REVIEW",
+  "unknown_ambiguous_pairs": [
+    {
+      "candidate_calls": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "pair_id": "N_15",
+      "query_pdb": "1HA2",
+      "query_site_count": 1,
+      "reference_pdb": "2BXM",
+      "reference_site_count": 2
+    },
+    {
+      "candidate_calls": [
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "pair_id": "P_15",
+      "query_pdb": "1ERE",
+      "query_site_count": 6,
+      "reference_pdb": "1ERR",
+      "reference_site_count": 2
+    },
+    {
+      "candidate_calls": [
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+      ],
+      "pair_id": "P_09",
+      "query_pdb": "4EY6",
+      "query_site_count": 2,
+      "reference_pdb": "4EY5",
+      "reference_site_count": 2
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "alternative_input_limitations": {
+    "alternative_control_ccd": "ZNC",
+    "alternative_control_inputs_replayed": false,
+    "evidence_digests_checked": false,
+    "mmseqs_regression_checked": false,
+    "reason_for_znc_not_replayed": "ZNC is an organic ligand in this panel, not a divalent zinc ion; the alternative-input rule evidence is not an alternative control input."
+  },
+  "baseline_separation": {
+    "m55": {
+      "ambiguity_gate_pass_count": 2,
+      "ambiguity_label_match_count": 2,
+      "ambiguity_pair_count": 2,
+      "ambiguity_pair_ids": [
+        "M55_A01",
+        "M55_A02"
+      ],
+      "ambiguity_unique_structural_pairs": [
+        "4LUF--4LUH"
+      ],
+      "gate_pass_count": 15,
+      "m55_m05_m06_gate_pass": {
+        "M55_M05": true,
+        "M55_M06": true
+      },
+      "m55_u01_n03_failed": {
+        "M55_N03": true,
+        "M55_U01": true
+      },
+      "n_pairs": 17,
+      "note": "M55_M05 and M55_M06 remain gate passes with ambiguous observed labels; M55_U01 and M55_N03 remain gate failures; M55 ambiguity 2/2 remains on the single structural pair 4LUF--4LUH.",
+      "unique_structural_pair_count": 13
+    },
+    "old31": {
+      "gate_failed_pair_ids": [
+        "P_02",
+        "P_03",
+        "N_10",
+        "N_15"
+      ],
+      "gate_pass_count": 27,
+      "gate_pass_denominator": 31,
+      "n_pairs": 31
+    },
+    "prior17": {
+      "ambiguity_gate_pass_count": 0,
+      "ambiguity_label_match_count": 0,
+      "ambiguity_pair_count": 2,
+      "ambiguity_pair_ids": [
+        "A_01",
+        "A_02"
+      ],
+      "ambiguity_unique_structural_pairs": [
+        "1HK1--1HK4",
+        "4Z69--4ZBQ"
+      ],
+      "gate_pass_count": 13,
+      "n_pairs": 17,
+      "unique_structural_pair_count": 16
+    }
+  },
+  "boundary_statement": "M56 results establish a separate independent panel result, not replacement of prior denominators or failure counts. No claim of exhaustive structural-space coverage, alternative-control-input audit completion, or MMseqs2 regression is made.",
+  "m56_ambiguity_group": {
+    "abstention_matches_expected_count": 2,
+    "gate_pass_count": 2,
+    "label_match_count": 2,
+    "note": "All 3 ambiguous multi-position pairs use distinct unordered structural pairs and distinct target groups; unlike M55 they are not ligand variants on one shared structural pair. They remain pre-registered abstention controls and do not replace the prior 0/2 or M55 17 results.",
+    "pair_count": 3,
+    "pair_ids": [
+      "M56_A01",
+      "M56_A02",
+      "M56_A03"
+    ],
+    "pair_results": [
+      {
+        "abstained_as_expected": true,
+        "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "failure_or_abstention_class": "selected_primary_pass",
+        "gate_pass_recomputed": true,
+        "label_match_recomputed": true,
+        "observed_primary_label_recomputed": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "pair_id": "M56_A01",
+        "position_call_counts": {
+          "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 1,
+          "PARTIAL_DOMAIN_POCKET_OVERLAP": 1
+        },
+        "query_pdb": "9OJE",
+        "query_target_ligand_ccd": "A1CCI",
+        "reference_pdb": "9OHA",
+        "reference_target_ligand_ccd": "0FW",
+        "target_group_id": "UPPS_Q5F5X2"
+      },
+      {
+        "abstained_as_expected": false,
+        "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "failure_or_abstention_class": "selected_position_pair_gate_failure",
+        "gate_pass_recomputed": false,
+        "label_match_recomputed": false,
+        "observed_primary_label_recomputed": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "pair_id": "M56_A02",
+        "position_call_counts": {
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 16
+        },
+        "query_pdb": "33GZ",
+        "query_target_ligand_ccd": "A1KNR",
+        "reference_pdb": "33HA",
+        "reference_target_ligand_ccd": "A1KNS",
+        "target_group_id": "DHX8_Q14562"
+      },
+      {
+        "abstained_as_expected": true,
+        "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "failure_or_abstention_class": "selected_primary_pass",
+        "gate_pass_recomputed": true,
+        "label_match_recomputed": true,
+        "observed_primary_label_recomputed": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "pair_id": "M56_A03",
+        "position_call_counts": {
+          "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 20,
+          "PARTIAL_DOMAIN_POCKET_OVERLAP": 12,
+          "WEAK_DOMAIN_NO_POCKET_SUPPORT": 18
+        },
+        "query_pdb": "30TX",
+        "query_target_ligand_ccd": "9JK",
+        "reference_pdb": "30TY",
+        "reference_target_ligand_ccd": "H3P",
+        "target_group_id": "PYCR1_P32322"
+      }
+    ],
+    "structural_pairs": [
+      "30TX--30TY",
+      "33GZ--33HA",
+      "9OHA--9OJE"
+    ],
+    "target_group_ids": [
+      "DHX8_Q14562",
+      "PYCR1_P32322",
+      "UPPS_Q5F5X2"
+    ],
+    "unique_structural_pair_count": 3,
+    "unique_target_group_count": 3
+  },
+  "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+  "required_additional_evidence_before_generalization": [
+    "New independent ambiguity pairs across further structural pairs and target groups, pre-registered before evaluation; M56's 3 pairs do not replace prior 0/2.",
+    "Separate evaluation of true alternative control inputs (not ZNC, which is an organic ligand in this panel) with retained digests and counterexamples.",
+    "MMseqs2 alignment regression evidence where alignment input changes; none is provided by this M56 evidence audit.",
+    "External re-verification of the prior metadata/ligand/literature corpus in an environment where those caches are available."
+  ],
+  "schema_id": "betelgeuze.step11_stage2_5_7_w2_m56_rule_label_audit/1.0.0"
+}

@@ -1,0 +1,147 @@
+{
+  "all_passed": true,
+  "cache_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w2/cache/alt_mapping_audit_v2.json",
+  "computed_status": "REUSED_VALID_CACHE",
+  "counters": {
+    "cache_hit": 1,
+    "cache_invalid": 0,
+    "cache_miss": 0,
+    "recomputations": 0
+  },
+  "failed_count": 0,
+  "generated_at_utc": "2026-12-27T21:59:01Z",
+  "initial_cache_exists": true,
+  "passed_count": 12,
+  "schema_id": "stage253_cache_integrity_tests_v1",
+  "test_count": 12,
+  "tests": [
+    {
+      "actual_reasons": [],
+      "actual_valid": true,
+      "expect_valid": true,
+      "expected_reason": null,
+      "name": "valid_payload_accepted",
+      "passed": true
+    },
+    {
+      "actual_reasons": [
+        "cache_key_mismatch",
+        "input_digest_mismatch",
+        "inputs_mismatch",
+        "result_entries_invalid"
+      ],
+      "actual_valid": false,
+      "expect_valid": false,
+      "expected_reason": "inputs_mismatch",
+      "name": "same_pdb_id_changed_cif_hash_rejected",
+      "passed": true
+    },
+    {
+      "actual_reasons": [
+        "cache_key_mismatch",
+        "input_digest_mismatch",
+        "inputs_mismatch"
+      ],
+      "actual_valid": false,
+      "expect_valid": false,
+      "expected_reason": "inputs_mismatch",
+      "name": "changed_reference_sequence_hash_rejected",
+      "passed": true
+    },
+    {
+      "actual_reasons": [
+        "cache_key_mismatch",
+        "rules_mismatch"
+      ],
+      "actual_valid": false,
+      "expect_valid": false,
+      "expected_reason": "rules_mismatch",
+      "name": "changed_mapping_rule_or_module_hash_rejected",
+      "passed": true
+    },
+    {
+      "actual_reasons": [
+        "cache_key_mismatch",
+        "mapping_rules_version_mismatch",
+        "rules_mismatch"
+      ],
+      "actual_valid": false,
+      "expect_valid": false,
+      "expected_reason": "mapping_rules_version_mismatch",
+      "name": "changed_mapping_version_rejected",
+      "passed": true
+    },
+    {
+      "actual_reasons": [
+        "result_digest_mismatch"
+      ],
+      "actual_valid": false,
+      "expect_valid": false,
+      "expected_reason": "result_digest_mismatch",
+      "name": "tampered_result_digest_rejected",
+      "passed": true
+    },
+    {
+      "actual_reasons": [
+        "result_digest_mismatch",
+        "result_entries_invalid"
+      ],
+      "actual_valid": false,
+      "expect_valid": false,
+      "expected_reason": "result_digest_mismatch",
+      "name": "tampered_result_content_rejected",
+      "passed": true
+    },
+    {
+      "actual_reasons": [
+        "complete_not_true"
+      ],
+      "actual_valid": false,
+      "expect_valid": false,
+      "expected_reason": "complete_not_true",
+      "name": "partial_interrupted_complete_false_rejected",
+      "passed": true
+    },
+    {
+      "actual_reasons": [
+        "required_fields_missing",
+        "result_digest_mismatch",
+        "results_missing_pdbs",
+        "results_not_object"
+      ],
+      "actual_valid": false,
+      "expect_valid": false,
+      "expected_reason": "required_fields_missing",
+      "name": "partial_interrupted_missing_fields_rejected",
+      "passed": true
+    },
+    {
+      "actual_reasons": [
+        "schema_mismatch"
+      ],
+      "actual_valid": false,
+      "expect_valid": false,
+      "expected_reason": "schema_mismatch",
+      "name": "stale_list_only_old_schema_rejected",
+      "passed": true
+    },
+    {
+      "actual_reasons": [],
+      "actual_valid": true,
+      "expect_valid": true,
+      "expected_reason": null,
+      "name": "leftover_temp_ignored_and_atomic_write_preserves_valid_cache",
+      "passed": true
+    },
+    {
+      "name": "cache_hit_miss_invalid_counters_observable",
+      "observed_counters": {
+        "cache_hit": 1,
+        "cache_invalid": 0,
+        "cache_miss": 0,
+        "recomputations": 0
+      },
+      "passed": true
+    }
+  ]
+}

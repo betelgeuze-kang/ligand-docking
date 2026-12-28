@@ -1,0 +1,3 @@
+# Byte-exact historical input to the W1 lineage test. Editing it invalidates its Git blob.
+[lint.per-file-ignores]
+"evidence/step11_stage2_5_7/w1/isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/step11_stage2_5_5_w1_p0_p1_followup_audit.py" = ["F841", "F541"]

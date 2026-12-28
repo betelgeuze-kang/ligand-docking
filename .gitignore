@@ -81,3 +81,7 @@ out/
 r6-evidence/
 research_artifacts
 libbetelgeuze_engine.so.*
+
+# Rehydrated Step 11 W2 inputs, stored losslessly as .tsv.gz
+/benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/alternative_hit_results.tsv
+/benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/alternative_reference_alt_results.tsv

@@ -1,0 +1,1287 @@
+{
+ "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+ "frozen_independence_audit": {
+  "candidate_roster_pdbs": 20,
+  "old31_unique_pdbs": 60,
+  "old31_pdb_overlap": [],
+  "domain_review_97_count": 97,
+  "domain_review_97_pdb_overlap": [],
+  "strict277_count": 277,
+  "strict277_pdb_overlap": [],
+  "all573_count": 573,
+  "all573_pdb_overlap": [],
+  "prior_alt_rows": 7233,
+  "prior_alt_unique_pdbs": 2179,
+  "prior_alt_pdb_overlap": [],
+  "prior_local_cif_files_scanned": 2487,
+  "prior_local_cif_unique_pdbs": 2413,
+  "prior_local_cif_pdb_overlap": [],
+  "prior_reference_fasta_sequences": 4775,
+  "prior_reference_fasta_sha256": "2efa569bd908f328cb7cb595c5cc2d50c48bcc7872ec495236a63aae0e60ab34",
+  "old31_control_cif_files_resolved": 82,
+  "old31_control_sequences_hashed": 104,
+  "candidate_PDB_pair_overlap_with_old31_pairs": 0,
+  "old31_pair_count": 31,
+  "old31_pairs": [
+   {
+    "panel": "old13",
+    "pair_id": "P_01",
+    "query_pdb": "3PTB",
+    "reference_pdb": "1A0J"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "P_02",
+    "query_pdb": "4DFR",
+    "reference_pdb": "1RX2"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "P_03",
+    "query_pdb": "1M17",
+    "reference_pdb": "4HJO"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "P_04",
+    "query_pdb": "1HSG",
+    "reference_pdb": "4PHV"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "P_05",
+    "query_pdb": "3PTB",
+    "reference_pdb": "1DWB"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "P_06",
+    "query_pdb": "1DWB",
+    "reference_pdb": "1F0R"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_01",
+    "query_pdb": "1STP",
+    "reference_pdb": "1MBN"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_02",
+    "query_pdb": "1FKB",
+    "reference_pdb": "7TIM"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_03",
+    "query_pdb": "1RBP",
+    "reference_pdb": "1CYO"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_04",
+    "query_pdb": "1GKY",
+    "reference_pdb": "1BLS"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_05",
+    "query_pdb": "1K3U",
+    "reference_pdb": "1AKE"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_06",
+    "query_pdb": "4MDH",
+    "reference_pdb": "1KZN"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_07",
+    "query_pdb": "2BXD",
+    "reference_pdb": "2BXG"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "P_07",
+    "query_pdb": "1BN1",
+    "reference_pdb": "2H15"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "P_08",
+    "query_pdb": "1U72",
+    "reference_pdb": "4M6J"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "P_09",
+    "query_pdb": "4EY6",
+    "reference_pdb": "4EY5"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "P_10",
+    "query_pdb": "1ATP",
+    "reference_pdb": "1Q8W"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "P_11",
+    "query_pdb": "1EC0",
+    "reference_pdb": "1HVR"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "N_08",
+    "query_pdb": "1A6M",
+    "reference_pdb": "1GX8"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "N_09",
+    "query_pdb": "1PRO",
+    "reference_pdb": "5CYT"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "N_10",
+    "query_pdb": "3CS9",
+    "reference_pdb": "1OPL"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "N_11",
+    "query_pdb": "1H9Z",
+    "reference_pdb": "1N5U"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "P_12",
+    "query_pdb": "1CIM",
+    "reference_pdb": "2WEJ"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "P_13",
+    "query_pdb": "1CX2",
+    "reference_pdb": "3LN1"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "P_14",
+    "query_pdb": "1D4S",
+    "reference_pdb": "1HXW"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "P_15",
+    "query_pdb": "1ERE",
+    "reference_pdb": "1ERR"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "N_12",
+    "query_pdb": "1HHO",
+    "reference_pdb": "1B8Y"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "N_13",
+    "query_pdb": "1H4W",
+    "reference_pdb": "2ZJM"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "N_14",
+    "query_pdb": "1BZP",
+    "reference_pdb": "1S3V"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "N_15",
+    "query_pdb": "1HA2",
+    "reference_pdb": "2BXM"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "N_16",
+    "query_pdb": "2BXC",
+    "reference_pdb": "2BXF"
+   }
+  ],
+  "forbidden_observed_case_ids_not_reused": [
+   "N_15",
+   "P_09",
+   "P_15",
+   "P_02"
+  ],
+  "old_failures_preserved": [
+   "P_02",
+   "P_03",
+   "N_10",
+   "N_15"
+  ]
+ },
+ "sequence_overlap_audit": {
+  "1AQW": {
+   "chain_id": "1AQW_A_209",
+   "length": 209,
+   "sha256_text": "3111eb75f50f943e1bc4c2ec136a75ddce036eeccc7d943fe995fb2f0c85bf5b",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "1AXW": {
+   "chain_id": "1AXW_A_264",
+   "length": 264,
+   "sha256_text": "ca530340b80f99c2e9a083fdc60f66eefcced0e6dfc0bd5cefb8d5d6453c1162",
+   "prior_reference_fasta_exact_matches": true,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 1
+  },
+  "1BIR": {
+   "chain_id": "1BIR_A_104",
+   "length": 104,
+   "sha256_text": "a03e85ba6dbb48d45e672273ba2ecd44f1cf3042bfa6da4390e099086ce00646",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "1ETA": {
+   "chain_id": "1ETA_1_128",
+   "length": 128,
+   "sha256_text": "21b5f8231c0e99ad0d0286409c1ccb07d3aa757733105a3f5d53c3333ca4e3fe",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "1F86": {
+   "chain_id": "1F86_A_115",
+   "length": 115,
+   "sha256_text": "63fbadc01e05fbe41c5e07a7db052d5829e8fb6a9c406cbc67e5655353b60b04",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "1GSY": {
+   "chain_id": "1GSY_A_209",
+   "length": 209,
+   "sha256_text": "2c494dfcebb28c3c77a9a8eabcc634bb6d925ab4a0c676b56045d32c301fc15b",
+   "prior_reference_fasta_exact_matches": true,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 1
+  },
+  "1HK1": {
+   "chain_id": "1HK1_A_553",
+   "length": 553,
+   "sha256_text": "a22ffd832d5e90e33e48a6b04d83da896f69aa193771d60d2de567f9f7115dd9",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "1HK2": {
+   "chain_id": "1HK2_A_560",
+   "length": 560,
+   "sha256_text": "3017d0177a6e87ee74d95df96705533c50fa00505fed45774b1ad07980776cc6",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "1HK4": {
+   "chain_id": "1HK4_A_582",
+   "length": 582,
+   "sha256_text": "345299596f7ca40d3b768b7245b0d30ab10447ca762a133895c1eb84427eab60",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [
+    [
+     "2BXM",
+     "A",
+     582
+    ]
+   ],
+   "old31_control_exact_match_count": 1,
+   "prior_reference_fasta_match_count": 0
+  },
+  "1HK5": {
+   "chain_id": "1HK5_A_582",
+   "length": 582,
+   "sha256_text": "28bb8bce7f2c3ca0b98f3b791bdd848855c4135623d2b289f6f0448795b50756",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "1I0X": {
+   "chain_id": "1I0X_A_104",
+   "length": 104,
+   "sha256_text": "654fa2cf426ac8ef6194f60b0ac91dd029572218d6e1f1ff7c2870e9ca6b63b8",
+   "prior_reference_fasta_exact_matches": true,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 1
+  },
+  "1KCE": {
+   "chain_id": "1KCE_A_264",
+   "length": 264,
+   "sha256_text": "2c4d822a2f8e83acc500f482e29d6244fd37c106af2938165d8ff3dc25caf531",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "2BXK": {
+   "chain_id": "2BXK_A_582",
+   "length": 582,
+   "sha256_text": "de181fbcbaed7a49c2e7fd94691a68661812d536ab4d78ef748ea56e3d5baf1b",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "2BXQ": {
+   "chain_id": "2BXQ_A_582",
+   "length": 582,
+   "sha256_text": "de181fbcbaed7a49c2e7fd94691a68661812d536ab4d78ef748ea56e3d5baf1b",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "2VDB": {
+   "chain_id": "2VDB_A_574",
+   "length": 574,
+   "sha256_text": "40620c3eb0580afa3840e9c451c28a8ab4f1930c3f6f1ac8da5c6c6e47585dcf",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "4Z69": {
+   "chain_id": "4Z69_A_581",
+   "length": 581,
+   "sha256_text": "c9d4785b599fa34b84da22faf0f93935d6a0f4eac426002a3dec0f7e0e70ab0f",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "4ZBQ": {
+   "chain_id": "4ZBQ_A_580",
+   "length": 580,
+   "sha256_text": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "4ZBR": {
+   "chain_id": "4ZBR_A_580",
+   "length": 580,
+   "sha256_text": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "5DBY": {
+   "chain_id": "5DBY_A_580",
+   "length": 580,
+   "sha256_text": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  },
+  "6Y1E": {
+   "chain_id": "6Y1E_A_209",
+   "length": 209,
+   "sha256_text": "3111eb75f50f943e1bc4c2ec136a75ddce036eeccc7d943fe995fb2f0c85bf5b",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "old31_control_exact_match_count": 0,
+   "prior_reference_fasta_match_count": 0
+  }
+ },
+ "ligand_overlap_audit": {
+  "panel_target_ccds": [
+   "2GP",
+   "DIF",
+   "GSH",
+   "IMN",
+   "NPS",
+   "T44",
+   "UMP"
+  ],
+  "old31_target_ccds_by_panel": {
+   "old13": [
+    "815",
+    "AQ4",
+    "BEN",
+    "IBP",
+    "MK1",
+    "MTX",
+    "NAP",
+    "RWF",
+    "VAC"
+   ],
+   "new9": [
+    "A88",
+    "AL5",
+    "ATP",
+    "B19",
+    "BED",
+    "GNT",
+    "HEC",
+    "HEM",
+    "HUP",
+    "M77",
+    "MYR",
+    "NDP",
+    "NIL",
+    "RTL",
+    "RWF",
+    "XK2"
+   ],
+   "fresh9": [
+    "BEN",
+    "CEL",
+    "DZP",
+    "EST",
+    "F1M",
+    "FB2",
+    "HEM",
+    "IMN",
+    "IN7",
+    "P1Z",
+    "PTS",
+    "RAL",
+    "RIT",
+    "S58",
+    "SWF",
+    "TPV",
+    "TQD"
+   ]
+  },
+  "direct_target_ccd_overlap_with_old31": [
+   "IMN"
+  ],
+  "notes": [
+   "IMN is present in old observed N_15 (2BXM reference; 1HA2 SWF query) but the 2.5.4 pair P_07 uses distinct PDBs 2BXQ/2BXK and is pre-registered before outcome evaluation; report this explicit ligand overlap and do not claim ligand-level novelty.",
+   "All 17 pairs use PDBs absent from old 31 controls, 97 boundary cases, 277/573 sets and prior alt table/CIF inventories; sequence-level exact matches to prior pools are reported separately."
+  ]
+ },
+ "literature_overlap_audit": {
+  "1AQW": {
+   "pubmed_id": 9351803,
+   "citation_year": 1997,
+   "title": "GLUTATHIONE S-TRANSFERASE IN COMPLEX WITH GLUTATHIONE",
+   "citation_title": "Structures of class pi glutathione S-transferase from human placenta in complex with substrate, transition-state analogue and inhibitor."
+  },
+  "1AXW": {
+   "pubmed_id": null,
+   "citation_year": null,
+   "title": "E. COLI THYMIDYLATE SYNTHASE IN COMPLEX WITH METHOTREXATE (MTX) AND 2'-DEOXYURIDINE 5'-MONOPHOSPHATE (DUMP)",
+   "citation_title": "Discovery of Thymidylate Synthase Inhibitors Using Flexible Docking and an Empirically Tuned Scoring Function"
+  },
+  "1BIR": {
+   "pubmed_id": 8844843,
+   "citation_year": 1996,
+   "title": "RIBONUCLEASE T1, PHE 100 TO ALA MUTANT COMPLEXED WITH 2' GMP",
+   "citation_title": "A catalytic function for the structurally conserved residue Phe 100 of ribonuclease T1."
+  },
+  "1ETA": {
+   "pubmed_id": 8428915,
+   "citation_year": 1993,
+   "title": "THE X-RAY CRYSTAL STRUCTURE REFINEMENTS OF NORMAL HUMAN TRANSTHYRETIN AND THE AMYLOIDOGENIC VAL 30-->MET VARIANT TO 1.7 ANGSTROMS RESOLUTION",
+   "citation_title": "The x-ray crystal structure refinements of normal human transthyretin and the amyloidogenic Val-30-->Met variant to 1.7-A resolution."
+  },
+  "1F86": {
+   "pubmed_id": 11243784,
+   "citation_year": 2001,
+   "title": "TRANSTHYRETIN THR119MET PROTEIN STABILISATION",
+   "citation_title": "Transthyretin stability as a key factor in amyloidogenesis: X-ray analysis at atomic resolution."
+  },
+  "1GSY": {
+   "pubmed_id": 9677344,
+   "citation_year": 1998,
+   "title": "GLUTATHIONE S-TRANSFERASE YFYF, CLASS PI, COMPLEXED WITH GLUTATHIONE",
+   "citation_title": "The three-dimensional structure of a class-Pi glutathione S-transferase complexed with glutathione: the active-site hydration provides insights into the reaction mechanism."
+  },
+  "1HK1": {
+   "pubmed_id": 12743361,
+   "citation_year": 2003,
+   "title": "HUMAN SERUM ALBUMIN COMPLEXED WITH THYROXINE (3,3',5,5'-TETRAIODO-L-THYRONINE)",
+   "citation_title": "Structural Basis of Albumin-Thyroxine Interactions and Familial Dysalbuminemic Hyperthyroxinemia"
+  },
+  "1HK2": {
+   "pubmed_id": 12743361,
+   "citation_year": 2003,
+   "title": "HUMAN SERUM ALBUMIN MUTANT R218H COMPLEXED WITH THYROXINE (3,3',5,5'-TETRAIODO-L-THYRONINE)",
+   "citation_title": "Structural Basis of Albumin-Thyroxine Interactions and Familial Dysalbuminemic Hyperthyroxinemia"
+  },
+  "1HK4": {
+   "pubmed_id": 12743361,
+   "citation_year": 2003,
+   "title": "HUMAN SERUM ALBUMIN COMPLEXED WITH THYROXINE (3,3',5,5'-TETRAIODO-L-THYRONINE) and myristic acid (tetradecanoic acid)",
+   "citation_title": "Structural Basis of Albumin-Thyroxine Interactions and Familial Dysalbuminemic Hyperthyroxinemia"
+  },
+  "1HK5": {
+   "pubmed_id": 12743361,
+   "citation_year": 2003,
+   "title": "HUMAN SERUM ALBUMIN MUTANT R218H COMPLEXED WITH THYROXINE (3,3',5,5'-TETRAIODO-L-THYRONINE) and myristic acid (tetradecanoic acid)",
+   "citation_title": "Structural Basis of Albumin-Thyroxine Interactions and Familial Dysalbuminemic Hyperthyroxinemia"
+  },
+  "1I0X": {
+   "pubmed_id": 11453993,
+   "citation_year": 2001,
+   "title": "RIBONUCLEASE T1 IN COMPLEX WITH 2'GMP (FORM II CRYSTAL)",
+   "citation_title": "The contribution of metal ions to the conformational stability of ribonuclease T1: crystal versus solution."
+  },
+  "1KCE": {
+   "pubmed_id": 8973201,
+   "citation_year": 1996,
+   "title": "E. COLI THYMIDYLATE SYNTHASE MUTANT E58Q IN COMPLEX WITH CB3717 AND 2'-DEOXYURIDINE 5'-MONOPHOSPHATE (DUMP)",
+   "citation_title": "An essential role for water in an enzyme reaction mechanism: the crystal structure of the thymidylate synthase mutant E58Q."
+  },
+  "2BXK": {
+   "pubmed_id": 16169013,
+   "citation_year": 2005,
+   "title": "Human serum albumin complexed with myristate, azapropazone and indomethacin",
+   "citation_title": "Structural Basis of the Drug-Binding Specificity of Human Serum Albumin."
+  },
+  "2BXQ": {
+   "pubmed_id": 16169013,
+   "citation_year": 2005,
+   "title": "Human serum albumin complexed with myristate, phenylbutazone and indomethacin",
+   "citation_title": "Structural Basis of the Drug-Binding Specificity of Human Serum Albumin."
+  },
+  "2VDB": {
+   "pubmed_id": 18259051,
+   "citation_year": 2008,
+   "title": "Structure of human serum albumin with S-naproxen and the GA module",
+   "citation_title": "Structural Basis for the Binding of Naproxen to Human Serum Albumin in the Presence of Fatty Acids and the Ga Module."
+  },
+  "4Z69": {
+   "pubmed_id": 25958880,
+   "citation_year": 2015,
+   "title": "Human serum albumin complexed with palmitic acid and diclofenac",
+   "citation_title": "Structural basis of non-steroidal anti-inflammatory drug diclofenac binding to human serum albumin."
+  },
+  "4ZBQ": {
+   "pubmed_id": 26652101,
+   "citation_year": 2016,
+   "title": "Crystal Structure of Equine Serum Albumin in complex with Diclofenac",
+   "citation_title": "Structural Insights into the Competitive Binding of Diclofenac and Naproxen by Equine Serum Albumin."
+  },
+  "4ZBR": {
+   "pubmed_id": 26652101,
+   "citation_year": 2016,
+   "title": "Crystal Structure of Equine Serum Albumin in complex with Diclofenac and Naproxen",
+   "citation_title": "Structural Insights into the Competitive Binding of Diclofenac and Naproxen by Equine Serum Albumin."
+  },
+  "5DBY": {
+   "pubmed_id": 26652101,
+   "citation_year": 2016,
+   "title": "Crystal Structure of Equine Serum Albumin in Complex with Diclofenac and Naproxen Obtained in Displacement Experiment",
+   "citation_title": "Structural Insights into the Competitive Binding of Diclofenac and Naproxen by Equine Serum Albumin."
+  },
+  "6Y1E": {
+   "pubmed_id": null,
+   "citation_year": null,
+   "title": "Crystal structure of human glutathione transferase P1-1 (hGSTP1-1) that was co-crystallised in the presence of indanyloxyacetic acid-94 (IAA-94)",
+   "citation_title": "The interaction of IAA-94 with the soluble conformation of the CLIC1 protein and its structural homolog hGSTP1-1"
+  }
+ },
+ "rows": [
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "1AQW",
+   "roles": [
+    "query"
+   ],
+   "pair_ids": [
+    "N_05",
+    "P_01",
+    "P_06"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1AQW.cif.gz",
+   "cif_sha256": "0a7e70d62aefb46729187e323fd63e46c8632a4cc167a7e9e64eaee8c42addd1",
+   "cif_bytes": 190138,
+   "sequence_id": "1AQW_A_209",
+   "sequence_length": 209,
+   "sequence_sha256": "3111eb75f50f943e1bc4c2ec136a75ddce036eeccc7d943fe995fb2f0c85bf5b",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 9351803,
+   "citation_year": 1997,
+   "title": "GLUTATHIONE S-TRANSFERASE IN COMPLEX WITH GLUTATHIONE",
+   "citation_title": "Structures of class pi glutathione S-transferase from human placenta in complex with substrate, transition-state analogue and inhibitor."
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "1AXW",
+   "roles": [
+    "query"
+   ],
+   "pair_ids": [
+    "P_03"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1AXW.cif.gz",
+   "cif_sha256": "1fbf1c28c70d7e4b868578aaa1a131e45428ff22e7fa824eb2d61cb926462dfa",
+   "cif_bytes": 121084,
+   "sequence_id": "1AXW_A_264",
+   "sequence_length": 264,
+   "sequence_sha256": "ca530340b80f99c2e9a083fdc60f66eefcced0e6dfc0bd5cefb8d5d6453c1162",
+   "prior_reference_fasta_exact_match": true,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": null,
+   "citation_year": null,
+   "title": "E. COLI THYMIDYLATE SYNTHASE IN COMPLEX WITH METHOTREXATE (MTX) AND 2'-DEOXYURIDINE 5'-MONOPHOSPHATE (DUMP)",
+   "citation_title": "Discovery of Thymidylate Synthase Inhibitors Using Flexible Docking and an Empirically Tuned Scoring Function"
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "1BIR",
+   "roles": [
+    "query"
+   ],
+   "pair_ids": [
+    "P_02"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1BIR.cif.gz",
+   "cif_sha256": "0f4e63a059257827c19ec9aace87e1fa12f496d678a4d4dc0750055b940598ad",
+   "cif_bytes": 57310,
+   "sequence_id": "1BIR_A_104",
+   "sequence_length": 104,
+   "sequence_sha256": "a03e85ba6dbb48d45e672273ba2ecd44f1cf3042bfa6da4390e099086ce00646",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 8844843,
+   "citation_year": 1996,
+   "title": "RIBONUCLEASE T1, PHE 100 TO ALA MUTANT COMPLEXED WITH 2' GMP",
+   "citation_title": "A catalytic function for the structurally conserved residue Phe 100 of ribonuclease T1."
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "1ETA",
+   "roles": [
+    "query",
+    "reference"
+   ],
+   "pair_ids": [
+    "N_05",
+    "P_04"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1ETA.cif.gz",
+   "cif_sha256": "f507dbc0fd9c6428e03ada41fe7337dd184a155fdf68896f1f1e5954885e197f",
+   "cif_bytes": 70837,
+   "sequence_id": "1ETA_1_128",
+   "sequence_length": 128,
+   "sequence_sha256": "21b5f8231c0e99ad0d0286409c1ccb07d3aa757733105a3f5d53c3333ca4e3fe",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 8428915,
+   "citation_year": 1993,
+   "title": "THE X-RAY CRYSTAL STRUCTURE REFINEMENTS OF NORMAL HUMAN TRANSTHYRETIN AND THE AMYLOIDOGENIC VAL 30-->MET VARIANT TO 1.7 ANGSTROMS RESOLUTION",
+   "citation_title": "The x-ray crystal structure refinements of normal human transthyretin and the amyloidogenic Val-30-->Met variant to 1.7-A resolution."
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "1F86",
+   "roles": [
+    "reference"
+   ],
+   "pair_ids": [
+    "N_04",
+    "P_04"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1F86.cif.gz",
+   "cif_sha256": "ca43275a81335c1037e6a5a26f2f4b5147ff5884a28efcc755a76a83f5a3b381",
+   "cif_bytes": 68058,
+   "sequence_id": "1F86_A_115",
+   "sequence_length": 115,
+   "sequence_sha256": "63fbadc01e05fbe41c5e07a7db052d5829e8fb6a9c406cbc67e5655353b60b04",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 11243784,
+   "citation_year": 2001,
+   "title": "TRANSTHYRETIN THR119MET PROTEIN STABILISATION",
+   "citation_title": "Transthyretin stability as a key factor in amyloidogenesis: X-ray analysis at atomic resolution."
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "1GSY",
+   "roles": [
+    "reference"
+   ],
+   "pair_ids": [
+    "P_01"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1GSY.cif.gz",
+   "cif_sha256": "5344ceed13f49c42386dcaa51f89dd1b30e164fab670ef2eec873d59bb454c0f",
+   "cif_bytes": 99532,
+   "sequence_id": "1GSY_A_209",
+   "sequence_length": 209,
+   "sequence_sha256": "2c494dfcebb28c3c77a9a8eabcc634bb6d925ab4a0c676b56045d32c301fc15b",
+   "prior_reference_fasta_exact_match": true,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 9677344,
+   "citation_year": 1998,
+   "title": "GLUTATHIONE S-TRANSFERASE YFYF, CLASS PI, COMPLEXED WITH GLUTATHIONE",
+   "citation_title": "The three-dimensional structure of a class-Pi glutathione S-transferase complexed with glutathione: the active-site hydration provides insights into the reaction mechanism."
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "1HK1",
+   "roles": [
+    "query"
+   ],
+   "pair_ids": [
+    "A_01",
+    "P_05"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1HK1.cif.gz",
+   "cif_sha256": "e75e8f3460cd7be80fbda5df343a41ce322eb62072a119517d2f01373c161a5b",
+   "cif_bytes": 126182,
+   "sequence_id": "1HK1_A_553",
+   "sequence_length": 553,
+   "sequence_sha256": "a22ffd832d5e90e33e48a6b04d83da896f69aa193771d60d2de567f9f7115dd9",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 12743361,
+   "citation_year": 2003,
+   "title": "HUMAN SERUM ALBUMIN COMPLEXED WITH THYROXINE (3,3',5,5'-TETRAIODO-L-THYRONINE)",
+   "citation_title": "Structural Basis of Albumin-Thyroxine Interactions and Familial Dysalbuminemic Hyperthyroxinemia"
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "1HK2",
+   "roles": [
+    "reference"
+   ],
+   "pair_ids": [
+    "P_05"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1HK2.cif.gz",
+   "cif_sha256": "e6cfc7733c2b399e2d73b4af1fcfa9a7c8232c935137e73cf2d59954b0484601",
+   "cif_bytes": 126298,
+   "sequence_id": "1HK2_A_560",
+   "sequence_length": 560,
+   "sequence_sha256": "3017d0177a6e87ee74d95df96705533c50fa00505fed45774b1ad07980776cc6",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 12743361,
+   "citation_year": 2003,
+   "title": "HUMAN SERUM ALBUMIN MUTANT R218H COMPLEXED WITH THYROXINE (3,3',5,5'-TETRAIODO-L-THYRONINE)",
+   "citation_title": "Structural Basis of Albumin-Thyroxine Interactions and Familial Dysalbuminemic Hyperthyroxinemia"
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "1HK4",
+   "roles": [
+    "query",
+    "reference"
+   ],
+   "pair_ids": [
+    "A_01",
+    "N_02",
+    "S_01"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1HK4.cif.gz",
+   "cif_sha256": "20662f954cc11983f550da27701a76ec06351a18379032a88c9a5359f33b148d",
+   "cif_bytes": 131552,
+   "sequence_id": "1HK4_A_582",
+   "sequence_length": 582,
+   "sequence_sha256": "345299596f7ca40d3b768b7245b0d30ab10447ca762a133895c1eb84427eab60",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 1,
+   "old31_control_exact_matches": [
+    "2BXM:A:582"
+   ],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 12743361,
+   "citation_year": 2003,
+   "title": "HUMAN SERUM ALBUMIN COMPLEXED WITH THYROXINE (3,3',5,5'-TETRAIODO-L-THYRONINE) and myristic acid (tetradecanoic acid)",
+   "citation_title": "Structural Basis of Albumin-Thyroxine Interactions and Familial Dysalbuminemic Hyperthyroxinemia"
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "1HK5",
+   "roles": [
+    "query",
+    "reference"
+   ],
+   "pair_ids": [
+    "N_03",
+    "S_01"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1HK5.cif.gz",
+   "cif_sha256": "22a7ba1aa69c41ea6943edf776b40c2ef77194bdb1cb15910f99231df136ec6d",
+   "cif_bytes": 131891,
+   "sequence_id": "1HK5_A_582",
+   "sequence_length": 582,
+   "sequence_sha256": "28bb8bce7f2c3ca0b98f3b791bdd848855c4135623d2b289f6f0448795b50756",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 12743361,
+   "citation_year": 2003,
+   "title": "HUMAN SERUM ALBUMIN MUTANT R218H COMPLEXED WITH THYROXINE (3,3',5,5'-TETRAIODO-L-THYRONINE) and myristic acid (tetradecanoic acid)",
+   "citation_title": "Structural Basis of Albumin-Thyroxine Interactions and Familial Dysalbuminemic Hyperthyroxinemia"
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "1I0X",
+   "roles": [
+    "query",
+    "reference"
+   ],
+   "pair_ids": [
+    "N_04",
+    "P_02"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1I0X.cif.gz",
+   "cif_sha256": "e745fae43cb2b3f1d909c0ac03510d3f3fd55be60a77dd1ee1f5eada5cc4a896",
+   "cif_bytes": 109327,
+   "sequence_id": "1I0X_A_104",
+   "sequence_length": 104,
+   "sequence_sha256": "654fa2cf426ac8ef6194f60b0ac91dd029572218d6e1f1ff7c2870e9ca6b63b8",
+   "prior_reference_fasta_exact_match": true,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 11453993,
+   "citation_year": 2001,
+   "title": "RIBONUCLEASE T1 IN COMPLEX WITH 2'GMP (FORM II CRYSTAL)",
+   "citation_title": "The contribution of metal ions to the conformational stability of ribonuclease T1: crystal versus solution."
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "1KCE",
+   "roles": [
+    "reference"
+   ],
+   "pair_ids": [
+    "P_03"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/1KCE.cif.gz",
+   "cif_sha256": "07416546be40b6dbea694ccbbab412f1d15547e80e8abb10a9381a79359ea461",
+   "cif_bytes": 127606,
+   "sequence_id": "1KCE_A_264",
+   "sequence_length": 264,
+   "sequence_sha256": "2c4d822a2f8e83acc500f482e29d6244fd37c106af2938165d8ff3dc25caf531",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 8973201,
+   "citation_year": 1996,
+   "title": "E. COLI THYMIDYLATE SYNTHASE MUTANT E58Q IN COMPLEX WITH CB3717 AND 2'-DEOXYURIDINE 5'-MONOPHOSPHATE (DUMP)",
+   "citation_title": "An essential role for water in an enzyme reaction mechanism: the crystal structure of the thymidylate synthase mutant E58Q."
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "2BXK",
+   "roles": [
+    "reference"
+   ],
+   "pair_ids": [
+    "P_07"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/2BXK.cif.gz",
+   "cif_sha256": "b0b1ac70ea788c5b0fb0c493402aa9813987d2275364e149cdc1c42f1f11c483",
+   "cif_bytes": 131928,
+   "sequence_id": "2BXK_A_582",
+   "sequence_length": 582,
+   "sequence_sha256": "de181fbcbaed7a49c2e7fd94691a68661812d536ab4d78ef748ea56e3d5baf1b",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 16169013,
+   "citation_year": 2005,
+   "title": "Human serum albumin complexed with myristate, azapropazone and indomethacin",
+   "citation_title": "Structural Basis of the Drug-Binding Specificity of Human Serum Albumin."
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "2BXQ",
+   "roles": [
+    "query"
+   ],
+   "pair_ids": [
+    "P_07"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/2BXQ.cif.gz",
+   "cif_sha256": "4e42a8e44eb990813f285d8a18553ddf8f411459d6514c064dff34c1d52bede0",
+   "cif_bytes": 132399,
+   "sequence_id": "2BXQ_A_582",
+   "sequence_length": 582,
+   "sequence_sha256": "de181fbcbaed7a49c2e7fd94691a68661812d536ab4d78ef748ea56e3d5baf1b",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 16169013,
+   "citation_year": 2005,
+   "title": "Human serum albumin complexed with myristate, phenylbutazone and indomethacin",
+   "citation_title": "Structural Basis of the Drug-Binding Specificity of Human Serum Albumin."
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "2VDB",
+   "roles": [
+    "query",
+    "reference"
+   ],
+   "pair_ids": [
+    "N_02",
+    "S_03"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/2VDB.cif.gz",
+   "cif_sha256": "16cedf7411648dd747d033eeefc0d4071da44ec9b80a42761d4c8dcee0c21c44",
+   "cif_bytes": 139834,
+   "sequence_id": "2VDB_A_574",
+   "sequence_length": 574,
+   "sequence_sha256": "40620c3eb0580afa3840e9c451c28a8ab4f1930c3f6f1ac8da5c6c6e47585dcf",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 18259051,
+   "citation_year": 2008,
+   "title": "Structure of human serum albumin with S-naproxen and the GA module",
+   "citation_title": "Structural Basis for the Binding of Naproxen to Human Serum Albumin in the Presence of Fatty Acids and the Ga Module."
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "4Z69",
+   "roles": [
+    "query"
+   ],
+   "pair_ids": [
+    "A_02"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/4Z69.cif.gz",
+   "cif_sha256": "8bb15d8f2e42540e4f5a56f39e0345c46be38c93289be799225fac3d70d22b53",
+   "cif_bytes": 467634,
+   "sequence_id": "4Z69_A_581",
+   "sequence_length": 581,
+   "sequence_sha256": "c9d4785b599fa34b84da22faf0f93935d6a0f4eac426002a3dec0f7e0e70ab0f",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 25958880,
+   "citation_year": 2015,
+   "title": "Human serum albumin complexed with palmitic acid and diclofenac",
+   "citation_title": "Structural basis of non-steroidal anti-inflammatory drug diclofenac binding to human serum albumin."
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "4ZBQ",
+   "roles": [
+    "reference"
+   ],
+   "pair_ids": [
+    "A_02"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/4ZBQ.cif.gz",
+   "cif_sha256": "88ea7afe3ee3bcfff06544e1816ab49a0bb00a0c3dd6fadd7ab52a322a87b1a4",
+   "cif_bytes": 251241,
+   "sequence_id": "4ZBQ_A_580",
+   "sequence_length": 580,
+   "sequence_sha256": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 26652101,
+   "citation_year": 2016,
+   "title": "Crystal Structure of Equine Serum Albumin in complex with Diclofenac",
+   "citation_title": "Structural Insights into the Competitive Binding of Diclofenac and Naproxen by Equine Serum Albumin."
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "4ZBR",
+   "roles": [
+    "query"
+   ],
+   "pair_ids": [
+    "N_01",
+    "S_02"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/4ZBR.cif.gz",
+   "cif_sha256": "f7b09a97f76115dcda1b76d0ca3fa4d48ba0604b94815ba01d06267fb91d9abe",
+   "cif_bytes": 252475,
+   "sequence_id": "4ZBR_A_580",
+   "sequence_length": 580,
+   "sequence_sha256": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 26652101,
+   "citation_year": 2016,
+   "title": "Crystal Structure of Equine Serum Albumin in complex with Diclofenac and Naproxen",
+   "citation_title": "Structural Insights into the Competitive Binding of Diclofenac and Naproxen by Equine Serum Albumin."
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "5DBY",
+   "roles": [
+    "reference"
+   ],
+   "pair_ids": [
+    "N_01",
+    "N_03",
+    "S_02",
+    "S_03"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/5DBY.cif.gz",
+   "cif_sha256": "df51f14b880d60a3ca24edc3e2d4a78575b4b7e24072df1ed71625452e80c47e",
+   "cif_bytes": 252596,
+   "sequence_id": "5DBY_A_580",
+   "sequence_length": 580,
+   "sequence_sha256": "41196bc4b153e312fef69cbcc62abed9dc6872094b72ce7f3290d8bce6d7ebaa",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 26652101,
+   "citation_year": 2016,
+   "title": "Crystal Structure of Equine Serum Albumin in Complex with Diclofenac and Naproxen Obtained in Displacement Experiment",
+   "citation_title": "Structural Insights into the Competitive Binding of Diclofenac and Naproxen by Equine Serum Albumin."
+  },
+  {
+   "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+   "pdb_id": "6Y1E",
+   "roles": [
+    "reference"
+   ],
+   "pair_ids": [
+    "P_06"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_4/w2/candidate_cif/6Y1E.cif.gz",
+   "cif_sha256": "16f1b2a52d583bec77787457dbfc675703d4561140a4703e47e026d2be278d1d",
+   "cif_bytes": 204700,
+   "sequence_id": "6Y1E_A_209",
+   "sequence_length": 209,
+   "sequence_sha256": "3111eb75f50f943e1bc4c2ec136a75ddce036eeccc7d943fe995fb2f0c85bf5b",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": null,
+   "citation_year": null,
+   "title": "Crystal structure of human glutathione transferase P1-1 (hGSTP1-1) that was co-crystallised in the presence of indanyloxyacetic acid-94 (IAA-94)",
+   "citation_title": "The interaction of IAA-94 with the soluble conformation of the CLIC1 protein and its structural homolog hGSTP1-1"
+  }
+ ]
+}

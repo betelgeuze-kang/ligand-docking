@@ -1,0 +1,41 @@
+{
+ "files": {
+  "step11_stage2_5_6_w3_m55_independent.json": {
+   "bytes": 528413,
+   "sha256": "48064544b0bdfac3e5611fae3fc62e7db65c52f8879c12db738fba9a9d180a4c"
+  },
+  "step11_stage2_5_6_w3_m55_independent.md": {
+   "bytes": 3540,
+   "sha256": "6d8d3a218459464ce583bd34e5bdb0749eecef310db5fba6042a181617e16e4a"
+  },
+  "step11_stage2_5_6_w3_m55_pair_ledger.tsv": {
+   "bytes": 5839,
+   "sha256": "6c93ecd42593a37407409d346643a8d057fac92106ea78edb5fa24f7a14b7360"
+  },
+  "step11_stage2_5_6_w3_m55_position_ledger.tsv": {
+   "bytes": 42343,
+   "sha256": "4e99fe13e33c5c59f8d4a71d6966da7888f79faeb73d77753ecf3cb28a06ead2"
+  }
+ },
+ "local_detail_manifest_relative_path": "local_detail_manifest.json",
+ "local_detail_manifest_sha256": "6ae58fe96916d580fefc5b9b3750613a3b5551308abbed51daca7950731f6f60",
+ "local_root_hint": "~/.betelgeuze/benchmarks/step11_stage2_5_6/w3",
+ "note": "Committed manifest hashes all four W3 evidence files; independent verifier recomputes raw data and W2 column agreement and fails closed on any mutation.",
+ "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+ "schema_id": "step11_stage2_5_6_w3_m55_independent_v1_manifest",
+ "scope": "REAL_M55_INDEPENDENT_W3_NO_SCIENTIFIC_APPROVAL",
+ "stage": "2.5.6",
+ "status": "INTEGRITY_VERIFIED_PRODUCTION_APPROVAL_BLOCKED",
+ "w2_pins": {
+  "w2_committed_blob_hashes": {
+   "pair_results.tsv": "2ad5a58d8408b2b7feb05f9482a25371596f5efe2ef3585b82fa858ff79ea602",
+   "panel_summary.json": "b1081b1946d22bd691408b811feb88d6711dffa02bd26b9448c3468fc061c357",
+   "position_results.tsv": "cd507691c0afb3b6ed5ae374fcc16ebc4964e71bfc6c2ae54fefd2ad70c1bc16",
+   "pre_registration.json": "0e5daf5238b325b59cf54f610d47606be7395f7ea1591aace096a5614880726a"
+  },
+  "w2_pre_registration_commit": "0f0bd68e70b773014c40ff54db65a6381bfcd534",
+  "w2_pre_registration_sha256": "0e5daf5238b325b59cf54f610d47606be7395f7ea1591aace096a5614880726a",
+  "w2_submission_commit": "b88c064406327c8b1d4f8b048be3d5b64ab664b9"
+ },
+ "worker": "W3"
+}

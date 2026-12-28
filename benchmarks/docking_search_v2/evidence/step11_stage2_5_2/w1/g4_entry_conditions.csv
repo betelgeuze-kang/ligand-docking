@@ -1,0 +1,10 @@
+gate_id,requirement,observed,status
+G4-LICENSE,Eligible affinity source must be in frozen license whitelist,"BindingDB_direct CC BY 4.0 and RCSB_PDB CC0 1.0 allowed; ChEMBL rejected (CC BY-SA 3.0, eligible=False)",PASS_WITHIN_WHITELIST_ONLY
+G4-QUANT,Direct numeric Kd/Ki equality in nM; no IC50/EC50 substitution,"existing baseline Tier-A Ki=2, Kd=0; recovered new clean=2 (Ki); ChEMBL IC50 substitution=0",FAIL_HARD_MIN
+G4-KI-EVAL-MIN,Tier-A_Strict independent_eval Ki >= 200,frozen baseline 2/200 (deficit 198); best-case with 2 new clean 4/200 (deficit 196); formal new independent_eval increment 0,BLOCKED_HARD_MIN_NOT_MET
+G4-KD-EVAL-MIN,Tier-A_Strict independent_eval Kd >= 200,frozen baseline 0/200 (deficit 200); best-case 0/200 (deficit 200),BLOCKED_HARD_MIN_NOT_MET
+G4-3D-STRUCTURE,RCSB PDB CC0 ligand+target-chain strict 3D contact verification,recovered candidate 548 valid rows / 540 PDBs / 1402 hits; invalid records 28,PASS_TECHNICAL
+G4-LEAKAGE,"No sequence, contact, ligand, PDB, or LIT-PCBA leakage to prior cohorts","recovered clean group count 6 (baseline-overlap 4, new 2); new2 exposure fail_closed_pass=None",PASS_FOR_CLEAN6_ONLY
+G4-SPLIT,Frozen independent split respected; combined rescore must not silently overwrite baseline,"baseline split mismatches under combined20=11; new2 combined split=['dev', 'dev']",BLOCKED_NO_FORMAL_EVAL_INCREMENT
+G4-PROVENANCE,Source files hash-pinned and fail closed on mismatch,"all_sources_present=True, all_hashes_match=True",PASS
+G4-OVERALL,Both Kd and Ki hard minima >=200 and all strict gates,"G4_STATUS=BLOCKED; Ki=2/200 frozen, Kd=0/200 frozen; sealed/training unauthorized",BLOCKED

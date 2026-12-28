@@ -1,0 +1,89 @@
+{
+ "created_at_utc": "2026-12-28T05:44:49Z",
+ "files": {
+  "step11_stage2_5_7_w3_m56_independent.json": {
+   "bytes": 372611,
+   "sha256": "26b18d32863c0270dae97362810ea2e0077f79947ae14d8f102e98f5def5e476"
+  },
+  "step11_stage2_5_7_w3_m56_independent.md": {
+   "bytes": 2643,
+   "sha256": "f905f21de7a4bac60345b6718fbd83ee2c2de93e47769b14277cec78d0165c08"
+  },
+  "step11_stage2_5_7_w3_m56_pair_ledger.tsv": {
+   "bytes": 8656,
+   "sha256": "1425f2a3e81194bba4c26cba6545de59628b91ddc8cab1a0d1d81191ededfee6"
+  },
+  "step11_stage2_5_7_w3_m56_position_ledger.tsv": {
+   "bytes": 62900,
+   "sha256": "a770e5bf04a4aa13e67520c3483a858cd03d888aaae5374fb9b2b82e64463950"
+  }
+ },
+ "local_detail_manifest_relative_path": "local_detail_manifest.json",
+ "local_detail_manifest_sha256": "c0ff80922f633240881eda6f9e157f9726d97e29bedce3b916258bc687350af7",
+ "local_root_hint": "~/.betelgeuze/benchmarks/step11_stage2_5_7/w3",
+ "note": "Committed manifest hashes all four W3 evidence files; independent verifier recomputes raw data and W2 column agreement and fails closed on any mutation.",
+ "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+ "pins": {
+  "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/REPORT.ko.md": "03c61346f3ba41f7d5863323972bdeeeb4e93b5b8fe4d0aa00bad4b8920429ac",
+  "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/SELECTION_PROTOCOL.ko.md": "8a79c70ce845d87fe9b14ee8e7daa4d51a04ccaed8aa2d9be3e8876bf1bb198e",
+  "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/all_position_ledger.tsv": "dbaf0586a9ff7d145af360329ffeb171ae33de71dfcfb64207a998d09869f0c0",
+  "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/ambiguity_failure_analysis.json": "3f8f352bf5a2a1e0258ba4b92769fc57a26cb825c98f98fcd04131c89ba45ff2",
+  "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/candidate_position_ledger.tsv": "6c67f2940c67645ae3cebff8097729861940421dcff3045802ff78e2fc9beed5",
+  "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/independence_audit.json": "a59e498effb911f6e2054b09241f026dbf98b111d77a7b15b5f8ed89b10286d3",
+  "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/pair_results.tsv": "7727fd84ab8f9b6cc26a5608a56286f34211bb3f80d69cf1698b47b15754c3f8",
+  "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/panel_summary.json": "dc48eda7cd8366105599b3f05c3bda69d22354e9b22621a64d4b7feb9c6a819e",
+  "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/position_results.tsv": "44a92eb7318fd467e265340cc865a8b6af06c76187f30268db1f2ddb5a5aa797",
+  "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/pre_registration.json": "f39f96e3f4d1469cdadef1972dfb40cd3348682799bf554bae1f1b82a15e10c0",
+  "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/sha256_manifest.json": "963a75570c15f68be7b9e17ac58bccea7aa227287c18ed0dd9548e9709765c81",
+  "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/w3_column_contract.json": "fbfbacdf42dae435f0bd5acbe504a3d6d60a59901c3a86fb7d16df94ab129d42",
+  "committed_blob_hashes": {
+   "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/REPORT.ko.md": "03c61346f3ba41f7d5863323972bdeeeb4e93b5b8fe4d0aa00bad4b8920429ac",
+   "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/SELECTION_PROTOCOL.ko.md": "8a79c70ce845d87fe9b14ee8e7daa4d51a04ccaed8aa2d9be3e8876bf1bb198e",
+   "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/all_position_ledger.tsv": "dbaf0586a9ff7d145af360329ffeb171ae33de71dfcfb64207a998d09869f0c0",
+   "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/ambiguity_failure_analysis.json": "3f8f352bf5a2a1e0258ba4b92769fc57a26cb825c98f98fcd04131c89ba45ff2",
+   "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/candidate_position_ledger.tsv": "6c67f2940c67645ae3cebff8097729861940421dcff3045802ff78e2fc9beed5",
+   "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/independence_audit.json": "a59e498effb911f6e2054b09241f026dbf98b111d77a7b15b5f8ed89b10286d3",
+   "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/pair_results.tsv": "7727fd84ab8f9b6cc26a5608a56286f34211bb3f80d69cf1698b47b15754c3f8",
+   "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/panel_summary.json": "dc48eda7cd8366105599b3f05c3bda69d22354e9b22621a64d4b7feb9c6a819e",
+   "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/position_results.tsv": "44a92eb7318fd467e265340cc865a8b6af06c76187f30268db1f2ddb5a5aa797",
+   "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/pre_registration.json": "f39f96e3f4d1469cdadef1972dfb40cd3348682799bf554bae1f1b82a15e10c0",
+   "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/sha256_manifest.json": "963a75570c15f68be7b9e17ac58bccea7aa227287c18ed0dd9548e9709765c81",
+   "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2/w3_column_contract.json": "fbfbacdf42dae435f0bd5acbe504a3d6d60a59901c3a86fb7d16df94ab129d42"
+  },
+  "pre_registration_sha256": "f39f96e3f4d1469cdadef1972dfb40cd3348682799bf554bae1f1b82a15e10c0",
+  "protocol_sha256": "8a79c70ce845d87fe9b14ee8e7daa4d51a04ccaed8aa2d9be3e8876bf1bb198e"
+ },
+ "schema": "step11_stage2_5_7_w3_m56_independent_v1_manifest",
+ "schema_id": "step11_stage2_5_7_w3_m56_independent_v1_manifest",
+ "scope": "REAL_M56_INDEPENDENT_W3_NO_SCIENTIFIC_APPROVAL",
+ "source_commits": {
+  "pre_registration": "4da9645015788d526658416db2e7c92f1bfa4626",
+  "submission": "fa609dae888336e0934662c78157ac05c1221c32",
+  "w1_fixed": "e13237da390345bd036bb4d7e83cf05d351318ce",
+  "w2_final": "fa609dae888336e0934662c78157ac05c1221c32",
+  "w3_base": "3fb440b00be186bf7fe8e6db7f6cd8e641b1cac2"
+ },
+ "stage": "2.5.7",
+ "status": "INTEGRITY_VERIFIED_PRODUCTION_APPROVAL_BLOCKED",
+ "title": "M56 8-pair/16-PDB/88-combination independent recomputation and pinned W2 column audit",
+ "w2_pins": {
+  "w2_committed_blob_hashes": {
+   "REPORT.ko.md": "03c61346f3ba41f7d5863323972bdeeeb4e93b5b8fe4d0aa00bad4b8920429ac",
+   "SELECTION_PROTOCOL.ko.md": "8a79c70ce845d87fe9b14ee8e7daa4d51a04ccaed8aa2d9be3e8876bf1bb198e",
+   "all_position_ledger.tsv": "dbaf0586a9ff7d145af360329ffeb171ae33de71dfcfb64207a998d09869f0c0",
+   "ambiguity_failure_analysis.json": "3f8f352bf5a2a1e0258ba4b92769fc57a26cb825c98f98fcd04131c89ba45ff2",
+   "candidate_position_ledger.tsv": "6c67f2940c67645ae3cebff8097729861940421dcff3045802ff78e2fc9beed5",
+   "independence_audit.json": "a59e498effb911f6e2054b09241f026dbf98b111d77a7b15b5f8ed89b10286d3",
+   "pair_results.tsv": "7727fd84ab8f9b6cc26a5608a56286f34211bb3f80d69cf1698b47b15754c3f8",
+   "panel_summary.json": "dc48eda7cd8366105599b3f05c3bda69d22354e9b22621a64d4b7feb9c6a819e",
+   "position_results.tsv": "44a92eb7318fd467e265340cc865a8b6af06c76187f30268db1f2ddb5a5aa797",
+   "pre_registration.json": "f39f96e3f4d1469cdadef1972dfb40cd3348682799bf554bae1f1b82a15e10c0",
+   "sha256_manifest.json": "963a75570c15f68be7b9e17ac58bccea7aa227287c18ed0dd9548e9709765c81",
+   "w3_column_contract.json": "fbfbacdf42dae435f0bd5acbe504a3d6d60a59901c3a86fb7d16df94ab129d42"
+  },
+  "w2_pre_registration_commit": "4da9645015788d526658416db2e7c92f1bfa4626",
+  "w2_pre_registration_sha256": "f39f96e3f4d1469cdadef1972dfb40cd3348682799bf554bae1f1b82a15e10c0",
+  "w2_submission_commit": "fa609dae888336e0934662c78157ac05c1221c32"
+ },
+ "worker": "W3"
+}

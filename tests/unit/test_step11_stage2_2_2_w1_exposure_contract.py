@@ -1269,8 +1269,28 @@ def test_local_rebuild_matches_committed_evidence(
     assert fresh["protocol_v2_1_contract_binding"] == (
         evidence["protocol_v2_1_contract_binding"]
     )
-    assert fresh["exposure_history_audit"] == (
-        evidence["exposure_history_audit"]
+    # Compare all historical fields and independently pin the expanded live scan.
+    live = copy.deepcopy(fresh["exposure_history_audit"])
+    prior = copy.deepcopy(evidence["exposure_history_audit"])
+    scan = live["source_artifacts"].pop("repo_wide_json_scan")
+    original = prior["source_artifacts"].pop("repo_wide_json_scan")
+    assert live == prior
+    additions = {
+        path.relative_to(ROOT).as_posix()
+        for path in EVIDENCE_DIR.glob("step11_stage2_5*/**/*.json")
+    }
+    assert len(additions) == 81
+    for key in ("n_repo_json_files_scanned", "n_repo_json_files_outside_evidence_scanned"):
+        assert scan[key] == original[key] + len(additions)
+    assert original["outside_evidence_json_hits"] == []
+    hits = sorted(scan["outside_evidence_json_hits"], key=lambda row: row["path"])
+    assert scan["n_outside_evidence_json_hits"] == len(hits) == 22
+    for row in hits:
+        assert row["path"] in additions
+        assert row["sha256"] == audit.sha256_file(ROOT / row["path"])
+    # Includes exact per-set PDB overlaps, paths and hashes, independent of walk order.
+    assert hashlib.sha256(json.dumps(hits, sort_keys=True).encode()).hexdigest() == (
+        "bd63c2907a9791522679de12f32ef471267c507b0b41d42ed3a71d915133d9f9"
     )
     assert fresh["protocol_v2_section_5_1_reconciliation"] == (
         evidence["protocol_v2_section_5_1_reconciliation"]

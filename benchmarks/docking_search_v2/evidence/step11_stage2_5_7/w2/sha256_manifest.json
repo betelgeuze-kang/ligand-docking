@@ -1,0 +1,73 @@
+{
+  "audit_id": "stage2_5_7_w2_m56_rule_label_audit_v1",
+  "file_count": 10,
+  "files": [
+    {
+      "bytes": 29455,
+      "path": "REPORT.ko.md",
+      "sha256": "3712cccf8c0b2ca24df653cff9857d540ae5e145d87330a9f541e19495cd4305"
+    },
+    {
+      "bytes": 5781,
+      "path": "ambiguity_independence_limits.json",
+      "sha256": "3791cb5a7c9e54a0397405aa7a698d4a9748da42518dc25db3129c84ac165187"
+    },
+    {
+      "bytes": 55680,
+      "path": "audit_summary.json",
+      "sha256": "d3a8720f3326482b65f6251dc0d1d7a6de1401581a59c554e962b1fbb044ec8d"
+    },
+    {
+      "bytes": 119829,
+      "path": "focus_position_trace.json",
+      "sha256": "568954e91f3fe9ff6c8ba758fb7a0cf6c7079749c7677bffa3c82661b0384ad7"
+    },
+    {
+      "bytes": 4044,
+      "path": "local_source_recheck.json",
+      "sha256": "7acdc9185601d7e4a2466564f04394ef6ef3b97fc9067fd8ebdc1acb55519ddf"
+    },
+    {
+      "bytes": 30548,
+      "path": "prior_reuse_cross_audit.json",
+      "sha256": "82aaf0a15aaa1bb038b766350156fc09686976ba8a7af232ea8f61aed355be5e"
+    },
+    {
+      "bytes": 7991,
+      "path": "recomputed_pair_results.tsv",
+      "sha256": "478c27cedd70a57d6caf23c3c9a47c251e84cc86c4a1a7732998817ddc71bd27"
+    },
+    {
+      "bytes": 70339,
+      "path": "recomputed_position_ledger.tsv",
+      "sha256": "137ffc9ea96f7a50ff0c477d726429eb8e6911d9cb4795ce755f5b7bd2bb66a7"
+    },
+    {
+      "bytes": 46667,
+      "path": "strict_metric_summary.json",
+      "sha256": "2e31a7f9c50a383d532f73cdfa7838c9dd24c4c92479eaac8e37b7e49fbc3c02"
+    },
+    {
+      "bytes": 6148,
+      "path": "tamper_counterexamples.json",
+      "sha256": "9a07dfa6392566ffaf6c83ad942863223f70f9a374977a8d15f4969bddf806d4"
+    }
+  ],
+  "git_ancestry_check": {
+    "available": true,
+    "preregistration_commit_is_ancestor_of_submission": true,
+    "preregistration_commit_type": "commit",
+    "reason": "ok",
+    "submission_commit_type": "commit",
+    "verified": true
+  },
+  "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+  "preregistration_commit_is_ancestor_of_submission_commit": true,
+  "schema_id": "betelgeuze.step11_stage2_5_7_w2_sha256_manifest/1.0.0",
+  "self_hash_excluded_note": "This manifest hashes all other 10 audit outputs; it does not hash itself.",
+  "upstream_manifest_sha256": "963a75570c15f68be7b9e17ac58bccea7aa227287c18ed0dd9548e9709765c81",
+  "upstream_manifest_verified_file_count": 16,
+  "upstream_pre_registration_sha256": "f39f96e3f4d1469cdadef1972dfb40cd3348682799bf554bae1f1b82a15e10c0",
+  "upstream_preregistration_commit": "4da9645015788d526658416db2e7c92f1bfa4626",
+  "upstream_submission_commit": "fa609dae888336e0934662c78157ac05c1221c32"
+}

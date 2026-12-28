@@ -1,0 +1,49 @@
+{
+  "artifact_count": 6,
+  "artifacts": [
+    {
+      "bytes": 5194,
+      "path": "AUDIT_PROTOCOL.ko.md",
+      "relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_8/w3/AUDIT_PROTOCOL.ko.md",
+      "sha256": "e3e8637f0cbd03250c44cb561873257c09fac36269cc2f264fe2d805ea41681f"
+    },
+    {
+      "bytes": 271475,
+      "path": "step11_stage2_5_8_w3_m56_audit.json",
+      "relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_8/w3/step11_stage2_5_8_w3_m56_audit.json",
+      "sha256": "c729616702682c10f03cbf98f87b37e648d1afd919701c09795ad4788d349845"
+    },
+    {
+      "bytes": 3190,
+      "path": "step11_stage2_5_8_w3_m56_panel_denominator.tsv",
+      "relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_8/w3/step11_stage2_5_8_w3_m56_panel_denominator.tsv",
+      "sha256": "3f3c99aa1f88d25755a50dc5f47866c6a1e1b093949b7d22a07fa2ac720e0e8b"
+    },
+    {
+      "bytes": 5656,
+      "path": "step11_stage2_5_8_w3_m56_ligand_geometry.tsv",
+      "relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_8/w3/step11_stage2_5_8_w3_m56_ligand_geometry.tsv",
+      "sha256": "b0d4b3d31eaf6ae14361d9cb5473f16b711f43135a2148c584d6a508287d7e09"
+    },
+    {
+      "bytes": 2851,
+      "path": "step11_stage2_5_8_w3_m56_copy_equivalence.tsv",
+      "relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_8/w3/step11_stage2_5_8_w3_m56_copy_equivalence.tsv",
+      "sha256": "0aeaca3c61790f8b5a81fb8b61552a0308dd57203d5fa3f0a7c06253cad509d1"
+    },
+    {
+      "bytes": 22042,
+      "path": "step11_stage2_5_8_w3_m56_report.ko.md",
+      "relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_8/w3/step11_stage2_5_8_w3_m56_report.ko.md",
+      "sha256": "104be2bda5e5a174a9913a2d8dd42dc9a26f397f81308ee1f3e307ad0361c2f1"
+    }
+  ],
+  "base_commit": "ef228e99869b8f3e38f45be3dd791952c10f48ed",
+  "evidence_dir": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/evidence/step11_stage2_5_8/w3",
+  "manifest_note": "All listed files are deterministic SHA-256/bytes verified; JSON is canonical indent=2 sort_keys=True with trailing newline; manifest itself is not self-listed.",
+  "production_approval_status": "BLOCKED",
+  "schema_id": "step11_stage2_5_8_w3_m56_manifest_v1",
+  "stage": "2.5.8",
+  "status": "AUDIT_COMPLETE_PROPOSALS_ONLY_PRODUCTION_APPROVAL_BLOCKED",
+  "worker": "W3"
+}

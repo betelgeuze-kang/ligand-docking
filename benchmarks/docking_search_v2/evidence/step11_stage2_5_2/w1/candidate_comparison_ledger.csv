@@ -1,0 +1,3 @@
+group_id,assay_type,median_nM,ligand_inchikey,verified_pdb_ids,combined_recomputed_split,formal_eval_increment
+G4GROUP:31649e5a97693745d6ff,Ki,145000.00000000012,ZYIBCZWVLDODOL-LURJTMIESA-N,3I4A,dev,0
+G4GROUP:5cfd1e4fbce6190a2090,Ki,13000.000000000005,XMBSMMCPKFDGEO-ZETCQYMHSA-N,2JAJ,dev,0

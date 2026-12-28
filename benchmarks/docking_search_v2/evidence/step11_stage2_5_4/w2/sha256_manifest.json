@@ -1,0 +1,64 @@
+{
+ "schema_id": "betelgeuze.step11_stage2_5_4_w2_sha256_manifest/1.0.0",
+ "panel_id": "stage2_5_4_w2_independent_multiposition_v1",
+ "generated_at_utc": "2026-12-27T23:39:18Z",
+ "files": [
+  {
+   "path": "REPORT.ko.md",
+   "sha256": "fb6fb3bd1b473e36ad543cd1a4f1c9991a3ba20d28669ebe6247fac0fefd3f93",
+   "bytes": 48431
+  },
+  {
+   "path": "SELECTION_PROTOCOL.ko.md",
+   "sha256": "8a5cb22afe6d27ff75095520155796e808cdb2ad05c70a9f72166cf54fc8c102",
+   "bytes": 8292
+  },
+  {
+   "path": "candidate_position_ledger.tsv",
+   "sha256": "d6adba7017edc0f2d61a0d60bd70b0f5b241dd68d5608020b7f2a0560a6edf5a",
+   "bytes": 14103
+  },
+  {
+   "path": "independence_audit.json",
+   "sha256": "e6ba0660b6b418d0b716eebd262c1f6ef506a6b480f2aa9419594691784139d0",
+   "bytes": 45275
+  },
+  {
+   "path": "independence_audit.tsv",
+   "sha256": "4dd3a92bbc82e4ba8772aa1f3175657de5603950e15be8af91809043979b98fc",
+   "bytes": 12341
+  },
+  {
+   "path": "pair_results.tsv",
+   "sha256": "d7b869fb55d261fb2ca84e68b0d12f6a9373233a213f7012543a21626e4ccde5",
+   "bytes": 17613
+  },
+  {
+   "path": "panel_summary.json",
+   "sha256": "5894153e1ec96f9f45126b6bbf4b9106f3aa55946ddfd60e194963e71835e5ff",
+   "bytes": 20759
+  },
+  {
+   "path": "position_results.tsv",
+   "sha256": "e46964caa3ba056255e4b9265d216ccab248a82941ea02bf19a94edcc7066cdc",
+   "bytes": 71108
+  },
+  {
+   "path": "pre_registration.json",
+   "sha256": "ca1eb9d9f43adf6c1a50a8971eb9d56ac8903fe3f9ee3de7de10bc3c09c3edf2",
+   "bytes": 139881
+  },
+  {
+   "path": "w3_column_contract.json",
+   "sha256": "012b1a2e4bc7f77897487c00d47bf85fa12ed759d4af48fe107cdb89eedb5e61",
+   "bytes": 6234
+  },
+  {
+   "path": "w3_column_contract.md",
+   "sha256": "f15f94b4857839c57026c928254d396c5898e080482a24fc45619b908e794ed9",
+   "bytes": 4679
+  }
+ ],
+ "file_count": 11,
+ "total_bytes": 388716
+}

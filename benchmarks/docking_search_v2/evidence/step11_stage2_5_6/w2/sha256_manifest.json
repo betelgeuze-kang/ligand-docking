@@ -1,0 +1,87 @@
+{
+  "files": [
+    {
+      "bytes": 9176,
+      "path": "REPORT.ko.md",
+      "sha256": "03c61346f3ba41f7d5863323972bdeeeb4e93b5b8fe4d0aa00bad4b8920429ac"
+    },
+    {
+      "bytes": 10265,
+      "path": "SELECTION_PROTOCOL.ko.md",
+      "sha256": "8a79c70ce845d87fe9b14ee8e7daa4d51a04ccaed8aa2d9be3e8876bf1bb198e"
+    },
+    {
+      "bytes": 35013,
+      "path": "all_position_ledger.tsv",
+      "sha256": "dbaf0586a9ff7d145af360329ffeb171ae33de71dfcfb64207a998d09869f0c0"
+    },
+    {
+      "bytes": 75832,
+      "path": "ambiguity_failure_analysis.json",
+      "sha256": "3f8f352bf5a2a1e0258ba4b92769fc57a26cb825c98f98fcd04131c89ba45ff2"
+    },
+    {
+      "bytes": 68778,
+      "path": "candidate_pool_ledger.tsv",
+      "sha256": "aa7f4ecc3aa9bb274ba782e87cc18fc2385b1ea49c1f89de6899db2352bc099c"
+    },
+    {
+      "bytes": 13162,
+      "path": "candidate_position_ledger.tsv",
+      "sha256": "6c67f2940c67645ae3cebff8097729861940421dcff3045802ff78e2fc9beed5"
+    },
+    {
+      "bytes": 647,
+      "path": "group_summary.tsv",
+      "sha256": "eb7d790f3ef9c71f34dcb7ac66a9e26f18654ef2f684b891f04b57f6118f8d68"
+    },
+    {
+      "bytes": 71740,
+      "path": "independence_audit.json",
+      "sha256": "a59e498effb911f6e2054b09241f026dbf98b111d77a7b15b5f8ed89b10286d3"
+    },
+    {
+      "bytes": 11524,
+      "path": "independence_audit.tsv",
+      "sha256": "278344ddf6ef8b441575dc3ce444eb5da9eb140cab5b8a516d6e0e807c2391e8"
+    },
+    {
+      "bytes": 11843,
+      "path": "pair_results.tsv",
+      "sha256": "7727fd84ab8f9b6cc26a5608a56286f34211bb3f80d69cf1698b47b15754c3f8"
+    },
+    {
+      "bytes": 2986,
+      "path": "pair_target_summary.tsv",
+      "sha256": "dbe577149d0868a6a949096503eebb4f3072d281b576a455bcaf9335d87b4a5d"
+    },
+    {
+      "bytes": 20270,
+      "path": "panel_summary.json",
+      "sha256": "dc48eda7cd8366105599b3f05c3bda69d22354e9b22621a64d4b7feb9c6a819e"
+    },
+    {
+      "bytes": 67965,
+      "path": "position_results.tsv",
+      "sha256": "44a92eb7318fd467e265340cc865a8b6af06c76187f30268db1f2ddb5a5aa797"
+    },
+    {
+      "bytes": 349067,
+      "path": "pre_registration.json",
+      "sha256": "f39f96e3f4d1469cdadef1972dfb40cd3348682799bf554bae1f1b82a15e10c0"
+    },
+    {
+      "bytes": 6778,
+      "path": "w3_column_contract.json",
+      "sha256": "fbfbacdf42dae435f0bd5acbe504a3d6d60a59901c3a86fb7d16df94ab129d42"
+    },
+    {
+      "bytes": 4265,
+      "path": "w3_column_contract.md",
+      "sha256": "e2cc3aac8610ec9534af08a476f7dc1341be5b261653402d17dd65af6b1ddf4a"
+    }
+  ],
+  "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+  "pre_registration_commit": "4da9645015788d526658416db2e7c92f1bfa4626",
+  "schema_id": "betelgeuze.step11_stage2_5_6_w2_sha256_manifest/1.0.0"
+}

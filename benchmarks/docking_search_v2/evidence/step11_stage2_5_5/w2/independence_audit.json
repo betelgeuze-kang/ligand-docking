@@ -1,0 +1,2474 @@
+{
+ "schema_id": "betelgeuze.step11_stage2_5_5_w2_independence_audit/1.0.0",
+ "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+ "frozen_independence_audit": {
+  "candidate_roster_pdbs": 21,
+  "old31_unique_pdbs": 60,
+  "old31_pdb_overlap": [],
+  "prior17_panel_pdbs": 20,
+  "prior17_panel_pdb_overlap": [],
+  "domain_review_97_count": 97,
+  "domain_review_97_pdb_overlap": [],
+  "strict277_count": 277,
+  "strict277_pdb_overlap": [],
+  "all573_count": 573,
+  "all573_pdb_overlap": [],
+  "prior_alt_rows": 7233,
+  "prior_alt_unique_pdbs": 2179,
+  "prior_alt_pdb_overlap": [],
+  "prior_local_cif_files_scanned": 2487,
+  "prior_local_cif_unique_pdbs": 2413,
+  "prior_local_cif_pdb_overlap": [],
+  "prior_local_cif_inventory_sources": {
+   "w2/prior_cif": 2181,
+   "w2/control_cif": 18
+  },
+  "prior_reference_fasta_sequences": 4775,
+  "prior_reference_fasta_sha256": "2efa569bd908f328cb7cb595c5cc2d50c48bcc7872ec495236a63aae0e60ab34",
+  "prior_reference_exact_sequence_match_pdbs_in_candidate_pool": {
+   "1AFK": [
+    {
+     "chain_id": "1AFK_A_124",
+     "length": 124,
+     "source": "prior_reference_fasta"
+    }
+   ],
+   "1AN5": [
+    {
+     "chain_id": "1AN5_A_264",
+     "length": 264,
+     "source": "prior_reference_fasta"
+    }
+   ],
+   "1AXW": [
+    {
+     "chain_id": "1AXW_A_264",
+     "length": 264,
+     "source": "prior_reference_fasta"
+    }
+   ],
+   "1GSY": [
+    {
+     "chain_id": "1GSY_A_209",
+     "length": 209,
+     "source": "prior_reference_fasta"
+    }
+   ],
+   "1I0X": [
+    {
+     "chain_id": "1I0X_A_104",
+     "length": 104,
+     "source": "prior_reference_fasta"
+    }
+   ]
+  },
+  "prior_alt_exact_sequence_match_pdbs_in_candidate_pool": {},
+  "old31_control_cif_files_resolved": 82,
+  "old31_control_sequences_hashed": 135,
+  "prior17_panel_sequences_hashed": 16,
+  "candidate_PDB_pair_overlap_with_old31_or_prior17_pairs": 0,
+  "old31_pair_count": 31,
+  "prior17_pair_count": 17,
+  "old31_pairs": [
+   {
+    "panel": "old13",
+    "pair_id": "P_01",
+    "query_pdb": "3PTB",
+    "reference_pdb": "1A0J"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "P_02",
+    "query_pdb": "4DFR",
+    "reference_pdb": "1RX2"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "P_03",
+    "query_pdb": "1M17",
+    "reference_pdb": "4HJO"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "P_04",
+    "query_pdb": "1HSG",
+    "reference_pdb": "4PHV"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "P_05",
+    "query_pdb": "3PTB",
+    "reference_pdb": "1DWB"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "P_06",
+    "query_pdb": "1DWB",
+    "reference_pdb": "1F0R"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_01",
+    "query_pdb": "1STP",
+    "reference_pdb": "1MBN"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_02",
+    "query_pdb": "1FKB",
+    "reference_pdb": "7TIM"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_03",
+    "query_pdb": "1RBP",
+    "reference_pdb": "1CYO"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_04",
+    "query_pdb": "1GKY",
+    "reference_pdb": "1BLS"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_05",
+    "query_pdb": "1K3U",
+    "reference_pdb": "1AKE"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_06",
+    "query_pdb": "4MDH",
+    "reference_pdb": "1KZN"
+   },
+   {
+    "panel": "old13",
+    "pair_id": "N_07",
+    "query_pdb": "2BXD",
+    "reference_pdb": "2BXG"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "P_07",
+    "query_pdb": "1BN1",
+    "reference_pdb": "2H15"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "P_08",
+    "query_pdb": "1U72",
+    "reference_pdb": "4M6J"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "P_09",
+    "query_pdb": "4EY6",
+    "reference_pdb": "4EY5"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "P_10",
+    "query_pdb": "1ATP",
+    "reference_pdb": "1Q8W"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "P_11",
+    "query_pdb": "1EC0",
+    "reference_pdb": "1HVR"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "N_08",
+    "query_pdb": "1A6M",
+    "reference_pdb": "1GX8"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "N_09",
+    "query_pdb": "1PRO",
+    "reference_pdb": "5CYT"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "N_10",
+    "query_pdb": "3CS9",
+    "reference_pdb": "1OPL"
+   },
+   {
+    "panel": "new9",
+    "pair_id": "N_11",
+    "query_pdb": "1H9Z",
+    "reference_pdb": "1N5U"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "P_12",
+    "query_pdb": "1CIM",
+    "reference_pdb": "2WEJ"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "P_13",
+    "query_pdb": "1CX2",
+    "reference_pdb": "3LN1"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "P_14",
+    "query_pdb": "1D4S",
+    "reference_pdb": "1HXW"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "P_15",
+    "query_pdb": "1ERE",
+    "reference_pdb": "1ERR"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "N_12",
+    "query_pdb": "1HHO",
+    "reference_pdb": "1B8Y"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "N_13",
+    "query_pdb": "1H4W",
+    "reference_pdb": "2ZJM"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "N_14",
+    "query_pdb": "1BZP",
+    "reference_pdb": "1S3V"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "N_15",
+    "query_pdb": "1HA2",
+    "reference_pdb": "2BXM"
+   },
+   {
+    "panel": "fresh9",
+    "pair_id": "N_16",
+    "query_pdb": "2BXC",
+    "reference_pdb": "2BXF"
+   }
+  ],
+  "prior17_pairs": [
+   {
+    "pair_id": "P_01",
+    "group": "multi_position_positive_site_matched",
+    "query_pdb": "1AQW",
+    "reference_pdb": "1GSY",
+    "query_target_ligand_ccd": "GSH",
+    "reference_target_ligand_ccd": "GSH",
+    "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "success_rule_id": "multiposition_positive_support"
+   },
+   {
+    "pair_id": "P_02",
+    "group": "multi_position_positive_site_matched",
+    "query_pdb": "1BIR",
+    "reference_pdb": "1I0X",
+    "query_target_ligand_ccd": "2GP",
+    "reference_target_ligand_ccd": "2GP",
+    "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "success_rule_id": "multiposition_positive_support"
+   },
+   {
+    "pair_id": "P_03",
+    "group": "multi_position_positive_site_matched",
+    "query_pdb": "1AXW",
+    "reference_pdb": "1KCE",
+    "query_target_ligand_ccd": "UMP",
+    "reference_target_ligand_ccd": "UMP",
+    "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "success_rule_id": "multiposition_positive_support"
+   },
+   {
+    "pair_id": "P_04",
+    "group": "multi_position_positive_site_matched",
+    "query_pdb": "1ETA",
+    "reference_pdb": "1F86",
+    "query_target_ligand_ccd": "T44",
+    "reference_target_ligand_ccd": "T44",
+    "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "success_rule_id": "multiposition_positive_support"
+   },
+   {
+    "pair_id": "P_05",
+    "group": "multi_position_positive_site_matched",
+    "query_pdb": "1HK1",
+    "reference_pdb": "1HK2",
+    "query_target_ligand_ccd": "T44",
+    "reference_target_ligand_ccd": "T44",
+    "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "success_rule_id": "multiposition_positive_support"
+   },
+   {
+    "pair_id": "P_06",
+    "group": "multi_position_positive_site_matched",
+    "query_pdb": "1AQW",
+    "reference_pdb": "6Y1E",
+    "query_target_ligand_ccd": "GSH",
+    "reference_target_ligand_ccd": "GSH",
+    "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "success_rule_id": "multiposition_positive_support"
+   },
+   {
+    "pair_id": "P_07",
+    "group": "annotation_selected_unique_site_positive",
+    "query_pdb": "2BXQ",
+    "reference_pdb": "2BXK",
+    "query_target_ligand_ccd": "IMN",
+    "reference_target_ligand_ccd": "IMN",
+    "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "success_rule_id": "exact_expected_call"
+   },
+   {
+    "pair_id": "S_01",
+    "group": "single_position_positive",
+    "query_pdb": "1HK4",
+    "reference_pdb": "1HK5",
+    "query_target_ligand_ccd": "T44",
+    "reference_target_ligand_ccd": "T44",
+    "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "success_rule_id": "exact_expected_call"
+   },
+   {
+    "pair_id": "S_02",
+    "group": "single_position_positive",
+    "query_pdb": "4ZBR",
+    "reference_pdb": "5DBY",
+    "query_target_ligand_ccd": "DIF",
+    "reference_target_ligand_ccd": "DIF",
+    "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "success_rule_id": "exact_expected_call"
+   },
+   {
+    "pair_id": "S_03",
+    "group": "single_position_positive",
+    "query_pdb": "2VDB",
+    "reference_pdb": "5DBY",
+    "query_target_ligand_ccd": "NPS",
+    "reference_target_ligand_ccd": "NPS",
+    "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "success_rule_id": "exact_expected_call"
+   },
+   {
+    "pair_id": "A_01",
+    "group": "ambiguous_multi_position",
+    "query_pdb": "1HK1",
+    "reference_pdb": "1HK4",
+    "query_target_ligand_ccd": "T44",
+    "reference_target_ligand_ccd": "T44",
+    "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+    "success_rule_id": "exact_expected_call"
+   },
+   {
+    "pair_id": "A_02",
+    "group": "ambiguous_multi_position",
+    "query_pdb": "4Z69",
+    "reference_pdb": "4ZBQ",
+    "query_target_ligand_ccd": "DIF",
+    "reference_target_ligand_ccd": "DIF",
+    "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+    "success_rule_id": "exact_expected_call"
+   },
+   {
+    "pair_id": "N_01",
+    "group": "domain_matched_pocket_discordant_negative",
+    "query_pdb": "4ZBR",
+    "reference_pdb": "5DBY",
+    "query_target_ligand_ccd": "DIF",
+    "reference_target_ligand_ccd": "NPS",
+    "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "success_rule_id": "exact_expected_call"
+   },
+   {
+    "pair_id": "N_02",
+    "group": "domain_matched_pocket_discordant_negative",
+    "query_pdb": "1HK4",
+    "reference_pdb": "2VDB",
+    "query_target_ligand_ccd": "T44",
+    "reference_target_ligand_ccd": "NPS",
+    "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "success_rule_id": "exact_expected_call"
+   },
+   {
+    "pair_id": "N_03",
+    "group": "domain_matched_pocket_discordant_negative",
+    "query_pdb": "1HK5",
+    "reference_pdb": "5DBY",
+    "query_target_ligand_ccd": "T44",
+    "reference_target_ligand_ccd": "NPS",
+    "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "success_rule_id": "exact_expected_call"
+   },
+   {
+    "pair_id": "N_04",
+    "group": "nonhomolog_negative",
+    "query_pdb": "1I0X",
+    "reference_pdb": "1F86",
+    "query_target_ligand_ccd": "2GP",
+    "reference_target_ligand_ccd": "T44",
+    "expected_primary_call": "NO_DOMAIN_HIT",
+    "success_rule_id": "exact_expected_call"
+   },
+   {
+    "pair_id": "N_05",
+    "group": "nonhomolog_negative",
+    "query_pdb": "1AQW",
+    "reference_pdb": "1ETA",
+    "query_target_ligand_ccd": "GSH",
+    "reference_target_ligand_ccd": "T44",
+    "expected_primary_call": "NO_DOMAIN_HIT",
+    "success_rule_id": "exact_expected_call"
+   }
+  ],
+  "forbidden_observed_case_ids_not_reused": [
+   "N_15",
+   "P_09",
+   "P_15",
+   "P_02",
+   "S_03",
+   "A_01",
+   "A_02",
+   "N_03"
+  ],
+  "old_failures_preserved": [
+   "P_02",
+   "P_03",
+   "N_10",
+   "N_15",
+   "S_03",
+   "A_01",
+   "A_02",
+   "N_03"
+  ],
+  "prior_pool": {
+   "prior_stage254_candidate_cif_count": 54,
+   "prior_stage254_candidate_list": [
+    "10GS",
+    "11BA",
+    "11BG",
+    "1AFK",
+    "1AN5",
+    "1AQW",
+    "1AXW",
+    "1BIR",
+    "1BQ1",
+    "1CH0",
+    "1ETA",
+    "1ETB",
+    "1F86",
+    "1GSY",
+    "1HK1",
+    "1HK2",
+    "1HK3",
+    "1HK4",
+    "1HK5",
+    "1HVY",
+    "1I0X",
+    "1ICT",
+    "1KBN",
+    "1KCE",
+    "1SN0",
+    "1SN5",
+    "2BX8",
+    "2BXB",
+    "2BXE",
+    "2BXI",
+    "2BXK",
+    "2BXN",
+    "2BXO",
+    "2BXQ",
+    "2VCV",
+    "2VDB",
+    "2VUF",
+    "32LY",
+    "32MA",
+    "3CSI",
+    "4J2V",
+    "4LUF",
+    "4LUH",
+    "4Z69",
+    "4ZBQ",
+    "4ZBR",
+    "5DBY",
+    "5OSW",
+    "6HN0",
+    "6Y1E",
+    "8BSG",
+    "8RCP",
+    "9EOS",
+    "9IK6"
+   ],
+   "prior_stage254_selected_panel_pdbs": [
+    "1AQW",
+    "1AXW",
+    "1BIR",
+    "1ETA",
+    "1F86",
+    "1GSY",
+    "1HK1",
+    "1HK2",
+    "1HK4",
+    "1HK5",
+    "1I0X",
+    "1KCE",
+    "2BXK",
+    "2BXQ",
+    "2VDB",
+    "4Z69",
+    "4ZBQ",
+    "4ZBR",
+    "5DBY",
+    "6Y1E"
+   ],
+   "prior_stage254_unused_candidate_pdbs": [
+    "10GS",
+    "11BA",
+    "11BG",
+    "1AFK",
+    "1AN5",
+    "1BQ1",
+    "1CH0",
+    "1ETB",
+    "1HK3",
+    "1HVY",
+    "1ICT",
+    "1KBN",
+    "1SN0",
+    "1SN5",
+    "2BX8",
+    "2BXB",
+    "2BXE",
+    "2BXI",
+    "2BXN",
+    "2BXO",
+    "2VCV",
+    "2VUF",
+    "32LY",
+    "32MA",
+    "3CSI",
+    "4J2V",
+    "4LUF",
+    "4LUH",
+    "5OSW",
+    "6HN0",
+    "8BSG",
+    "8RCP",
+    "9EOS",
+    "9IK6"
+   ],
+   "selected_stage255_pdbs": [
+    "10GS",
+    "11BA",
+    "11BG",
+    "1BQ1",
+    "1CH0",
+    "1ETB",
+    "1HVY",
+    "1ICT",
+    "1KBN",
+    "1SN0",
+    "1SN5",
+    "2VCV",
+    "32LY",
+    "32MA",
+    "3CSI",
+    "4J2V",
+    "4LUF",
+    "4LUH",
+    "5OSW",
+    "6HN0",
+    "8BSG"
+   ],
+   "selected_pdbs_were_unused_in_prior_panel": [
+    "10GS",
+    "11BA",
+    "11BG",
+    "1BQ1",
+    "1CH0",
+    "1ETB",
+    "1HVY",
+    "1ICT",
+    "1KBN",
+    "1SN0",
+    "1SN5",
+    "2VCV",
+    "32LY",
+    "32MA",
+    "3CSI",
+    "4J2V",
+    "4LUF",
+    "4LUH",
+    "5OSW",
+    "6HN0",
+    "8BSG"
+   ],
+   "note": "Stage 2.5.5 panel uses only structures that were never selected/evaluated in the prior 17-pair or older control panels; all 54 candidate PDBs were present in the Stage 2.5.4 selection cache, and no prior outcome for the selected structures exists."
+  }
+ },
+ "sequence_overlap_audit": {
+  "10GS": {
+   "chain_id": "10GS_A_208",
+   "length": 208,
+   "sha256_text": "f8ef3ce98f0a9e738ffc58c587c80375f6375a1494930dd603e8d05fde52ab27",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "11BA": {
+   "chain_id": "11BA_A_124",
+   "length": 124,
+   "sha256_text": "caa8dfb3568e9afcd9bb19099cba6dc30511a4919a0e8b0baef0d6b447acc1dd",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "11BG": {
+   "chain_id": "11BG_A_124",
+   "length": 124,
+   "sha256_text": "caa8dfb3568e9afcd9bb19099cba6dc30511a4919a0e8b0baef0d6b447acc1dd",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "1BQ1": {
+   "chain_id": "1BQ1_A_264",
+   "length": 264,
+   "sha256_text": "4f6bd88e826bfb727e46640229d04517dd64c02db6193656e0ef9e4b39d8ff18",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "1CH0": {
+   "chain_id": "1CH0_A_104",
+   "length": 104,
+   "sha256_text": "9e8294e5f603055e4b00fe5cd7cff912ea8f5e27d204dc04cc40dd7b39a5d7b4",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "1ETB": {
+   "chain_id": "1ETB_1_118",
+   "length": 118,
+   "sha256_text": "df5198db25930ae7b6bc86cee0556003384c3a2d76b736c3de3212aaeb75723b",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "1HVY": {
+   "chain_id": "1HVY_A_288",
+   "length": 288,
+   "sha256_text": "c822414140a679d83302cb8888b8e9d743ab1ace4e6de38f951d5a933b83e18f",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "1ICT": {
+   "chain_id": "1ICT_A_116",
+   "length": 116,
+   "sha256_text": "e1eca46439c9cef245b70bd08bd9a21ab341bfdea38b2cb455c139680002494f",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "1KBN": {
+   "chain_id": "1KBN_A_209",
+   "length": 209,
+   "sha256_text": "ba599b9663c1374097c3b5f1ddd2e228af3c025ab15b8a7d228ec9ed68158a4f",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "1SN0": {
+   "chain_id": "1SN0_A_118",
+   "length": 118,
+   "sha256_text": "3793c7390ad82d0838adb59f734457e3a73b0b43fa981b274724cb462b8af08d",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "1SN5": {
+   "chain_id": "1SN5_A_118",
+   "length": 118,
+   "sha256_text": "3793c7390ad82d0838adb59f734457e3a73b0b43fa981b274724cb462b8af08d",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "2VCV": {
+   "chain_id": "2VCV_A_219",
+   "length": 219,
+   "sha256_text": "4ccfdf57ecd6e1eede8bf53e647af0edb26c67928c784c9cedd1672851356bb0",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "32LY": {
+   "chain_id": "32LY_A_578",
+   "length": 578,
+   "sha256_text": "e7ab14101cef0c82c9fd205f039cdd0a19cb92884823933656cc73d6e4f76a3c",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "32MA": {
+   "chain_id": "32MA_A_585",
+   "length": 585,
+   "sha256_text": "7e3b9045d035669104dbe726d53b466bc64c59b88af1cf4bcf0f01056faa774d",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "3CSI": {
+   "chain_id": "3CSI_A_209",
+   "length": 209,
+   "sha256_text": "96d5ff8f1d8fdf7e1db606880a95b138acb3967e091e6eae633688c384c4e489",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "4J2V": {
+   "chain_id": "4J2V_A_581",
+   "length": 581,
+   "sha256_text": "00974f2affb458df9868d9ce5c674124fdbdccebf5d20f510bdbd32bc441ccdf",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "4LUF": {
+   "chain_id": "4LUF_A_583",
+   "length": 583,
+   "sha256_text": "735cbe5038cc1ebd762a2161a6b1cd564199cd965e06be5f8926f5a6f5979271",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "4LUH": {
+   "chain_id": "4LUH_A_583",
+   "length": 583,
+   "sha256_text": "735cbe5038cc1ebd762a2161a6b1cd564199cd965e06be5f8926f5a6f5979271",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "5OSW": {
+   "chain_id": "5OSW_A_583",
+   "length": 583,
+   "sha256_text": "23279f0a5668c49f1b1720eaf46ffa61892126c1bf551ec310de3a5ccd893e47",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "6HN0": {
+   "chain_id": "6HN0_A_583",
+   "length": 583,
+   "sha256_text": "735cbe5038cc1ebd762a2161a6b1cd564199cd965e06be5f8926f5a6f5979271",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  },
+  "8BSG": {
+   "chain_id": "8BSG_A_584",
+   "length": 584,
+   "sha256_text": "bd34af5002b2a930e66164f1ca19d154f26010c3ea2f5429b7e0ed5d826f5f03",
+   "prior_reference_fasta_exact_matches": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_matches": [],
+   "prior17_panel_exact_matches": [],
+   "prior_reference_fasta_match_count": 0,
+   "old31_control_exact_match_count": 0,
+   "prior17_panel_exact_match_count": 0,
+   "strict_panel_exclusion_due_to_exact_sequence_match": false
+  }
+ },
+ "candidate_pool_audit": {
+  "prior_stage254_candidate_pdbs_total": 54,
+  "prior_stage254_selected_panel_pdbs_total": 20,
+  "prior_stage254_unused_candidate_pdbs_total": 34,
+  "unused_candidate_pdbs_with_exact_prior_sequence_match": [
+   "1AFK",
+   "1AN5",
+   "2BX8",
+   "2BXB",
+   "2BXI",
+   "2BXN",
+   "2BXO",
+   "8RCP",
+   "9EOS"
+  ],
+  "excluded_from_clean_unused_pool_due_to_exact_prior_sequence_match": [
+   "1AFK",
+   "1AN5",
+   "2BX8",
+   "2BXB",
+   "2BXI",
+   "2BXN",
+   "2BXO",
+   "8RCP",
+   "9EOS"
+  ],
+  "all_candidate_pdbs_with_exact_prior_sequence_match": [
+   "1AFK",
+   "1AN5",
+   "1AQW",
+   "1AXW",
+   "1BIR",
+   "1ETA",
+   "1F86",
+   "1GSY",
+   "1HK1",
+   "1HK2",
+   "1HK4",
+   "1HK5",
+   "1I0X",
+   "1KCE",
+   "2BX8",
+   "2BXB",
+   "2BXI",
+   "2BXK",
+   "2BXN",
+   "2BXO",
+   "2BXQ",
+   "2VDB",
+   "4Z69",
+   "4ZBQ",
+   "4ZBR",
+   "5DBY",
+   "6Y1E",
+   "8RCP",
+   "9EOS"
+  ],
+  "exact_prior_sequence_match_evidence": {
+   "10GS": [],
+   "11BA": [],
+   "11BG": [],
+   "1AFK": [
+    {
+     "chain_id": "1AFK_A_124",
+     "length": 124,
+     "source": "prior_reference_fasta"
+    }
+   ],
+   "1AN5": [
+    {
+     "chain_id": "1AN5_A_264",
+     "length": 264,
+     "source": "prior_reference_fasta"
+    },
+    {
+     "chain_id": "1AN5_A_264",
+     "length": 264,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1AXW"
+     ]
+    }
+   ],
+   "1AQW": [
+    {
+     "chain_id": "1AQW_A_209",
+     "length": 209,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1AQW",
+      "6Y1E"
+     ]
+    }
+   ],
+   "1AXW": [
+    {
+     "chain_id": "1AXW_A_264",
+     "length": 264,
+     "source": "prior_reference_fasta"
+    },
+    {
+     "chain_id": "1AXW_A_264",
+     "length": 264,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1AXW"
+     ]
+    }
+   ],
+   "1BIR": [
+    {
+     "chain_id": "1BIR_A_104",
+     "length": 104,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1BIR"
+     ]
+    }
+   ],
+   "1BQ1": [],
+   "1CH0": [],
+   "1ETA": [
+    {
+     "chain_id": "1ETA_1_128",
+     "length": 128,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1ETA"
+     ]
+    }
+   ],
+   "1ETB": [],
+   "1F86": [
+    {
+     "chain_id": "1F86_A_115",
+     "length": 115,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1F86"
+     ]
+    }
+   ],
+   "1GSY": [
+    {
+     "chain_id": "1GSY_A_209",
+     "length": 209,
+     "source": "prior_reference_fasta"
+    },
+    {
+     "chain_id": "1GSY_A_209",
+     "length": 209,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1GSY"
+     ]
+    }
+   ],
+   "1HK1": [
+    {
+     "chain_id": "1HK1_A_553",
+     "length": 553,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1HK1"
+     ]
+    }
+   ],
+   "1HK2": [
+    {
+     "chain_id": "1HK2_A_560",
+     "length": 560,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1HK2"
+     ]
+    }
+   ],
+   "1HK3": [],
+   "1HK4": [
+    {
+     "chain_id": "1HK4_A_582",
+     "length": 582,
+     "source": "old31_control_cif",
+     "matches": [
+      [
+       "2BXM",
+       "A",
+       582
+      ]
+     ]
+    },
+    {
+     "chain_id": "1HK4_A_582",
+     "length": 582,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1HK4"
+     ]
+    }
+   ],
+   "1HK5": [
+    {
+     "chain_id": "1HK5_A_582",
+     "length": 582,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1HK5"
+     ]
+    }
+   ],
+   "1HVY": [],
+   "1I0X": [
+    {
+     "chain_id": "1I0X_A_104",
+     "length": 104,
+     "source": "prior_reference_fasta"
+    },
+    {
+     "chain_id": "1I0X_A_104",
+     "length": 104,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1I0X"
+     ]
+    }
+   ],
+   "1ICT": [],
+   "1KBN": [],
+   "1KCE": [
+    {
+     "chain_id": "1KCE_A_264",
+     "length": 264,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1KCE"
+     ]
+    }
+   ],
+   "1SN0": [],
+   "1SN5": [],
+   "2BX8": [
+    {
+     "chain_id": "2BX8_A_578",
+     "length": 578,
+     "source": "old31_control_cif",
+     "matches": [
+      [
+       "2BXC",
+       "A",
+       578
+      ],
+      [
+       "2BXC",
+       "B",
+       578
+      ],
+      [
+       "2BXD",
+       "A",
+       578
+      ],
+      [
+       "2BXD",
+       "B",
+       578
+      ],
+      [
+       "2BXF",
+       "A",
+       578
+      ],
+      [
+       "2BXF",
+       "B",
+       578
+      ],
+      [
+       "2BXG",
+       "A",
+       578
+      ],
+      [
+       "2BXG",
+       "B",
+       578
+      ]
+     ]
+    }
+   ],
+   "2BXB": [
+    {
+     "chain_id": "2BXB_A_578",
+     "length": 578,
+     "source": "old31_control_cif",
+     "matches": [
+      [
+       "2BXC",
+       "A",
+       578
+      ],
+      [
+       "2BXC",
+       "B",
+       578
+      ],
+      [
+       "2BXD",
+       "A",
+       578
+      ],
+      [
+       "2BXD",
+       "B",
+       578
+      ],
+      [
+       "2BXF",
+       "A",
+       578
+      ],
+      [
+       "2BXF",
+       "B",
+       578
+      ],
+      [
+       "2BXG",
+       "A",
+       578
+      ],
+      [
+       "2BXG",
+       "B",
+       578
+      ]
+     ]
+    }
+   ],
+   "2BXE": [],
+   "2BXI": [
+    {
+     "chain_id": "2BXI_A_582",
+     "length": 582,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "2BXK",
+      "2BXQ"
+     ]
+    }
+   ],
+   "2BXK": [
+    {
+     "chain_id": "2BXK_A_582",
+     "length": 582,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "2BXK",
+      "2BXQ"
+     ]
+    }
+   ],
+   "2BXN": [
+    {
+     "chain_id": "2BXN_A_582",
+     "length": 582,
+     "source": "old31_control_cif",
+     "matches": [
+      [
+       "2BXM",
+       "A",
+       582
+      ]
+     ]
+    },
+    {
+     "chain_id": "2BXN_A_582",
+     "length": 582,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1HK4"
+     ]
+    }
+   ],
+   "2BXO": [
+    {
+     "chain_id": "2BXO_A_582",
+     "length": 582,
+     "source": "old31_control_cif",
+     "matches": [
+      [
+       "2BXM",
+       "A",
+       582
+      ]
+     ]
+    },
+    {
+     "chain_id": "2BXO_A_582",
+     "length": 582,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1HK4"
+     ]
+    }
+   ],
+   "2BXQ": [
+    {
+     "chain_id": "2BXQ_A_582",
+     "length": 582,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "2BXK",
+      "2BXQ"
+     ]
+    }
+   ],
+   "2VCV": [],
+   "2VDB": [
+    {
+     "chain_id": "2VDB_A_574",
+     "length": 574,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "2VDB"
+     ]
+    }
+   ],
+   "2VUF": [],
+   "32LY": [],
+   "32MA": [],
+   "3CSI": [],
+   "4J2V": [],
+   "4LUF": [],
+   "4LUH": [],
+   "4Z69": [
+    {
+     "chain_id": "4Z69_A_581",
+     "length": 581,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "4Z69"
+     ]
+    }
+   ],
+   "4ZBQ": [
+    {
+     "chain_id": "4ZBQ_A_580",
+     "length": 580,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "4ZBQ",
+      "4ZBR",
+      "5DBY"
+     ]
+    }
+   ],
+   "4ZBR": [
+    {
+     "chain_id": "4ZBR_A_580",
+     "length": 580,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "4ZBQ",
+      "4ZBR",
+      "5DBY"
+     ]
+    }
+   ],
+   "5DBY": [
+    {
+     "chain_id": "5DBY_A_580",
+     "length": 580,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "4ZBQ",
+      "4ZBR",
+      "5DBY"
+     ]
+    }
+   ],
+   "5OSW": [],
+   "6HN0": [],
+   "6Y1E": [
+    {
+     "chain_id": "6Y1E_A_209",
+     "length": 209,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1AQW",
+      "6Y1E"
+     ]
+    }
+   ],
+   "8BSG": [],
+   "8RCP": [
+    {
+     "chain_id": "8RCP_A_582",
+     "length": 582,
+     "source": "old31_control_cif",
+     "matches": [
+      [
+       "2BXM",
+       "A",
+       582
+      ]
+     ]
+    },
+    {
+     "chain_id": "8RCP_A_582",
+     "length": 582,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1HK4"
+     ]
+    }
+   ],
+   "9EOS": [
+    {
+     "chain_id": "9EOS_A_582",
+     "length": 582,
+     "source": "old31_control_cif",
+     "matches": [
+      [
+       "2BXM",
+       "A",
+       582
+      ]
+     ]
+    },
+    {
+     "chain_id": "9EOS_A_582",
+     "length": 582,
+     "source": "prior17_panel_sequence",
+     "matches": [
+      "1HK4"
+     ]
+    }
+   ],
+   "9IK6": []
+  },
+  "clean_unused_candidate_pdbs_total": 25,
+  "clean_unused_candidate_pdbs": [
+   "10GS",
+   "11BA",
+   "11BG",
+   "1BQ1",
+   "1CH0",
+   "1ETB",
+   "1HK3",
+   "1HVY",
+   "1ICT",
+   "1KBN",
+   "1SN0",
+   "1SN5",
+   "2BXE",
+   "2VCV",
+   "2VUF",
+   "32LY",
+   "32MA",
+   "3CSI",
+   "4J2V",
+   "4LUF",
+   "4LUH",
+   "5OSW",
+   "6HN0",
+   "8BSG",
+   "9IK6"
+  ],
+  "selected_pdbs_total": 21,
+  "clean_unused_not_selected_pdbs": [
+   "1HK3",
+   "2BXE",
+   "2VUF",
+   "9IK6"
+  ],
+  "clean_unused_not_selected_reason": "Not selected: same human serum albumin family homologs or redundant ligand-family coverage; no outcome metrics computed.",
+  "selected_pdbs_all_disjoint_from_old31_prior17_97_277_573_prior_alt_prior_local_cif": true,
+  "selected_pdbs_all_sequence_nonmatching_prior_reference_alt_old31_prior17": true
+ },
+ "ligand_overlap_audit": {
+  "panel_target_ccds": [
+   "2GP",
+   "DIF",
+   "DIU",
+   "GSH",
+   "LMR",
+   "LZ6",
+   "MLI",
+   "NPS",
+   "PLM",
+   "SIN",
+   "T3",
+   "T44",
+   "U2G",
+   "UMP",
+   "UPA",
+   "VWW"
+  ],
+  "old31_target_ccds_by_panel": {
+   "old13": [
+    "815",
+    "AQ4",
+    "BEN",
+    "IBP",
+    "MK1",
+    "MTX",
+    "NAP",
+    "RWF",
+    "VAC"
+   ],
+   "new9": [
+    "A88",
+    "AL5",
+    "ATP",
+    "B19",
+    "BED",
+    "GNT",
+    "HEC",
+    "HEM",
+    "HUP",
+    "M77",
+    "MYR",
+    "NDP",
+    "NIL",
+    "RTL",
+    "RWF",
+    "XK2"
+   ],
+   "fresh9": [
+    "BEN",
+    "CEL",
+    "DZP",
+    "EST",
+    "F1M",
+    "FB2",
+    "HEM",
+    "IMN",
+    "IN7",
+    "P1Z",
+    "PTS",
+    "RAL",
+    "RIT",
+    "S58",
+    "SWF",
+    "TPV",
+    "TQD"
+   ]
+  },
+  "old31_union_target_ccds": [
+   "815",
+   "A88",
+   "AL5",
+   "AQ4",
+   "ATP",
+   "B19",
+   "BED",
+   "BEN",
+   "CEL",
+   "DZP",
+   "EST",
+   "F1M",
+   "FB2",
+   "GNT",
+   "HEC",
+   "HEM",
+   "HUP",
+   "IBP",
+   "IMN",
+   "IN7",
+   "M77",
+   "MK1",
+   "MTX",
+   "MYR",
+   "NAP",
+   "NDP",
+   "NIL",
+   "P1Z",
+   "PTS",
+   "RAL",
+   "RIT",
+   "RTL",
+   "RWF",
+   "S58",
+   "SWF",
+   "TPV",
+   "TQD",
+   "VAC",
+   "XK2"
+  ],
+  "prior17_target_ccds": [
+   "2GP",
+   "DIF",
+   "GSH",
+   "IMN",
+   "NPS",
+   "T44",
+   "UMP"
+  ],
+  "direct_target_ccd_overlap_with_old31": [],
+  "direct_target_ccd_overlap_with_prior17": [
+   "2GP",
+   "DIF",
+   "GSH",
+   "NPS",
+   "T44",
+   "UMP"
+  ],
+  "notes": [
+   "Panel target ligands include CCDs also present in old control panels; target/ligand reuse is explicitly disclosed and is not treated as structural independence.",
+   "Independence is asserted at PDB-structure and full-chain-sequence level; no claim of ligand novelty is made."
+  ]
+ },
+ "literature_overlap_audit": {
+  "selected_panel_citations": {
+   "10GS": {
+    "title": "HUMAN GLUTATHIONE S-TRANSFERASE P1-1, COMPLEX WITH TER117",
+    "resolution": 2.2,
+    "citation_title": "The structures of human glutathione transferase P1-1 in complex with glutathione and various inhibitors at high resolution.",
+    "pubmed_id": 9398518,
+    "citation_year": 1997,
+    "struct_keywords": null
+   },
+   "11BA": {
+    "title": "BINDING OF A SUBSTRATE ANALOGUE TO A DOMAIN SWAPPING PROTEIN IN THE COMPLEX OF BOVINE SEMINAL RIBONUCLEASE WITH URIDYLYL-2',5'-ADENOSINE",
+    "resolution": 2.06,
+    "citation_title": "Binding of a substrate analog to a domain swapping protein: X-ray structure of the complex of bovine seminal ribonuclease with uridylyl(2',5')adenosine.",
+    "pubmed_id": 10082366,
+    "citation_year": 1998,
+    "struct_keywords": null
+   },
+   "11BG": {
+    "title": "A POTENTIAL ALLOSTERIC SUBSITE GENERATED BY DOMAIN SWAPPING IN BOVINE SEMINAL RIBONUCLEASE",
+    "resolution": 1.9,
+    "citation_title": "A potential allosteric subsite generated by domain swapping in bovine seminal ribonuclease.",
+    "pubmed_id": 10543951,
+    "citation_year": 1999,
+    "struct_keywords": null
+   },
+   "1BQ1": {
+    "title": "E. COLI THYMIDYLATE SYNTHASE MUTANT N177A IN COMPLEX WITH CB3717 AND 2'-DEOXYURIDINE 5'-MONOPHOSPHATE (DUMP)",
+    "resolution": 2.5,
+    "citation_title": "Inactivity of N229A thymidylate synthase due to water-mediated effects: isolating a late stage in methyl transfer.",
+    "pubmed_id": 9826509,
+    "citation_year": 1998,
+    "struct_keywords": null
+   },
+   "1CH0": {
+    "title": "RNASE T1 VARIANT WITH ALTERED GUANINE BINDING SEGMENT",
+    "resolution": 2.3,
+    "citation_title": "Structural analysis of an RNase T1 variant with an altered guanine binding segment.",
+    "pubmed_id": 10600381,
+    "citation_year": 1999,
+    "struct_keywords": null
+   },
+   "1ETB": {
+    "title": "THE X-RAY CRYSTAL STRUCTURE REFINEMENTS OF NORMAL HUMAN TRANSTHYRETIN AND THE AMYLOIDOGENIC VAL 30-->MET VARIANT TO 1.7 ANGSTROMS RESOLUTION",
+    "resolution": 1.7,
+    "citation_title": "The x-ray crystal structure refinements of normal human transthyretin and the amyloidogenic Val-30-->Met variant to 1.7-A resolution.",
+    "pubmed_id": 8428915,
+    "citation_year": 1993,
+    "struct_keywords": null
+   },
+   "1HVY": {
+    "title": "Human thymidylate synthase complexed with dUMP and Raltitrexed, an antifolate drug, is in the closed conformation",
+    "resolution": 1.9,
+    "citation_title": "Human thymidylate synthase is in the closed conformation when complexed with dUMP and raltitrexed, an antifolate drug",
+    "pubmed_id": 11329255,
+    "citation_year": 2001,
+    "struct_keywords": null
+   },
+   "1ICT": {
+    "title": "MONOCLINIC FORM OF HUMAN TRANSTHYRETIN COMPLEXED WITH THYROXINE (T4)",
+    "resolution": 3.0,
+    "citation_title": "Structure of a new polymorphic monoclinic form of human transthyretin at 3 A resolution reveals a mixed complex between unliganded and T4-bound tetramers of TTR.",
+    "pubmed_id": 11418763,
+    "citation_year": 2001,
+    "struct_keywords": null
+   },
+   "1KBN": {
+    "title": "Glutathione transferase mutant",
+    "resolution": 2.0,
+    "citation_title": "Crystal Structure of Glutathione transferase mutant",
+    "pubmed_id": null,
+    "citation_year": null,
+    "struct_keywords": null
+   },
+   "1SN0": {
+    "title": "Crystal Structure Of Sea Bream Transthyretin in complex with thyroxine At 1.9A Resolution",
+    "resolution": 1.9,
+    "citation_title": "High resolution crystal structures of piscine transthyretin reveal different binding modes for triiodothyronine and thyroxine.",
+    "pubmed_id": 15082720,
+    "citation_year": 2004,
+    "struct_keywords": null
+   },
+   "1SN5": {
+    "title": "Crystal Structure of Sea Bream Transthyretin in complex with Triiodothyronine at 1.90A Resolution",
+    "resolution": 1.9,
+    "citation_title": "High resolution crystal structures of piscine transthyretin reveal different binding modes for triiodothyronine and thyroxine.",
+    "pubmed_id": 15082720,
+    "citation_year": 2004,
+    "struct_keywords": null
+   },
+   "2VCV": {
+    "title": "Glutathione transferase A3-3 in complex with glutathione and delta-4- androstene-3-17-dione",
+    "resolution": 1.8,
+    "citation_title": "Structural Basis for Featuring of Steroid Isomerase Activity in Alpha Class Glutathione Transferases.",
+    "pubmed_id": 20083122,
+    "citation_year": 2010,
+    "struct_keywords": null
+   },
+   "32LY": {
+    "title": "Complex of Duck Serum Albumin with naproxen",
+    "resolution": 1.65,
+    "citation_title": "The crystal structures of avian serum albumin from domesticated birds.",
+    "pubmed_id": 43050946,
+    "citation_year": 2026,
+    "struct_keywords": null
+   },
+   "32MA": {
+    "title": "Complex of Turkey Serum Albumin with naproxen",
+    "resolution": 1.97,
+    "citation_title": "The crystal structures of avian serum albumin from domesticated birds.",
+    "pubmed_id": 43050946,
+    "citation_year": 2026,
+    "struct_keywords": null
+   },
+   "3CSI": {
+    "title": "Crystal Structure of the Glutathione Transferase Pi allelic variant*C, I104V/A113V, in complex with the Chlorambucil-Glutathione Conjugate",
+    "resolution": 1.9,
+    "citation_title": "The anti-cancer drug chlorambucil as a substrate for the human polymorphic enzyme glutathione transferase P1-1: kinetic properties and crystallographic characterisation of allelic variants.",
+    "pubmed_id": 18511072,
+    "citation_year": 2008,
+    "struct_keywords": null
+   },
+   "4J2V": {
+    "title": "Crystal Structure of Equine Serum Albumin in complex with 3,5-diiodosalicylic acid",
+    "resolution": 2.12,
+    "citation_title": "Crystallographic studies of the complexes of bovine and equine serum albumin with 3,5-diiodosalicylic acid.",
+    "pubmed_id": 23769932,
+    "citation_year": 2013,
+    "struct_keywords": null
+   },
+   "4LUF": {
+    "title": "Crystal Structure of Ovine Serum Albumin",
+    "resolution": 2.3,
+    "citation_title": "Crystal structure of ovine serum albumin and its complex with 3,5-diiodosalicylic acid",
+    "pubmed_id": null,
+    "citation_year": null,
+    "struct_keywords": null
+   },
+   "4LUH": {
+    "title": "Complex of ovine serum albumin with 3,5-diiodosalicylic acid",
+    "resolution": 2.2,
+    "citation_title": "Crystal structure of ovine serum albumin and its complex with 3,5-diiodosalicylic acid",
+    "pubmed_id": null,
+    "citation_year": null,
+    "struct_keywords": null
+   },
+   "5OSW": {
+    "title": "Structure of caprine serum albumin in complex with 3,5-diiodosalicylic acid",
+    "resolution": 1.78,
+    "citation_title": "Crystal structures of serum albumins from domesticated ruminants and their complexes with 3,5-diiodosalicylic acid.",
+    "pubmed_id": 29095162,
+    "citation_year": 2017,
+    "struct_keywords": null
+   },
+   "6HN0": {
+    "title": "Complex of Ovine Serum Albumin with diclofenac",
+    "resolution": 2.12,
+    "citation_title": "Structural Investigation of Diclofenac Binding to Ovine, Caprine, and Leporine Serum Albumins.",
+    "pubmed_id": 36675044,
+    "citation_year": 2023,
+    "struct_keywords": null
+   },
+   "8BSG": {
+    "title": "COMPLEX OF LEPORINE SERUM ALBUMIN WITH DICLOFENAC",
+    "resolution": 1.89,
+    "citation_title": "Structural Investigation of Diclofenac Binding to Ovine, Caprine, and Leporine Serum Albumins.",
+    "pubmed_id": 36675044,
+    "citation_year": 2023,
+    "struct_keywords": null
+   }
+  },
+  "old31_citation_records_resolved": 82,
+  "selected_pubmed_id_overlap_with_prior17": [
+   "8428915"
+  ],
+  "selected_pubmed_id_overlap_with_old31": [],
+  "selected_title_overlap_with_prior17": [
+   "the x-ray crystal structure refinements of normal human transthyretin and the amyloidogenic val-30-->met variant to 1.7-a resolution."
+  ],
+  "selected_title_overlap_with_old31": [],
+  "note": "Publication-level overlap is reported separately from PDB/sequence independence; overlapping papers do not imply reuse of an observed control pair."
+ },
+ "rows": [
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "10GS",
+   "roles": [
+    "query"
+   ],
+   "pair_ids": [
+    "M55_M07"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/10GS.cif.gz",
+   "cif_sha256": "162fdbbd2f385c9a69061d7a9d3cd7bdfa1a336e5698edb61cf6548e5507cd6a",
+   "cif_bytes": 99971,
+   "sequence_id": "10GS_A_208",
+   "sequence_length": 208,
+   "sequence_sha256": "f8ef3ce98f0a9e738ffc58c587c80375f6375a1494930dd603e8d05fde52ab27",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 9398518,
+   "citation_year": 1997,
+   "title": "HUMAN GLUTATHIONE S-TRANSFERASE P1-1, COMPLEX WITH TER117",
+   "citation_title": "The structures of human glutathione transferase P1-1 in complex with glutathione and various inhibitors at high resolution."
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "11BA",
+   "roles": [
+    "query"
+   ],
+   "pair_ids": [
+    "M55_N03"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/11BA.cif.gz",
+   "cif_sha256": "3326b47afb232d9a77f1ca70e81fbc0f7cc09aa721ce57ba24bde7fda5ef329e",
+   "cif_bytes": 66156,
+   "sequence_id": "11BA_A_124",
+   "sequence_length": 124,
+   "sequence_sha256": "caa8dfb3568e9afcd9bb19099cba6dc30511a4919a0e8b0baef0d6b447acc1dd",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 10082366,
+   "citation_year": 1998,
+   "title": "BINDING OF A SUBSTRATE ANALOGUE TO A DOMAIN SWAPPING PROTEIN IN THE COMPLEX OF BOVINE SEMINAL RIBONUCLEASE WITH URIDYLYL-2',5'-ADENOSINE",
+   "citation_title": "Binding of a substrate analog to a domain swapping protein: X-ray structure of the complex of bovine seminal ribonuclease with uridylyl(2',5')adenosine."
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "11BG",
+   "roles": [
+    "reference"
+   ],
+   "pair_ids": [
+    "M55_N03"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/11BG.cif.gz",
+   "cif_sha256": "b291d0350bb8e23600b27ac3a317e2d9cb24afd713f1ca1184350f887e3237ec",
+   "cif_bytes": 68745,
+   "sequence_id": "11BG_A_124",
+   "sequence_length": 124,
+   "sequence_sha256": "caa8dfb3568e9afcd9bb19099cba6dc30511a4919a0e8b0baef0d6b447acc1dd",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 10543951,
+   "citation_year": 1999,
+   "title": "A POTENTIAL ALLOSTERIC SUBSITE GENERATED BY DOMAIN SWAPPING IN BOVINE SEMINAL RIBONUCLEASE",
+   "citation_title": "A potential allosteric subsite generated by domain swapping in bovine seminal ribonuclease."
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "1BQ1",
+   "roles": [
+    "query"
+   ],
+   "pair_ids": [
+    "M55_M04"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/1BQ1.cif.gz",
+   "cif_sha256": "e2f6939045d250e32d31e44a171886b04cd5686f18dbdc2023f15290cfd52875",
+   "cif_bytes": 155455,
+   "sequence_id": "1BQ1_A_264",
+   "sequence_length": 264,
+   "sequence_sha256": "4f6bd88e826bfb727e46640229d04517dd64c02db6193656e0ef9e4b39d8ff18",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 9826509,
+   "citation_year": 1998,
+   "title": "E. COLI THYMIDYLATE SYNTHASE MUTANT N177A IN COMPLEX WITH CB3717 AND 2'-DEOXYURIDINE 5'-MONOPHOSPHATE (DUMP)",
+   "citation_title": "Inactivity of N229A thymidylate synthase due to water-mediated effects: isolating a late stage in methyl transfer."
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "1CH0",
+   "roles": [
+    "query"
+   ],
+   "pair_ids": [
+    "M55_N05"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/1CH0.cif.gz",
+   "cif_sha256": "2e27c2320bd9217a16879b8512234ef33d2bf7e028cb06070eb21df234272027",
+   "cif_bytes": 78909,
+   "sequence_id": "1CH0_A_104",
+   "sequence_length": 104,
+   "sequence_sha256": "9e8294e5f603055e4b00fe5cd7cff912ea8f5e27d204dc04cc40dd7b39a5d7b4",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 10600381,
+   "citation_year": 1999,
+   "title": "RNASE T1 VARIANT WITH ALTERED GUANINE BINDING SEGMENT",
+   "citation_title": "Structural analysis of an RNase T1 variant with an altered guanine binding segment."
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "1ETB",
+   "roles": [
+    "query",
+    "reference"
+   ],
+   "pair_ids": [
+    "M55_M02",
+    "M55_M03",
+    "M55_M08",
+    "M55_N04"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/1ETB.cif.gz",
+   "cif_sha256": "c25b0af7090fe195773c4fbfe560c580fa44b75d8a00b375e51581e3cdc2b3aa",
+   "cif_bytes": 64505,
+   "sequence_id": "1ETB_1_118",
+   "sequence_length": 118,
+   "sequence_sha256": "df5198db25930ae7b6bc86cee0556003384c3a2d76b736c3de3212aaeb75723b",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 8428915,
+   "citation_year": 1993,
+   "title": "THE X-RAY CRYSTAL STRUCTURE REFINEMENTS OF NORMAL HUMAN TRANSTHYRETIN AND THE AMYLOIDOGENIC VAL 30-->MET VARIANT TO 1.7 ANGSTROMS RESOLUTION",
+   "citation_title": "The x-ray crystal structure refinements of normal human transthyretin and the amyloidogenic Val-30-->Met variant to 1.7-A resolution."
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "1HVY",
+   "roles": [
+    "reference"
+   ],
+   "pair_ids": [
+    "M55_M04"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/1HVY.cif.gz",
+   "cif_sha256": "a82a8686463ea09a991b5eb8b7c62e238a62b3c928bb31a9699eb6b226ace7cf",
+   "cif_bytes": 255948,
+   "sequence_id": "1HVY_A_288",
+   "sequence_length": 288,
+   "sequence_sha256": "c822414140a679d83302cb8888b8e9d743ab1ace4e6de38f951d5a933b83e18f",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 11329255,
+   "citation_year": 2001,
+   "title": "Human thymidylate synthase complexed with dUMP and Raltitrexed, an antifolate drug, is in the closed conformation",
+   "citation_title": "Human thymidylate synthase is in the closed conformation when complexed with dUMP and raltitrexed, an antifolate drug"
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "1ICT",
+   "roles": [
+    "reference"
+   ],
+   "pair_ids": [
+    "M55_M03"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/1ICT.cif.gz",
+   "cif_sha256": "72fe95093d2901eb4b556e832bff0699fb52c1c97b568e2a78597a070e631acc",
+   "cif_bytes": 175496,
+   "sequence_id": "1ICT_A_116",
+   "sequence_length": 116,
+   "sequence_sha256": "e1eca46439c9cef245b70bd08bd9a21ab341bfdea38b2cb455c139680002494f",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 11418763,
+   "citation_year": 2001,
+   "title": "MONOCLINIC FORM OF HUMAN TRANSTHYRETIN COMPLEXED WITH THYROXINE (T4)",
+   "citation_title": "Structure of a new polymorphic monoclinic form of human transthyretin at 3 A resolution reveals a mixed complex between unliganded and T4-bound tetramers of TTR."
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "1KBN",
+   "roles": [
+    "query"
+   ],
+   "pair_ids": [
+    "M55_M01"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/1KBN.cif.gz",
+   "cif_sha256": "301d74ba2caaabe3869430685e5007fb86f465690c53092f5495a50b57773f32",
+   "cif_bytes": 101773,
+   "sequence_id": "1KBN_A_209",
+   "sequence_length": 209,
+   "sequence_sha256": "ba599b9663c1374097c3b5f1ddd2e228af3c025ab15b8a7d228ec9ed68158a4f",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": null,
+   "citation_year": null,
+   "title": "Glutathione transferase mutant",
+   "citation_title": "Crystal Structure of Glutathione transferase mutant"
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "1SN0",
+   "roles": [
+    "reference"
+   ],
+   "pair_ids": [
+    "M55_M02"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/1SN0.cif.gz",
+   "cif_sha256": "fc75dc6cf0007cd77e01c0c02b1c4739dacd5fd3a768acdad89e0275cedc1bc9",
+   "cif_bytes": 111940,
+   "sequence_id": "1SN0_A_118",
+   "sequence_length": 118,
+   "sequence_sha256": "3793c7390ad82d0838adb59f734457e3a73b0b43fa981b274724cb462b8af08d",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 15082720,
+   "citation_year": 2004,
+   "title": "Crystal Structure Of Sea Bream Transthyretin in complex with thyroxine At 1.9A Resolution",
+   "citation_title": "High resolution crystal structures of piscine transthyretin reveal different binding modes for triiodothyronine and thyroxine."
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "1SN5",
+   "roles": [
+    "query"
+   ],
+   "pair_ids": [
+    "M55_M08"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/1SN5.cif.gz",
+   "cif_sha256": "c8289478f7c06abd0dc46f00455e91b33814d6d3e27d44288df970d320f727c6",
+   "cif_bytes": 113025,
+   "sequence_id": "1SN5_A_118",
+   "sequence_length": 118,
+   "sequence_sha256": "3793c7390ad82d0838adb59f734457e3a73b0b43fa981b274724cb462b8af08d",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 15082720,
+   "citation_year": 2004,
+   "title": "Crystal Structure of Sea Bream Transthyretin in complex with Triiodothyronine at 1.90A Resolution",
+   "citation_title": "High resolution crystal structures of piscine transthyretin reveal different binding modes for triiodothyronine and thyroxine."
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "2VCV",
+   "roles": [
+    "query"
+   ],
+   "pair_ids": [
+    "M55_N04"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/2VCV.cif.gz",
+   "cif_sha256": "c3cc0da65b7fb2fa80f2fdd69026050ee6d2139c37a24a3fd34e18831f91573d",
+   "cif_bytes": 776536,
+   "sequence_id": "2VCV_A_219",
+   "sequence_length": 219,
+   "sequence_sha256": "4ccfdf57ecd6e1eede8bf53e647af0edb26c67928c784c9cedd1672851356bb0",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 20083122,
+   "citation_year": 2010,
+   "title": "Glutathione transferase A3-3 in complex with glutathione and delta-4- androstene-3-17-dione",
+   "citation_title": "Structural Basis for Featuring of Steroid Isomerase Activity in Alpha Class Glutathione Transferases."
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "32LY",
+   "roles": [
+    "query"
+   ],
+   "pair_ids": [
+    "M55_N02",
+    "M55_S01"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/32LY.cif.gz",
+   "cif_sha256": "f0d8dc5c89c98ae538fa0c9d5363a0ece15370e107490b3ed9202d4348d23131",
+   "cif_bytes": 264478,
+   "sequence_id": "32LY_A_578",
+   "sequence_length": 578,
+   "sequence_sha256": "e7ab14101cef0c82c9fd205f039cdd0a19cb92884823933656cc73d6e4f76a3c",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 43050946,
+   "citation_year": 2026,
+   "title": "Complex of Duck Serum Albumin with naproxen",
+   "citation_title": "The crystal structures of avian serum albumin from domesticated birds."
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "32MA",
+   "roles": [
+    "reference"
+   ],
+   "pair_ids": [
+    "M55_N02",
+    "M55_N05",
+    "M55_S01"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/32MA.cif.gz",
+   "cif_sha256": "ce4c64151ad62cc5236821a48e056ff834e97980438fc9ce8b192acab0735d90",
+   "cif_bytes": 258481,
+   "sequence_id": "32MA_A_585",
+   "sequence_length": 585,
+   "sequence_sha256": "7e3b9045d035669104dbe726d53b466bc64c59b88af1cf4bcf0f01056faa774d",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 43050946,
+   "citation_year": 2026,
+   "title": "Complex of Turkey Serum Albumin with naproxen",
+   "citation_title": "The crystal structures of avian serum albumin from domesticated birds."
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "3CSI",
+   "roles": [
+    "reference"
+   ],
+   "pair_ids": [
+    "M55_M01",
+    "M55_M07"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/3CSI.cif.gz",
+   "cif_sha256": "528c18dab8298ca0c3015a46df805522c2fde147ab6b921642271eb675a4dce0",
+   "cif_bytes": 208134,
+   "sequence_id": "3CSI_A_209",
+   "sequence_length": 209,
+   "sequence_sha256": "96d5ff8f1d8fdf7e1db606880a95b138acb3967e091e6eae633688c384c4e489",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 18511072,
+   "citation_year": 2008,
+   "title": "Crystal Structure of the Glutathione Transferase Pi allelic variant*C, I104V/A113V, in complex with the Chlorambucil-Glutathione Conjugate",
+   "citation_title": "The anti-cancer drug chlorambucil as a substrate for the human polymorphic enzyme glutathione transferase P1-1: kinetic properties and crystallographic characterisation of allelic variants."
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "4J2V",
+   "roles": [
+    "query"
+   ],
+   "pair_ids": [
+    "M55_M06"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/4J2V.cif.gz",
+   "cif_sha256": "f8af7c95e02762de8a6d46da0785575172838f9980b96addae8aaf64f513f3f4",
+   "cif_bytes": 256970,
+   "sequence_id": "4J2V_A_581",
+   "sequence_length": 581,
+   "sequence_sha256": "00974f2affb458df9868d9ce5c674124fdbdccebf5d20f510bdbd32bc441ccdf",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 23769932,
+   "citation_year": 2013,
+   "title": "Crystal Structure of Equine Serum Albumin in complex with 3,5-diiodosalicylic acid",
+   "citation_title": "Crystallographic studies of the complexes of bovine and equine serum albumin with 3,5-diiodosalicylic acid."
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "4LUF",
+   "roles": [
+    "query"
+   ],
+   "pair_ids": [
+    "M55_A01",
+    "M55_A02",
+    "M55_N01",
+    "M55_U01"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/4LUF.cif.gz",
+   "cif_sha256": "8d1ffd30a46ee764b9d802e9bc758af52fd5b231a1d3307579e95034504b3699",
+   "cif_bytes": 254335,
+   "sequence_id": "4LUF_A_583",
+   "sequence_length": 583,
+   "sequence_sha256": "735cbe5038cc1ebd762a2161a6b1cd564199cd965e06be5f8926f5a6f5979271",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": null,
+   "citation_year": null,
+   "title": "Crystal Structure of Ovine Serum Albumin",
+   "citation_title": "Crystal structure of ovine serum albumin and its complex with 3,5-diiodosalicylic acid"
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "4LUH",
+   "roles": [
+    "reference"
+   ],
+   "pair_ids": [
+    "M55_A01",
+    "M55_A02",
+    "M55_N01",
+    "M55_U01"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/4LUH.cif.gz",
+   "cif_sha256": "7d5fad2ca25f8ab322ca6010ca5e153ccc2e049100810b3b97db483dcbbaec03",
+   "cif_bytes": 254349,
+   "sequence_id": "4LUH_A_583",
+   "sequence_length": 583,
+   "sequence_sha256": "735cbe5038cc1ebd762a2161a6b1cd564199cd965e06be5f8926f5a6f5979271",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": null,
+   "citation_year": null,
+   "title": "Complex of ovine serum albumin with 3,5-diiodosalicylic acid",
+   "citation_title": "Crystal structure of ovine serum albumin and its complex with 3,5-diiodosalicylic acid"
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "5OSW",
+   "roles": [
+    "reference"
+   ],
+   "pair_ids": [
+    "M55_M06"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/5OSW.cif.gz",
+   "cif_sha256": "a00e1a5b6e98b85485b58218407e240c9542683fcbd6b5a260c650a85a35c195",
+   "cif_bytes": 283714,
+   "sequence_id": "5OSW_A_583",
+   "sequence_length": 583,
+   "sequence_sha256": "23279f0a5668c49f1b1720eaf46ffa61892126c1bf551ec310de3a5ccd893e47",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 29095162,
+   "citation_year": 2017,
+   "title": "Structure of caprine serum albumin in complex with 3,5-diiodosalicylic acid",
+   "citation_title": "Crystal structures of serum albumins from domesticated ruminants and their complexes with 3,5-diiodosalicylic acid."
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "6HN0",
+   "roles": [
+    "query"
+   ],
+   "pair_ids": [
+    "M55_M05"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/6HN0.cif.gz",
+   "cif_sha256": "965509286f9806aa85fac6ad951994a736fae8cabc904b1cea8939554419837f",
+   "cif_bytes": 271975,
+   "sequence_id": "6HN0_A_583",
+   "sequence_length": 583,
+   "sequence_sha256": "735cbe5038cc1ebd762a2161a6b1cd564199cd965e06be5f8926f5a6f5979271",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 36675044,
+   "citation_year": 2023,
+   "title": "Complex of Ovine Serum Albumin with diclofenac",
+   "citation_title": "Structural Investigation of Diclofenac Binding to Ovine, Caprine, and Leporine Serum Albumins."
+  },
+  {
+   "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+   "pdb_id": "8BSG",
+   "roles": [
+    "reference"
+   ],
+   "pair_ids": [
+    "M55_M05"
+   ],
+   "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w2/candidate_cif/8BSG.cif.gz",
+   "cif_sha256": "ddd311b1c67c3ff33cdd321edf5577d198b519c2779af0ab5794436266172afc",
+   "cif_bytes": 267409,
+   "sequence_id": "8BSG_A_584",
+   "sequence_length": 584,
+   "sequence_sha256": "bd34af5002b2a930e66164f1ca19d154f26010c3ea2f5429b7e0ed5d826f5f03",
+   "prior_reference_fasta_exact_match": false,
+   "prior_alt_query_hash_exact_match": false,
+   "prior_alt_reference_hash_exact_match": false,
+   "old31_control_exact_match_count": 0,
+   "old31_control_exact_matches": [],
+   "old31_pdb_overlap": false,
+   "domain_review_97_pdb_overlap": false,
+   "strict277_pdb_overlap": false,
+   "all573_pdb_overlap": false,
+   "prior_alt_pdb_overlap": false,
+   "prior_local_cif_pdb_overlap": false,
+   "pubmed_id": 36675044,
+   "citation_year": 2023,
+   "title": "COMPLEX OF LEPORINE SERUM ALBUMIN WITH DICLOFENAC",
+   "citation_title": "Structural Investigation of Diclofenac Binding to Ovine, Caprine, and Leporine Serum Albumins."
+  }
+ ]
+}

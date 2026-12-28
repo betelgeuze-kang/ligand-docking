@@ -1,0 +1,810 @@
+{
+  "branch": "codex/step11-s25-w1-g4",
+  "frozen_invariants": {
+    "G4_STATUS": "BLOCKED",
+    "G6_STATUS": "BLOCKED",
+    "R4_1_STATUS": "BLOCKED",
+    "STAGE2_TRAINING_AUTHORIZED": false,
+    "claim_flags": {
+      "calibrated": false,
+      "claim_safe": false,
+      "product_qualified": false,
+      "scientific_validity_green": false,
+      "scientifically_validated": false
+    },
+    "locked_v1_present": false,
+    "official_K": 101,
+    "vault_sealed": false
+  },
+  "generated_at_utc": "2026-12-28T04:22:58Z",
+  "hash_table": {
+    "columns": [
+      "repo_relative_path",
+      "original_stash_commit",
+      "original_third_parent_commit",
+      "original_third_parent_tree",
+      "original_blob_oid",
+      "original_sha256",
+      "original_bytes",
+      "recovery_commit",
+      "recovery_blob_oid",
+      "recovery_sha256",
+      "recovery_bytes",
+      "current_head",
+      "current_blob_oid",
+      "current_sha256",
+      "current_bytes",
+      "original_equals_recovery",
+      "current_equals_recovery",
+      "current_equals_head",
+      "changed_between_original_and_recovery",
+      "isolated_reconstruction_relative_path",
+      "isolated_reconstruction_sha256",
+      "isolated_matches_original"
+    ],
+    "csv_file": "stash_third_parent_original_recovery_current_hash_table.csv",
+    "records": [
+      {
+        "changed_between_original_and_recovery": false,
+        "current_blob_oid": "67caacc2dbee50c98f6808f8caf7dff6d44196ac",
+        "current_bytes": 2286,
+        "current_equals_head": true,
+        "current_equals_recovery": true,
+        "current_head": "e13237da390345bd036bb4d7e83cf05d351318ce",
+        "current_sha256": "0b93910ff8e8a491eeceebbc8c9282f2771414ee28ec3972c2656badc2b9063d",
+        "isolated_matches_original": true,
+        "isolated_reconstruction_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_additional_access_attempts.csv",
+        "isolated_reconstruction_sha256": "0b93910ff8e8a491eeceebbc8c9282f2771414ee28ec3972c2656badc2b9063d",
+        "original_blob_oid": "67caacc2dbee50c98f6808f8caf7dff6d44196ac",
+        "original_bytes": 2286,
+        "original_equals_recovery": true,
+        "original_sha256": "0b93910ff8e8a491eeceebbc8c9282f2771414ee28ec3972c2656badc2b9063d",
+        "original_stash_commit": "e86c096d52bd83b1657dd2fb576300141cadf82e",
+        "original_third_parent_commit": "2f9b3a44048d8486fa110e889039a8cde1123551",
+        "original_third_parent_tree": "e00940557bb3385e11579327c333acc19edaad7b",
+        "recovery_blob_oid": "67caacc2dbee50c98f6808f8caf7dff6d44196ac",
+        "recovery_bytes": 2286,
+        "recovery_commit": "1c67def7310a3dfc91204b12bac861970dec8e09",
+        "recovery_sha256": "0b93910ff8e8a491eeceebbc8c9282f2771414ee28ec3972c2656badc2b9063d",
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_additional_access_attempts.csv"
+      },
+      {
+        "changed_between_original_and_recovery": false,
+        "current_blob_oid": "56636d57822860181372a90b6282eae048a56ac1",
+        "current_bytes": 7521,
+        "current_equals_head": true,
+        "current_equals_recovery": true,
+        "current_head": "e13237da390345bd036bb4d7e83cf05d351318ce",
+        "current_sha256": "f591bd98df55758646c69ab2a0763e2b8ffb751ac208f10c0598310177629cf2",
+        "isolated_matches_original": true,
+        "isolated_reconstruction_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_denominator_ledger.csv",
+        "isolated_reconstruction_sha256": "f591bd98df55758646c69ab2a0763e2b8ffb751ac208f10c0598310177629cf2",
+        "original_blob_oid": "56636d57822860181372a90b6282eae048a56ac1",
+        "original_bytes": 7521,
+        "original_equals_recovery": true,
+        "original_sha256": "f591bd98df55758646c69ab2a0763e2b8ffb751ac208f10c0598310177629cf2",
+        "original_stash_commit": "e86c096d52bd83b1657dd2fb576300141cadf82e",
+        "original_third_parent_commit": "2f9b3a44048d8486fa110e889039a8cde1123551",
+        "original_third_parent_tree": "e00940557bb3385e11579327c333acc19edaad7b",
+        "recovery_blob_oid": "56636d57822860181372a90b6282eae048a56ac1",
+        "recovery_bytes": 7521,
+        "recovery_commit": "1c67def7310a3dfc91204b12bac861970dec8e09",
+        "recovery_sha256": "f591bd98df55758646c69ab2a0763e2b8ffb751ac208f10c0598310177629cf2",
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_denominator_ledger.csv"
+      },
+      {
+        "changed_between_original_and_recovery": false,
+        "current_blob_oid": "e28425ca1708b085e5f5d6fe8d7d395909906cb9",
+        "current_bytes": 12508,
+        "current_equals_head": true,
+        "current_equals_recovery": true,
+        "current_head": "e13237da390345bd036bb4d7e83cf05d351318ce",
+        "current_sha256": "f16a4aa60c03d1ea5601ab72cdefc0ff82fe0d1efeadf77a926980e9798560e5",
+        "isolated_matches_original": true,
+        "isolated_reconstruction_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_source_strategy.csv",
+        "isolated_reconstruction_sha256": "f16a4aa60c03d1ea5601ab72cdefc0ff82fe0d1efeadf77a926980e9798560e5",
+        "original_blob_oid": "e28425ca1708b085e5f5d6fe8d7d395909906cb9",
+        "original_bytes": 12508,
+        "original_equals_recovery": true,
+        "original_sha256": "f16a4aa60c03d1ea5601ab72cdefc0ff82fe0d1efeadf77a926980e9798560e5",
+        "original_stash_commit": "e86c096d52bd83b1657dd2fb576300141cadf82e",
+        "original_third_parent_commit": "2f9b3a44048d8486fa110e889039a8cde1123551",
+        "original_third_parent_tree": "e00940557bb3385e11579327c333acc19edaad7b",
+        "recovery_blob_oid": "e28425ca1708b085e5f5d6fe8d7d395909906cb9",
+        "recovery_bytes": 12508,
+        "recovery_commit": "1c67def7310a3dfc91204b12bac861970dec8e09",
+        "recovery_sha256": "f16a4aa60c03d1ea5601ab72cdefc0ff82fe0d1efeadf77a926980e9798560e5",
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_source_strategy.csv"
+      },
+      {
+        "changed_between_original_and_recovery": false,
+        "current_blob_oid": "b6dd05350a562e9128daa01209bcecbaa2d83947",
+        "current_bytes": 2157,
+        "current_equals_head": true,
+        "current_equals_recovery": true,
+        "current_head": "e13237da390345bd036bb4d7e83cf05d351318ce",
+        "current_sha256": "ba0c434768bf45d3da86c27784f57d2154df954aa021a521d823b9db1ff834a5",
+        "isolated_matches_original": true,
+        "isolated_reconstruction_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_two_row_evidence.csv",
+        "isolated_reconstruction_sha256": "ba0c434768bf45d3da86c27784f57d2154df954aa021a521d823b9db1ff834a5",
+        "original_blob_oid": "b6dd05350a562e9128daa01209bcecbaa2d83947",
+        "original_bytes": 2157,
+        "original_equals_recovery": true,
+        "original_sha256": "ba0c434768bf45d3da86c27784f57d2154df954aa021a521d823b9db1ff834a5",
+        "original_stash_commit": "e86c096d52bd83b1657dd2fb576300141cadf82e",
+        "original_third_parent_commit": "2f9b3a44048d8486fa110e889039a8cde1123551",
+        "original_third_parent_tree": "e00940557bb3385e11579327c333acc19edaad7b",
+        "recovery_blob_oid": "b6dd05350a562e9128daa01209bcecbaa2d83947",
+        "recovery_bytes": 2157,
+        "recovery_commit": "1c67def7310a3dfc91204b12bac861970dec8e09",
+        "recovery_sha256": "ba0c434768bf45d3da86c27784f57d2154df954aa021a521d823b9db1ff834a5",
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_two_row_evidence.csv"
+      },
+      {
+        "changed_between_original_and_recovery": true,
+        "current_blob_oid": "375c78150c9259b6ee1e2e862cea5230a1e9aedd",
+        "current_bytes": 5955,
+        "current_equals_head": true,
+        "current_equals_recovery": true,
+        "current_head": "e13237da390345bd036bb4d7e83cf05d351318ce",
+        "current_sha256": "ae6b1bf502b9b944257e7551ad6deec9f6fe4abb3efad3f5e9c955ab4e4a658e",
+        "isolated_matches_original": true,
+        "isolated_reconstruction_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_contract_change_proposal.md",
+        "isolated_reconstruction_sha256": "7b597f31ef153ca870f59a643339abcbca3c6c71d6bd4ad1a78c7770919bc02e",
+        "original_blob_oid": "615426ed7610e22badecf8e39e5087f5346c0544",
+        "original_bytes": 5955,
+        "original_equals_recovery": false,
+        "original_sha256": "7b597f31ef153ca870f59a643339abcbca3c6c71d6bd4ad1a78c7770919bc02e",
+        "original_stash_commit": "e86c096d52bd83b1657dd2fb576300141cadf82e",
+        "original_third_parent_commit": "2f9b3a44048d8486fa110e889039a8cde1123551",
+        "original_third_parent_tree": "e00940557bb3385e11579327c333acc19edaad7b",
+        "recovery_blob_oid": "375c78150c9259b6ee1e2e862cea5230a1e9aedd",
+        "recovery_bytes": 5955,
+        "recovery_commit": "1c67def7310a3dfc91204b12bac861970dec8e09",
+        "recovery_sha256": "ae6b1bf502b9b944257e7551ad6deec9f6fe4abb3efad3f5e9c955ab4e4a658e",
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_contract_change_proposal.md"
+      },
+      {
+        "changed_between_original_and_recovery": true,
+        "current_blob_oid": "9b9d8e78a925d21a2471cf2db64092f44d6f42c8",
+        "current_bytes": 67114,
+        "current_equals_head": true,
+        "current_equals_recovery": true,
+        "current_head": "e13237da390345bd036bb4d7e83cf05d351318ce",
+        "current_sha256": "52c4e66b90a24c392196958e54d153998ba1e6e349dcf8b09109d9a0d1a7b879",
+        "isolated_matches_original": true,
+        "isolated_reconstruction_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json",
+        "isolated_reconstruction_sha256": "a94a61dda192ba698b31b8ef61b40e14299af512e5757f76ba4a8dce857201e6",
+        "original_blob_oid": "0eaa2f9a8f7dd7f606af3a18919045db3a077067",
+        "original_bytes": 67114,
+        "original_equals_recovery": false,
+        "original_sha256": "a94a61dda192ba698b31b8ef61b40e14299af512e5757f76ba4a8dce857201e6",
+        "original_stash_commit": "e86c096d52bd83b1657dd2fb576300141cadf82e",
+        "original_third_parent_commit": "2f9b3a44048d8486fa110e889039a8cde1123551",
+        "original_third_parent_tree": "e00940557bb3385e11579327c333acc19edaad7b",
+        "recovery_blob_oid": "9b9d8e78a925d21a2471cf2db64092f44d6f42c8",
+        "recovery_bytes": 67114,
+        "recovery_commit": "1c67def7310a3dfc91204b12bac861970dec8e09",
+        "recovery_sha256": "52c4e66b90a24c392196958e54d153998ba1e6e349dcf8b09109d9a0d1a7b879",
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json"
+      },
+      {
+        "changed_between_original_and_recovery": true,
+        "current_blob_oid": "7f9f728f4eae5914a72b4e7d4f8b4544ae7b758a",
+        "current_bytes": 19713,
+        "current_equals_head": true,
+        "current_equals_recovery": true,
+        "current_head": "e13237da390345bd036bb4d7e83cf05d351318ce",
+        "current_sha256": "e40552c4932e3629d487ccb7d708cf3462f205a7b566371f62f3cbe4f79b77a0",
+        "isolated_matches_original": true,
+        "isolated_reconstruction_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.md",
+        "isolated_reconstruction_sha256": "b9db7cf7cab34980ac493642163ce0794d8ecf7fd449a7541c10b4773561d173",
+        "original_blob_oid": "3350cabee0189873a0996a1037393ae468b6e4bc",
+        "original_bytes": 19713,
+        "original_equals_recovery": false,
+        "original_sha256": "b9db7cf7cab34980ac493642163ce0794d8ecf7fd449a7541c10b4773561d173",
+        "original_stash_commit": "e86c096d52bd83b1657dd2fb576300141cadf82e",
+        "original_third_parent_commit": "2f9b3a44048d8486fa110e889039a8cde1123551",
+        "original_third_parent_tree": "e00940557bb3385e11579327c333acc19edaad7b",
+        "recovery_blob_oid": "7f9f728f4eae5914a72b4e7d4f8b4544ae7b758a",
+        "recovery_bytes": 19713,
+        "recovery_commit": "1c67def7310a3dfc91204b12bac861970dec8e09",
+        "recovery_sha256": "e40552c4932e3629d487ccb7d708cf3462f205a7b566371f62f3cbe4f79b77a0",
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.md"
+      },
+      {
+        "changed_between_original_and_recovery": true,
+        "current_blob_oid": "ee61e1bc28c0d6ba1460c1a1cc99a3f857e04428",
+        "current_bytes": 100009,
+        "current_equals_head": true,
+        "current_equals_recovery": true,
+        "current_head": "e13237da390345bd036bb4d7e83cf05d351318ce",
+        "current_sha256": "7c83e3718c925a7cc1c0da01800b3f732550345a1f143df65a9dad76a6d18632",
+        "isolated_matches_original": true,
+        "isolated_reconstruction_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/step11_stage2_5_5_w1_p0_p1_followup_audit.py",
+        "isolated_reconstruction_sha256": "0f4d3703eba9a6c4752b5512010a7b4e77a5c643126222e2dba78a809d1e26e8",
+        "original_blob_oid": "b8a4a09c17adb2c489153d6df64f41ee91dd101e",
+        "original_bytes": 100050,
+        "original_equals_recovery": false,
+        "original_sha256": "0f4d3703eba9a6c4752b5512010a7b4e77a5c643126222e2dba78a809d1e26e8",
+        "original_stash_commit": "e86c096d52bd83b1657dd2fb576300141cadf82e",
+        "original_third_parent_commit": "2f9b3a44048d8486fa110e889039a8cde1123551",
+        "original_third_parent_tree": "e00940557bb3385e11579327c333acc19edaad7b",
+        "recovery_blob_oid": "ee61e1bc28c0d6ba1460c1a1cc99a3f857e04428",
+        "recovery_bytes": 100009,
+        "recovery_commit": "1c67def7310a3dfc91204b12bac861970dec8e09",
+        "recovery_sha256": "7c83e3718c925a7cc1c0da01800b3f732550345a1f143df65a9dad76a6d18632",
+        "repo_relative_path": "benchmarks/docking_search_v2/step11_stage2_5_5_w1_p0_p1_followup_audit.py"
+      }
+    ]
+  },
+  "head_at_generation": "e13237da390345bd036bb4d7e83cf05d351318ce",
+  "initial_recovery_observation_state": "UNKNOWN",
+  "initial_recovery_observation_statement": "The observed state of the eight files at the moment of the initial Stage 2.5.5 recovery is UNKNOWN. This audit proves only the byte contents of the recorded stash third-parent git objects, recovery commit 1c67def73, and the current tree; it does not reconstruct who observed what at recovery time.",
+  "isolated_reconstruction": {
+    "all_files_reconstructed": true,
+    "all_git_blob_oids_match_original": true,
+    "all_sha256_match_original": true,
+    "directory": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/isolated_stash_e86c096d5_third_parent",
+    "file_count": 8,
+    "files": [
+      {
+        "bytes": 2286,
+        "git_blob_oid": "67caacc2dbee50c98f6808f8caf7dff6d44196ac",
+        "isolated_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_additional_access_attempts.csv",
+        "matches_original": true,
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_additional_access_attempts.csv",
+        "sha256": "0b93910ff8e8a491eeceebbc8c9282f2771414ee28ec3972c2656badc2b9063d"
+      },
+      {
+        "bytes": 7521,
+        "git_blob_oid": "56636d57822860181372a90b6282eae048a56ac1",
+        "isolated_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_denominator_ledger.csv",
+        "matches_original": true,
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_denominator_ledger.csv",
+        "sha256": "f591bd98df55758646c69ab2a0763e2b8ffb751ac208f10c0598310177629cf2"
+      },
+      {
+        "bytes": 12508,
+        "git_blob_oid": "e28425ca1708b085e5f5d6fe8d7d395909906cb9",
+        "isolated_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_source_strategy.csv",
+        "matches_original": true,
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_source_strategy.csv",
+        "sha256": "f16a4aa60c03d1ea5601ab72cdefc0ff82fe0d1efeadf77a926980e9798560e5"
+      },
+      {
+        "bytes": 2157,
+        "git_blob_oid": "b6dd05350a562e9128daa01209bcecbaa2d83947",
+        "isolated_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_two_row_evidence.csv",
+        "matches_original": true,
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_two_row_evidence.csv",
+        "sha256": "ba0c434768bf45d3da86c27784f57d2154df954aa021a521d823b9db1ff834a5"
+      },
+      {
+        "bytes": 5955,
+        "git_blob_oid": "615426ed7610e22badecf8e39e5087f5346c0544",
+        "isolated_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_contract_change_proposal.md",
+        "matches_original": true,
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_contract_change_proposal.md",
+        "sha256": "7b597f31ef153ca870f59a643339abcbca3c6c71d6bd4ad1a78c7770919bc02e"
+      },
+      {
+        "bytes": 67114,
+        "git_blob_oid": "0eaa2f9a8f7dd7f606af3a18919045db3a077067",
+        "isolated_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json",
+        "matches_original": true,
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json",
+        "sha256": "a94a61dda192ba698b31b8ef61b40e14299af512e5757f76ba4a8dce857201e6"
+      },
+      {
+        "bytes": 19713,
+        "git_blob_oid": "3350cabee0189873a0996a1037393ae468b6e4bc",
+        "isolated_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.md",
+        "matches_original": true,
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.md",
+        "sha256": "b9db7cf7cab34980ac493642163ce0794d8ecf7fd449a7541c10b4773561d173"
+      },
+      {
+        "bytes": 100050,
+        "git_blob_oid": "b8a4a09c17adb2c489153d6df64f41ee91dd101e",
+        "isolated_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1/isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/step11_stage2_5_5_w1_p0_p1_followup_audit.py",
+        "matches_original": true,
+        "repo_relative_path": "benchmarks/docking_search_v2/step11_stage2_5_5_w1_p0_p1_followup_audit.py",
+        "sha256": "0f4d3703eba9a6c4752b5512010a7b4e77a5c643126222e2dba78a809d1e26e8"
+      }
+    ],
+    "method": "git show <stash_third_parent_commit>:<repo_relative_path>",
+    "source_git_object": "2f9b3a44048d8486fa110e889039a8cde1123551",
+    "source_tree_object": "e00940557bb3385e11579327c333acc19edaad7b"
+  },
+  "kind": "stage2_5_7_w1_task4_stash_third_parent_lineage_audit",
+  "limitations": [
+    "Initial recovery observation state is UNKNOWN; only git object bytes and current working-tree bytes are verified.",
+    "Semantic classification is limited to the four files that differ between the stash third parent and recovery commit 1c67def73; unchanged files are verified byte-identically.",
+    "The isolated reconstruction reproduces the stash third-parent snapshot, not the state of the working directory at stash creation.",
+    "This audit performs no new acquisition, no docking, no model inference, no training, no network access, and no sealing."
+  ],
+  "non_sealing_zero_torch_scope": {
+    "docking_executed": false,
+    "frozen_evidence_modified": false,
+    "gpu_used": false,
+    "model_inference_executed": false,
+    "script_imports_torch": false,
+    "script_uses_network": false,
+    "stash_modified": false,
+    "training_executed": false
+  },
+  "numeric_invariance": {
+    "all_checks_passed": true,
+    "numeric_mutations_detected": 0,
+    "per_file": {
+      "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_additional_access_attempts.csv": {
+        "byte_identical_original_recovery": true,
+        "errors": [],
+        "numeric_mutations": 0
+      },
+      "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_denominator_ledger.csv": {
+        "byte_identical_original_recovery": true,
+        "errors": [],
+        "numeric_mutations": 0
+      },
+      "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_source_strategy.csv": {
+        "byte_identical_original_recovery": true,
+        "errors": [],
+        "numeric_mutations": 0
+      },
+      "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_two_row_evidence.csv": {
+        "byte_identical_original_recovery": true,
+        "errors": [],
+        "numeric_mutations": 0
+      },
+      "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_contract_change_proposal.md": {
+        "errors": [],
+        "metadata_normalized_text_equal": true,
+        "numeric_mutations": 0
+      },
+      "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json": {
+        "errors": [],
+        "json_changed_leaf_count": 6,
+        "json_numeric_leaf_count": 247,
+        "json_numeric_leaves_equal": true,
+        "numeric_mutations": 0
+      },
+      "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.md": {
+        "errors": [],
+        "metadata_normalized_text_equal": true,
+        "numeric_mutations": 0
+      },
+      "benchmarks/docking_search_v2/step11_stage2_5_5_w1_p0_p1_followup_audit.py": {
+        "comments_equal": true,
+        "errors": [],
+        "normalized_ast_equal": true,
+        "numeric_literal_count": 193,
+        "numeric_literals_equal": true,
+        "numeric_mutations": 0
+      }
+    }
+  },
+  "output_files_sha256": {
+    "evidence_dir": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1",
+    "evidence_json_self_hash_note": "JSON self-hash is not embedded; output_files_sha256 lists CSV, MD, and all eight isolated reconstruction files.",
+    "files": {
+      "isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_additional_access_attempts.csv": {
+        "bytes": 2286,
+        "sha256": "0b93910ff8e8a491eeceebbc8c9282f2771414ee28ec3972c2656badc2b9063d"
+      },
+      "isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_denominator_ledger.csv": {
+        "bytes": 7521,
+        "sha256": "f591bd98df55758646c69ab2a0763e2b8ffb751ac208f10c0598310177629cf2"
+      },
+      "isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_source_strategy.csv": {
+        "bytes": 12508,
+        "sha256": "f16a4aa60c03d1ea5601ab72cdefc0ff82fe0d1efeadf77a926980e9798560e5"
+      },
+      "isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_two_row_evidence.csv": {
+        "bytes": 2157,
+        "sha256": "ba0c434768bf45d3da86c27784f57d2154df954aa021a521d823b9db1ff834a5"
+      },
+      "isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_contract_change_proposal.md": {
+        "bytes": 5955,
+        "sha256": "7b597f31ef153ca870f59a643339abcbca3c6c71d6bd4ad1a78c7770919bc02e"
+      },
+      "isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json": {
+        "bytes": 67114,
+        "sha256": "a94a61dda192ba698b31b8ef61b40e14299af512e5757f76ba4a8dce857201e6"
+      },
+      "isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.md": {
+        "bytes": 19713,
+        "sha256": "b9db7cf7cab34980ac493642163ce0794d8ecf7fd449a7541c10b4773561d173"
+      },
+      "isolated_stash_e86c096d5_third_parent/benchmarks/docking_search_v2/step11_stage2_5_5_w1_p0_p1_followup_audit.py": {
+        "bytes": 100050,
+        "sha256": "0f4d3703eba9a6c4752b5512010a7b4e77a5c643126222e2dba78a809d1e26e8"
+      },
+      "stash_third_parent_original_recovery_current_hash_table.csv": {
+        "bytes": 7765,
+        "sha256": "512eb8005715aeed305134d8ad0c4409969dc15b478794638659b8642db06331"
+      },
+      "stash_third_parent_semantic_diff.csv": {
+        "bytes": 3907,
+        "sha256": "05364fbda78477d2808ddde43da720b852ac8356aa8d6c5298831aa9df5676cf"
+      },
+      "step11_stage2_5_7_w1_stash_third_parent_lineage_audit.md": {
+        "bytes": 9518,
+        "sha256": "fd96a2e4682d46e83bb96b89e401965d015e76e6b3044817031a89d460f53ecb"
+      }
+    }
+  },
+  "recovery_commit": "1c67def7310a3dfc91204b12bac861970dec8e09",
+  "schema_id": "betelgeuze.stage11_stage2_5_7_w1_stash_third_parent_lineage_audit/1.0.0",
+  "script_path": "benchmarks/docking_search_v2/step11_stage2_5_7_w1_stash_third_parent_lineage_audit.py",
+  "script_sha256": "4b01edcc1fec8a9797d068093651e907cf7eef52a2709308105efe8b074f4cf1",
+  "semantic_diff": {
+    "all_changes_classified_safe": true,
+    "change_count": 11,
+    "changed_file_count": 4,
+    "changes": [
+      {
+        "change_id": "D001",
+        "change_scope": "file_content",
+        "change_type": "replace",
+        "classification": "TIMESTAMP_METADATA",
+        "detail": "only ISO UTC generation timestamp differs",
+        "invariant_safe": true,
+        "locator": "line:3->3",
+        "original_value": "- Generated: `2026-12-28T00:20:25Z`",
+        "recovery_value": "- Generated: `2026-12-28T01:59:57Z`",
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_contract_change_proposal.md"
+      },
+      {
+        "change_id": "D002",
+        "change_scope": "file_content",
+        "change_type": "value_changed",
+        "classification": "TIMESTAMP_METADATA",
+        "detail": "JSON metadata leaf changed",
+        "invariant_safe": true,
+        "locator": "$.generated_at_utc",
+        "original_value": "2026-12-28T00:20:25Z",
+        "recovery_value": "2026-12-28T01:59:57Z",
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json"
+      },
+      {
+        "change_id": "D003",
+        "change_scope": "file_content",
+        "change_type": "value_changed",
+        "classification": "DERIVED_SHA256_METADATA",
+        "detail": "JSON metadata leaf changed",
+        "invariant_safe": true,
+        "locator": "$.output_files.contract_proposal_md.sha256",
+        "original_value": "7b597f31ef153ca870f59a643339abcbca3c6c71d6bd4ad1a78c7770919bc02e",
+        "recovery_value": "ae6b1bf502b9b944257e7551ad6deec9f6fe4abb3efad3f5e9c955ab4e4a658e",
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json"
+      },
+      {
+        "change_id": "D004",
+        "change_scope": "file_content",
+        "change_type": "value_changed",
+        "classification": "DERIVED_SHA256_METADATA",
+        "detail": "JSON metadata leaf changed",
+        "invariant_safe": true,
+        "locator": "$.output_files.md.sha256",
+        "original_value": "b9db7cf7cab34980ac493642163ce0794d8ecf7fd449a7541c10b4773561d173",
+        "recovery_value": "e40552c4932e3629d487ccb7d708cf3462f205a7b566371f62f3cbe4f79b77a0",
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json"
+      },
+      {
+        "change_id": "D005",
+        "change_scope": "file_content",
+        "change_type": "value_changed",
+        "classification": "DERIVED_SHA256_METADATA",
+        "detail": "JSON metadata leaf changed",
+        "invariant_safe": true,
+        "locator": "$.p1_contract_change_proposal.sha256",
+        "original_value": "7b597f31ef153ca870f59a643339abcbca3c6c71d6bd4ad1a78c7770919bc02e",
+        "recovery_value": "ae6b1bf502b9b944257e7551ad6deec9f6fe4abb3efad3f5e9c955ab4e4a658e",
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json"
+      },
+      {
+        "change_id": "D006",
+        "change_scope": "file_content",
+        "change_type": "value_changed",
+        "classification": "DERIVED_SHA256_METADATA",
+        "detail": "JSON metadata leaf changed",
+        "invariant_safe": true,
+        "locator": "$.script_sha256",
+        "original_value": "0f4d3703eba9a6c4752b5512010a7b4e77a5c643126222e2dba78a809d1e26e8",
+        "recovery_value": "7c83e3718c925a7cc1c0da01800b3f732550345a1f143df65a9dad76a6d18632",
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json"
+      },
+      {
+        "change_id": "D007",
+        "change_scope": "file_content",
+        "change_type": "value_changed",
+        "classification": "DERIVED_SHA256_METADATA",
+        "detail": "JSON metadata leaf changed",
+        "invariant_safe": true,
+        "locator": "$.source_hash_checks.script_sha256",
+        "original_value": "0f4d3703eba9a6c4752b5512010a7b4e77a5c643126222e2dba78a809d1e26e8",
+        "recovery_value": "7c83e3718c925a7cc1c0da01800b3f732550345a1f143df65a9dad76a6d18632",
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json"
+      },
+      {
+        "change_id": "D008",
+        "change_scope": "file_content",
+        "change_type": "replace",
+        "classification": "TIMESTAMP_METADATA",
+        "detail": "only ISO UTC generation timestamp differs",
+        "invariant_safe": true,
+        "locator": "line:3->3",
+        "original_value": "- Generated: `2026-12-28T00:20:25Z`",
+        "recovery_value": "- Generated: `2026-12-28T01:59:57Z`",
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.md"
+      },
+      {
+        "change_id": "D009",
+        "change_scope": "file_content",
+        "change_type": "replace",
+        "classification": "DERIVED_SHA256_METADATA",
+        "detail": "only 64-hex SHA-256 metadata differs",
+        "invariant_safe": true,
+        "locator": "line:232->232",
+        "original_value": "  \"script_sha256\": \"0f4d3703eba9a6c4752b5512010a7b4e77a5c643126222e2dba78a809d1e26e8\",",
+        "recovery_value": "  \"script_sha256\": \"7c83e3718c925a7cc1c0da01800b3f732550345a1f143df65a9dad76a6d18632\",",
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.md"
+      },
+      {
+        "change_id": "D010",
+        "change_scope": "file_content",
+        "change_type": "delete",
+        "classification": "DEAD_STORE_ASSIGNMENT_REMOVAL",
+        "detail": "simple local assignment whose target is never loaded was removed",
+        "invariant_safe": true,
+        "locator": "delete_line:1063",
+        "original_value": "    gate_1 = chembl_1[\"g4_gate_result\"]",
+        "recovery_value": "",
+        "repo_relative_path": "benchmarks/docking_search_v2/step11_stage2_5_5_w1_p0_p1_followup_audit.py"
+      },
+      {
+        "change_id": "D011",
+        "change_scope": "file_content",
+        "change_type": "replace",
+        "classification": "REDUNDANT_FSTRING_PREFIX_REMOVAL",
+        "detail": "f-string literal without interpolation had redundant f prefix removed",
+        "invariant_safe": true,
+        "locator": "line:1756->1755",
+        "original_value": "        f\"- Frozen invariants: `K=101`, official Ki `2/200`, Kd `0/200`, `locked_v1` absent, `vault_sealed=False`, `STAGE2_TRAINING_AUTHORIZED=False`\",",
+        "recovery_value": "        \"- Frozen invariants: `K=101`, official Ki `2/200`, Kd `0/200`, `locked_v1` absent, `vault_sealed=False`, `STAGE2_TRAINING_AUTHORIZED=False`\",",
+        "repo_relative_path": "benchmarks/docking_search_v2/step11_stage2_5_5_w1_p0_p1_followup_audit.py"
+      }
+    ],
+    "csv_file": "stash_third_parent_semantic_diff.csv",
+    "per_file": [
+      {
+        "change_count": 0,
+        "checks": {
+          "byte_identical_original_recovery": true,
+          "numeric_mutations": 0
+        },
+        "classifications": [],
+        "current_equals_recovery": true,
+        "errors": [],
+        "numeric_mutations": 0,
+        "original_equals_recovery": true,
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_additional_access_attempts.csv",
+        "unified_diff": ""
+      },
+      {
+        "change_count": 0,
+        "checks": {
+          "byte_identical_original_recovery": true,
+          "numeric_mutations": 0
+        },
+        "classifications": [],
+        "current_equals_recovery": true,
+        "errors": [],
+        "numeric_mutations": 0,
+        "original_equals_recovery": true,
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_denominator_ledger.csv",
+        "unified_diff": ""
+      },
+      {
+        "change_count": 0,
+        "checks": {
+          "byte_identical_original_recovery": true,
+          "numeric_mutations": 0
+        },
+        "classifications": [],
+        "current_equals_recovery": true,
+        "errors": [],
+        "numeric_mutations": 0,
+        "original_equals_recovery": true,
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_source_strategy.csv",
+        "unified_diff": ""
+      },
+      {
+        "change_count": 0,
+        "checks": {
+          "byte_identical_original_recovery": true,
+          "numeric_mutations": 0
+        },
+        "classifications": [],
+        "current_equals_recovery": true,
+        "errors": [],
+        "numeric_mutations": 0,
+        "original_equals_recovery": true,
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_two_row_evidence.csv",
+        "unified_diff": ""
+      },
+      {
+        "change_count": 1,
+        "checks": {
+          "metadata_normalized_text_equal": true,
+          "numeric_mutations": 0
+        },
+        "classifications": [
+          "TIMESTAMP_METADATA"
+        ],
+        "current_equals_recovery": true,
+        "errors": [],
+        "numeric_mutations": 0,
+        "original_equals_recovery": false,
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_contract_change_proposal.md",
+        "unified_diff": "--- stash_third_parent:benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_contract_change_proposal.md\n+++ recovery_commit:benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_contract_change_proposal.md\n@@ -1,5 +1,5 @@\n # Stage 2.5.5 W1 — Protocol/Contract Change Proposal (NOT APPROVED)\n \n-- Generated: `2026-12-28T00:20:25Z`\n+- Generated: `2026-12-28T01:59:57Z`\n - Branch: `codex/step11-s25-w1-g4`; task start `0b0e940c7c09f5017cce0f776f2afa90296a1995`; P0 commit `ee449428fbcf4f75d89bf061da1951b8974c50d2`\n - **Status: PROPOSAL ONLY — NO CONTRACT CHANGE APPLIED — NO WHITELIST CHANGE — NO ACQUISITION.**\n"
+      },
+      {
+        "change_count": 6,
+        "checks": {
+          "json_changed_leaf_count": 6,
+          "json_numeric_leaf_count": 247,
+          "json_numeric_leaves_equal": true,
+          "numeric_mutations": 0
+        },
+        "classifications": [
+          "DERIVED_SHA256_METADATA",
+          "TIMESTAMP_METADATA"
+        ],
+        "current_equals_recovery": true,
+        "errors": [],
+        "numeric_mutations": 0,
+        "original_equals_recovery": false,
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json",
+        "unified_diff": "--- stash_third_parent:benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json\n+++ recovery_commit:benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json\n@@ -8,5 +8,5 @@\n   \"stage\": \"2.5.5\",\n   \"worker\": \"W1\",\n-  \"generated_at_utc\": \"2026-12-28T00:20:25Z\",\n+  \"generated_at_utc\": \"2026-12-28T01:59:57Z\",\n   \"branch\": \"codex/step11-s25-w1-g4\",\n   \"task_start_head\": \"0b0e940c7c09f5017cce0f776f2afa90296a1995\",\n@@ -1251,5 +1251,5 @@\n     \"status\": \"PROPOSAL_ONLY_NOT_APPROVED\",\n     \"path\": \"benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_contract_change_proposal.md\",\n-    \"sha256\": \"7b597f31ef153ca870f59a643339abcbca3c6c71d6bd4ad1a78c7770919bc02e\",\n+    \"sha256\": \"ae6b1bf502b9b944257e7551ad6deec9f6fe4abb3efad3f5e9c955ab4e4a658e\",\n     \"contract_change_applied\": false,\n     \"whitelist_changed\": false\n@@ -1312,5 +1312,5 @@\n       }\n     ],\n-    \"script_sha256\": \"0f4d3703eba9a6c4752b5512010a7b4e77a5c643126222e2dba78a809d1e26e8\",\n+    \"script_sha256\": \"7c83e3718c925a7cc1c0da01800b3f732550345a1f143df65a9dad76a6d18632\",\n     \"evidence_json_self_hash_note\": \"JSON self-hash cannot be embedded; output_files lists CSV/MD/proposal hashes. Test verifies script_sha256 and all listed output file hashes.\"\n   },\n@@ -1336,5 +1336,5 @@\n     \"md\": {\n       \"path\": \"benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.md\",\n-      \"sha256\": \"b9db7cf7cab34980ac493642163ce0794d8ecf7fd449a7541c10b4773561d173\"\n+      \"sha256\": \"e40552c4932e3629d487ccb7d708cf3462f205a7b566371f62f3cbe4f79b77a0\"\n     },\n     \"two_row_csv\": {\n@@ -1356,7 +1356,7 @@\n     \"contract_proposal_md\": {\n       \"path\": \"benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_contract_change_proposal.md\",\n-      \"sha256\": \"7b597f31ef153ca870f59a643339abcbca3c6c71d6bd4ad1a78c7770919bc02e\"\n+      \"sha256\": \"ae6b1bf502b9b944257e7551ad6deec9f6fe4abb3efad3f5e9c955ab4e4a658e\"\n     }\n   },\n-  \"script_sha256\": \"0f4d3703eba9a6c4752b5512010a7b4e77a5c643126222e2dba78a809d1e26e8\"\n+  \"script_sha256\": \"7c83e3718c925a7cc1c0da01800b3f732550345a1f143df65a9dad76a6d18632\"\n }\n"
+      },
+      {
+        "change_count": 2,
+        "checks": {
+          "metadata_normalized_text_equal": true,
+          "numeric_mutations": 0
+        },
+        "classifications": [
+          "DERIVED_SHA256_METADATA",
+          "TIMESTAMP_METADATA"
+        ],
+        "current_equals_recovery": true,
+        "errors": [],
+        "numeric_mutations": 0,
+        "original_equals_recovery": false,
+        "repo_relative_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.md",
+        "unified_diff": "--- stash_third_parent:benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.md\n+++ recovery_commit:benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.md\n@@ -1,5 +1,5 @@\n # Stage 2.5.5 W1 — P0-03 Path Portability + P1-02 Source Strategy Follow-up Audit\n \n-- Generated: `2026-12-28T00:20:25Z`\n+- Generated: `2026-12-28T01:59:57Z`\n - Branch: `codex/step11-s25-w1-g4`; task start `0b0e940c7c09f5017cce0f776f2afa90296a1995`; P0 commit `ee449428fbcf4f75d89bf061da1951b8974c50d2`\n - `G4_STATUS = BLOCKED`, `G6_STATUS = BLOCKED`, `R4_1_STATUS = BLOCKED`\n@@ -230,5 +230,5 @@\n     }\n   ],\n-  \"script_sha256\": \"0f4d3703eba9a6c4752b5512010a7b4e77a5c643126222e2dba78a809d1e26e8\",\n+  \"script_sha256\": \"7c83e3718c925a7cc1c0da01800b3f732550345a1f143df65a9dad76a6d18632\",\n   \"evidence_json_self_hash_note\": \"JSON self-hash cannot be embedded; output_files lists CSV/MD/proposal hashes. Test verifies script_sha256 and all listed output file hashes.\"\n }\n"
+      },
+      {
+        "change_count": 2,
+        "checks": {
+          "comments_equal": true,
+          "normalized_ast_equal": true,
+          "numeric_literal_count": 193,
+          "numeric_literals_equal": true,
+          "numeric_mutations": 0
+        },
+        "classifications": [
+          "DEAD_STORE_ASSIGNMENT_REMOVAL",
+          "REDUNDANT_FSTRING_PREFIX_REMOVAL"
+        ],
+        "current_equals_recovery": true,
+        "errors": [],
+        "numeric_mutations": 0,
+        "original_equals_recovery": false,
+        "repo_relative_path": "benchmarks/docking_search_v2/step11_stage2_5_5_w1_p0_p1_followup_audit.py",
+        "unified_diff": "--- stash_third_parent:benchmarks/docking_search_v2/step11_stage2_5_5_w1_p0_p1_followup_audit.py\n+++ recovery_commit:benchmarks/docking_search_v2/step11_stage2_5_5_w1_p0_p1_followup_audit.py\n@@ -1061,5 +1061,4 @@\n     chembl_1 = frozen[\"chembl\"][\"payload\"]\n     strict_1 = chembl_1[\"strict_3d_ligand_target_audit\"]\n-    gate_1 = chembl_1[\"g4_gate_result\"]\n     ledger: list[dict[str, Any]] = []\n \n@@ -1754,5 +1753,5 @@\n         f\"- Branch: `{BRANCH}`; task start `{TASK_START_HEAD}`; P0 commit `{P0_COMMIT}`\",\n         f\"- `G4_STATUS = {payload['g4_status']}`, `G6_STATUS = {payload['g6_status']}`, `R4_1_STATUS = {payload['r41_status']}`\",\n-        f\"- Frozen invariants: `K=101`, official Ki `2/200`, Kd `0/200`, `locked_v1` absent, `vault_sealed=False`, `STAGE2_TRAINING_AUTHORIZED=False`\",\n+        \"- Frozen invariants: `K=101`, official Ki `2/200`, Kd `0/200`, `locked_v1` absent, `vault_sealed=False`, `STAGE2_TRAINING_AUTHORIZED=False`\",\n         \"- Non-sealing, zero-torch (stdlib only), zero-network script; existing frozen evidence untouched.\",\n         \"\",\n"
+      }
+    ],
+    "unchanged_file_count": 4,
+    "unclassified_change_count": 0
+  },
+  "stage": "2.5.7",
+  "stash_audit": {
+    "stash_commit": "e86c096d52bd83b1657dd2fb576300141cadf82e",
+    "stash_commit_message_subject": "On step11-s25-w1-g4: WIP stage2.5.5 W1 audit",
+    "stash_commit_parents": [
+      "ee449428fbcf4f75d89bf061da1951b8974c50d2",
+      "10acc064e48c567ad2f6633d0377c0bd21afa41b",
+      "2f9b3a44048d8486fa110e889039a8cde1123551"
+    ],
+    "stash_commit_short": "e86c096d5",
+    "stash_first_parent": "ee449428fbcf4f75d89bf061da1951b8974c50d2",
+    "stash_index_parent": "10acc064e48c567ad2f6633d0377c0bd21afa41b",
+    "stash_modified_by_this_script": false,
+    "stash_objects_read_only": true,
+    "stash_ref_matches_stash_commit": true,
+    "stash_ref_value": "e86c096d52bd83b1657dd2fb576300141cadf82e",
+    "stash_third_parent": "2f9b3a44048d8486fa110e889039a8cde1123551",
+    "stash_third_parent_tree": "e00940557bb3385e11579327c333acc19edaad7b",
+    "third_parent_tree_entries": [
+      {
+        "mode": "100644",
+        "oid": "67caacc2dbee50c98f6808f8caf7dff6d44196ac",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_additional_access_attempts.csv",
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "oid": "56636d57822860181372a90b6282eae048a56ac1",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_denominator_ledger.csv",
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "oid": "e28425ca1708b085e5f5d6fe8d7d395909906cb9",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_source_strategy.csv",
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "oid": "b6dd05350a562e9128daa01209bcecbaa2d83947",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_two_row_evidence.csv",
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "oid": "615426ed7610e22badecf8e39e5087f5346c0544",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_contract_change_proposal.md",
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "oid": "0eaa2f9a8f7dd7f606af3a18919045db3a077067",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json",
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "oid": "3350cabee0189873a0996a1037393ae468b6e4bc",
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.md",
+        "type": "blob"
+      },
+      {
+        "mode": "100644",
+        "oid": "b8a4a09c17adb2c489153d6df64f41ee91dd101e",
+        "path": "benchmarks/docking_search_v2/step11_stage2_5_5_w1_p0_p1_followup_audit.py",
+        "type": "blob"
+      }
+    ],
+    "third_parent_tree_entry_count": 8
+  },
+  "summary": {
+    "all_changes_classified_safe": true,
+    "changed_paths": [
+      "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_contract_change_proposal.md",
+      "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json",
+      "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.md",
+      "benchmarks/docking_search_v2/step11_stage2_5_5_w1_p0_p1_followup_audit.py"
+    ],
+    "current_matches_recovery_count": 8,
+    "file_count": 8,
+    "initial_recovery_observation_state": "UNKNOWN",
+    "isolated_reconstruction_count": 8,
+    "numeric_mutations_detected": 0,
+    "original_vs_recovery_changed_count": 4,
+    "original_vs_recovery_unchanged_count": 4,
+    "semantic_change_count": 11,
+    "stash_modified": false
+  },
+  "task_id": "4",
+  "task_start_head": "e13237da390345bd036bb4d7e83cf05d351318ce",
+  "verification_commands": [
+    "python3 benchmarks/docking_search_v2/step11_stage2_5_7_w1_stash_third_parent_lineage_audit.py",
+    "python3 -m pytest -q tests/unit/test_step11_stage2_5_7_w1_stash_third_parent_lineage_audit.py",
+    "python3 -m ruff check benchmarks/docking_search_v2/step11_stage2_5_7_w1_stash_third_parent_lineage_audit.py tests/unit/test_step11_stage2_5_7_w1_stash_third_parent_lineage_audit.py"
+  ],
+  "worker": "W1"
+}

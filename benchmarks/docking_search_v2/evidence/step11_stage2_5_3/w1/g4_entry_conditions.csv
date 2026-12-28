@@ -1,0 +1,7 @@
+condition,current,met
+Tier-A_Strict independent_eval >= 200 for Kd or Ki,"Ki 2/200, Kd 0/200",False
+"Tier-A strict numeric Kd/Ki with direct source, conditions, 3D, dedup","3 baseline Tier-A records (2 eval Ki, 1 train Ki); recovered 2 new Ki source-unverified/dev",False
+Zero leakage (full-chain/binding-site/ligand/PDB),baseline clean groups clean; ChEMBL 15/15 flagged; new2 clean for materialized flags but source-invariant gate unresolved,False
+License whitelist frozen contract,only BindingDB_direct CC BY 4.0 and RCSB_PDB CC0 allowed,True
+Zero sealed/locked exposure and non-sealing guard,locked_v1 absent; new2 PDBs exposure zero across training/eval/docking/scope/locked,True
+Official K=101 frozen,K=101 remains,True

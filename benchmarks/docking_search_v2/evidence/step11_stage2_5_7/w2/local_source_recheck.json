@@ -1,0 +1,117 @@
+{
+  "audit_id": "stage2_5_7_w2_m56_rule_label_audit_v1",
+  "frozen_inputs": {
+    "all_committed_inputs_verified": true,
+    "committed_input_count": 16,
+    "committed_verified_count": 16,
+    "deferred_external_roles": [
+      "frozen_prior_reference_fasta"
+    ],
+    "frozen_input_count": 17,
+    "verified_roles": [
+      "frozen_old13_controls_tsv",
+      "frozen_new9_controls_tsv",
+      "frozen_fresh9_controls_tsv",
+      "frozen_prior17_pre_registration",
+      "frozen_prior17_protocol",
+      "frozen_prior17_pair_results",
+      "frozen_m55_pre_registration",
+      "frozen_m55_protocol",
+      "frozen_m55_pair_results",
+      "frozen_domain_review_97_tsv",
+      "frozen_strict_277_tsv",
+      "frozen_all_573_tsv",
+      "frozen_prior_alt_results_tsv",
+      "frozen_module_s3",
+      "frozen_module_s4",
+      "frozen_module_old_parent"
+    ]
+  },
+  "live_optional_checks": {
+    "included_at_generation": true,
+    "prior_cif_metadata_scan": {
+      "all_declared_counts_match": true,
+      "available": true,
+      "local_cif_file_count": 4935,
+      "m56_declared": {
+        "m55_citation_key_count": 90,
+        "old31_citation_key_count": 342,
+        "prior17_citation_key_count": 63,
+        "prior_corpus_citation_key_count": 1652,
+        "prior_uniprot_accession_count": 274
+      },
+      "recomputed": {
+        "m55_citation_key_count": 90,
+        "old31_citation_key_count": 342,
+        "prior17_citation_key_count": 63,
+        "prior_corpus_citation_key_count": 1652,
+        "prior_uniprot_accession_count": 274
+      },
+      "recomputed_matches_m56_declared_counts": {
+        "m55_citation_key_count": true,
+        "old31_citation_key_count": true,
+        "prior17_citation_key_count": true,
+        "prior_corpus_citation_key_count": true,
+        "prior_uniprot_accession_count": true
+      },
+      "required_prior_pdb_count": 674,
+      "scanned_required_pdb_count": 674,
+      "selected_citation_overlap": [],
+      "selected_citation_overlap_count": 0,
+      "selected_citation_overlap_zero": true,
+      "selected_literature_identity_keys_count": 33,
+      "selected_panel_uniprot_accessions": [
+        "P01116",
+        "P13699",
+        "P27540",
+        "P32322",
+        "Q14562",
+        "Q16769",
+        "Q3MHW7",
+        "Q5F5X2",
+        "Q99814",
+        "Q9RYM1"
+      ],
+      "selected_uniprot_overlap": [],
+      "selected_uniprot_overlap_count": 0,
+      "selected_uniprot_overlap_zero": true
+    },
+    "prior_uniprot_cache": {
+      "accession_count_matches_m56": false,
+      "available": true,
+      "cache_entry_count": 674,
+      "cache_sha256": "0350fcee59f08ce97550dd57911aab2db774f3c65b16a764b6883420bffff4b6",
+      "m56_declared_prior_accession_count": 274,
+      "recomputed_prior_accession_count": 273,
+      "selected_exact_accession_overlap": [],
+      "selected_exact_accession_overlap_count": 0,
+      "selected_panel_uniprot_accessions": [
+        "P01116",
+        "P13699",
+        "P27540",
+        "P32322",
+        "Q14562",
+        "Q16769",
+        "Q3MHW7",
+        "Q5F5X2",
+        "Q99814",
+        "Q9RYM1"
+      ]
+    },
+    "reference_fasta": {
+      "actual_sha256": "2efa569bd908f328cb7cb595c5cc2d50c48bcc7872ec495236a63aae0e60ab34",
+      "available": true,
+      "declared_sha256": "2efa569bd908f328cb7cb595c5cc2d50c48bcc7872ec495236a63aae0e60ab34",
+      "m56_declared_sequence_count": 4775,
+      "recomputed_sequence_count": 4775,
+      "selected_exact_match_count": 0,
+      "selected_exact_match_pdbs": [],
+      "sequence_count_matches_m56": true,
+      "sha256_matches_declared": true,
+      "source_kind": "external_frozen_prior_reference_fasta"
+    }
+  },
+  "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+  "schema_id": "betelgeuze.step11_stage2_5_7_w2_local_source_recheck/1.0.0",
+  "scope_note": "Optional local re-verification of committed frozen inputs plus external reference FASTA and prior UniProt cache when available. Core verdicts in this audit do not depend on availability of the external sources."
+}

@@ -1,0 +1,514 @@
+{
+  "schema_id": "betelgeuze.step11_stage2_5_2_w2_followup_preregistration/1.0.0",
+  "stage": "STEP11_STAGE2_5_2_W2_POCKET_CONTROLS_AND_UNRESOLVED_FOLLOWUP",
+  "preregistered_at_utc": "2026-12-27T16:24:49+00:00",
+  "preregistered_before_new_control_metric_evaluation": true,
+  "preregistered_before_new_p1_outcome_analysis": true,
+  "task_anchor_message": "m03132",
+  "branch_at_preregistration": {
+    "branch": "codex/step11-s25-w2-pockets-followup",
+    "start_head": "7d2fb5d5c523ad05541b47c8eed2f1055a27a7da"
+  },
+  "baseline_freeze": {
+    "old_commit": "81cc49164",
+    "followup_commit": "7d2fb5d5c",
+    "old_pre_registration": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5/w2/pre_registration.json",
+      "sha256": "1bb2522cb31b19c8dfcb88a3fd22c00af16019f645a9003442cd77d4418b1824"
+    },
+    "old_controls_tsv": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5/w2/pocket_controls.tsv",
+      "sha256": "edf250ea4f4a8d9d1b9fdfc9a6ffbbc58cdf8788366896df52ac4ff026851fbd",
+      "n_rows": 13
+    },
+    "old_summary_json": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5/w2/pocket_audit_summary.json",
+      "sha256": "e808be561bbc96f6391fa0c36a3f002cde679fdc8d51523ff98d2437ffc813f6"
+    },
+    "followup_pre_registration": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/pre_registration.json",
+      "sha256": "e64afc52ad014388fc36f6aec3d406e924c11466ddb31c4cdf4d2e8ee4ac98d1"
+    },
+    "followup_new_controls_tsv": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/new_control_results.tsv",
+      "sha256": "dc72e483c6bf26d73ff3c76bbc316341b0d054c1eb41a771bf31381717e4c9ff",
+      "n_rows": 9
+    },
+    "followup_updated_cases_tsv": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/updated_case_results.tsv",
+      "sha256": "46c68f595b7df95e9f76db9df87c62e9b1717fb528d461e1ead5dad7e585fbe5",
+      "n_rows": 97
+    },
+    "followup_updated_hits_tsv": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/updated_hit_calls.tsv",
+      "sha256": "106c452f4a8460a153a228fd4ee3d9b0d05d002c636ee5926a0a7c920e70962d",
+      "n_rows": 431
+    },
+    "followup_alternative_hits_tsv": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/alternative_hit_results.tsv",
+      "sha256": "54746f3c60a45f5768b1432e4635ec2c261246a97a07e2708036703144962adc",
+      "n_rows": 7233
+    },
+    "frozen_baseline_counts": {
+      "old13_panel_pass": 11,
+      "old13_total": 13,
+      "old13_fail": [
+        "P_02",
+        "P_03"
+      ],
+      "new9_panel_pass": 8,
+      "new9_total": 9,
+      "new9_fail": [
+        "N_10"
+      ],
+      "combined22_pass": 19,
+      "combined22_total": 22,
+      "case_calls": {
+        "SUPPORTED_OVERLAP": 7,
+        "INDETERMINATE_OVERLAP": 10,
+        "UNRESOLVED": 47,
+        "EVALUATED_NO_SUPPORTED_OVERLAP": 33
+      },
+      "unresolved_cases": 47,
+      "unresolved_roster_frozen": true,
+      "alternative_pdbs": 2179,
+      "alternative_pairs": 7233,
+      "reference_alt_pairs": 3529,
+      "hit_instances": 431,
+      "cases": 97,
+      "clusters": 53
+    },
+    "preservation_rule": "Never modify or reinterpret old evidence files or their denominators; report old13, new9, and new independent panel separately; baseline row-level hashes are included in sha256_manifest.json."
+  },
+  "frozen_protocol_and_engine": {
+    "protocol_path": "docs/protocols/SEALED_R5_PROTOCOL_V2_2.md",
+    "protocol_sha256": "2af45af5fc5e18be81229c8b41536f91001cdf5a2ce684d9184b4f1b7bd4f0d3",
+    "old_audit_module_path": "benchmarks/docking_search_v2/step11_stage2_5_w2_pocket_audit.py",
+    "old_audit_module_sha256": "8ece2801bcf8515df280f98ec00d3fb0c49d90321a8def45c45242f63bfd50ec",
+    "followup_module_path": "benchmarks/docking_search_v2/step11_stage2_5_1_w2_followup.py",
+    "followup_module_sha256": "2b57a0c06933f310a476d84e584137521c1be39a7e1f8e5114375935f5b28b35",
+    "thresholds": {
+      "contact_cutoff_angstrom": 5.0,
+      "pocket_radius_angstrom": 3.0,
+      "overlap_supported": 0.5,
+      "overlap_partial": 0.2,
+      "min_resolved_ca_pairs": 40,
+      "min_alignment_fraction_resolved": 0.5,
+      "max_ca_rmsd_angstrom": 4.0,
+      "fraction_ca_within_5a": 0.6,
+      "mmseqs_min_fident": 0.3,
+      "mmseqs_min_alnlen": 50,
+      "mmseqs_threads": 2
+    },
+    "rule": "Reuse frozen engine functions and numeric thresholds unchanged; no threshold tuning; criteria failure is reported as failure."
+  },
+  "new_control_panel_rule": {
+    "purpose": "Independent fresh control panel to test whether pocket-overlap decision layer works without reusing any old control PDB, 97-case PDB, or 2,179 alternative PDB.",
+    "selection_criteria": [
+      "public RCSB PDB X-ray structure with resolution <=3.2 A and complete coordinate file at files.rcsb.org",
+      "at least one eligible non-water non-polymer ligand (heavy atoms >=6, contains carbon, not excluded additive) with the pre-specified target CCD present and non-covalently bound",
+      "positive_homolog: two distinct PDB entries of same protein family/orthosteric binding site with explicitly named drug-like ligands",
+      "nonhomolog_negative: two unrelated protein folds with explicitly named eligible ligands and no expected global domain hit",
+      "domain_matched_pocket_discordant_negative: same protein (identical domain sequence) with ligands documented at distinct, spatially nonoverlapping sites",
+      "all PDB IDs disjoint from old13, new9, 97 cases, 431 hit rows, 7,233 alternative pairs, and the 2,179 mapped alternative PDB IDs"
+    ],
+    "exclusion_criteria": [
+      "any PDB ID present in old13/new9 control rows, 97 cases, 431 hit rows, 7,233 alternative rows, or 2,179 alternative PDBs",
+      "missing/ambiguous target ligand, covalent target ligand, only additive/ion ligands, missing coordinates, resolution >3.2 A, or unavailable CIF",
+      "pairs selected or replaced after inspecting control outcomes; no outcome-dependent threshold change or ligand/chain substitution"
+    ],
+    "explicit_ligand_selection_rule": "Each side has a pre-specified target ligand CCD; use old.select_control_side_target_ccd restricted to that CCD and the old chain/contact ranking; no automatic ligand auto-selection and no post-hoc ligand switching.",
+    "chain_selection_rule": "Use old exact self-chain mapping and residue-contact ranking; do not accept tolerant mapping for control chains.",
+    "disjointness_audit": {
+      "source_files": [
+        {
+          "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5/w2/pocket_controls.tsv",
+          "sha256": "edf250ea4f4a8d9d1b9fdfc9a6ffbbc58cdf8788366896df52ac4ff026851fbd"
+        },
+        {
+          "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/new_control_results.tsv",
+          "sha256": "dc72e483c6bf26d73ff3c76bbc316341b0d054c1eb41a771bf31381717e4c9ff"
+        },
+        {
+          "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/updated_case_results.tsv",
+          "sha256": "46c68f595b7df95e9f76db9df87c62e9b1717fb528d461e1ead5dad7e585fbe5"
+        },
+        {
+          "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/alternative_hit_results.tsv",
+          "sha256": "54746f3c60a45f5768b1432e4635ec2c261246a97a07e2708036703144962adc"
+        },
+        {
+          "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/updated_hit_calls.tsv",
+          "sha256": "106c452f4a8460a153a228fd4ee3d9b0d05d002c636ee5926a0a7c920e70962d"
+        }
+      ],
+      "control_pdb_count": 18,
+      "overlap_with_frozen_entities": [],
+      "all_disjoint": true,
+      "checked_universe_note": "Union of PDB IDs parsed from old13, new9, 97 cases, 431 hit rows and 7,233 alternative rows; no overlap."
+    },
+    "pairs": [
+      {
+        "pair_id": "P_12",
+        "group": "positive_homolog",
+        "query_pdb": "1CIM",
+        "reference_pdb": "2WEJ",
+        "query_target_ligand_ccd": "PTS",
+        "reference_target_ligand_ccd": "FB2",
+        "query_ligand_role": "drug_or_inhibitor",
+        "reference_ligand_role": "drug_or_inhibitor",
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "rationale": "human carbonic anhydrase II active-site sulfonamide inhibitors PTS vs FB2; same CA II active-site pocket",
+        "query_cif_sha256": "976ad7715646376bfdec6fe77e8d40cd597e8cadd286d97fd500e6d8a48f8580",
+        "reference_cif_sha256": "ce149a40d6d94fae8ddd085bb05b4c0de114a571bcb250bacb391836b22b5011",
+        "query_cif_source_url": "https://files.rcsb.org/download/1CIM.cif.gz",
+        "reference_cif_source_url": "https://files.rcsb.org/download/2WEJ.cif.gz"
+      },
+      {
+        "pair_id": "P_13",
+        "group": "positive_homolog",
+        "query_pdb": "1CX2",
+        "reference_pdb": "3LN1",
+        "query_target_ligand_ccd": "S58",
+        "reference_target_ligand_ccd": "CEL",
+        "query_ligand_role": "drug_or_inhibitor",
+        "reference_ligand_role": "drug_or_inhibitor",
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "rationale": "COX-2 active-site inhibitors S58 vs celecoxib (CEL); same cyclooxygenase active-site pocket",
+        "query_cif_sha256": "bb3284b5a2705b0885dd2f5b6934e5c90af767fc2958f151e6601901a81def5d",
+        "reference_cif_sha256": "13e2cb4f0dfb6937595d0755288127b801b665a8546c1325b0ba70b5e51ced83",
+        "query_cif_source_url": "https://files.rcsb.org/download/1CX2.cif.gz",
+        "reference_cif_source_url": "https://files.rcsb.org/download/3LN1.cif.gz"
+      },
+      {
+        "pair_id": "P_14",
+        "group": "positive_homolog",
+        "query_pdb": "1D4S",
+        "reference_pdb": "1HXW",
+        "query_target_ligand_ccd": "TPV",
+        "reference_target_ligand_ccd": "RIT",
+        "query_ligand_role": "drug_or_inhibitor",
+        "reference_ligand_role": "drug_or_inhibitor",
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "rationale": "HIV-1 protease active-site inhibitors tipranavir (TPV) vs ritonavir (RIT); same protease active-site pocket",
+        "query_cif_sha256": "0a8d41be038a3bd923299692b199db88a329bdf31cd60ddf3d4ce8b2e4341f5a",
+        "reference_cif_sha256": "7a70b444bea468971cd3aacccbe34999cb81a03ded50b10f915ff459aac1e37d",
+        "query_cif_source_url": "https://files.rcsb.org/download/1D4S.cif.gz",
+        "reference_cif_source_url": "https://files.rcsb.org/download/1HXW.cif.gz"
+      },
+      {
+        "pair_id": "P_15",
+        "group": "positive_homolog",
+        "query_pdb": "1ERE",
+        "reference_pdb": "1ERR",
+        "query_target_ligand_ccd": "EST",
+        "reference_target_ligand_ccd": "RAL",
+        "query_ligand_role": "endogenous_hormone",
+        "reference_ligand_role": "drug_or_inhibitor",
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "rationale": "human estrogen receptor alpha ligand-binding domain with estradiol (EST) vs raloxifene (RAL); same orthosteric ligand-binding pocket",
+        "query_cif_sha256": "f117a5d7cadaa87f13af1617fdb51adfd90f006c4c0ae1777108cf5899ce7c3e",
+        "reference_cif_sha256": "fae6948f0e178011eeae25925d4ecd20d9df7b54d8f7f10054dcfb38e9a893aa",
+        "query_cif_source_url": "https://files.rcsb.org/download/1ERE.cif.gz",
+        "reference_cif_source_url": "https://files.rcsb.org/download/1ERR.cif.gz"
+      },
+      {
+        "pair_id": "N_12",
+        "group": "nonhomolog_negative",
+        "query_pdb": "1HHO",
+        "reference_pdb": "1B8Y",
+        "query_target_ligand_ccd": "HEM",
+        "reference_target_ligand_ccd": "IN7",
+        "query_ligand_role": "cofactor_nucleotide_or_redox",
+        "reference_ligand_role": "drug_or_inhibitor",
+        "expected_primary_call": "NO_DOMAIN_HIT",
+        "rationale": "human hemoglobin/HEM vs human stromelysin catalytic domain/IN7; globin vs metalloprotease folds, no global domain hit expected",
+        "query_cif_sha256": "57cdf456dfa407c22b09058de0ad283014e642047510dbcab39b74dd88728448",
+        "reference_cif_sha256": "67c0244e7750a8a16b2a3ba027a138c4448c5bc7bfd082ff1ba644c4bee661bc",
+        "query_cif_source_url": "https://files.rcsb.org/download/1HHO.cif.gz",
+        "reference_cif_source_url": "https://files.rcsb.org/download/1B8Y.cif.gz"
+      },
+      {
+        "pair_id": "N_13",
+        "group": "nonhomolog_negative",
+        "query_pdb": "1H4W",
+        "reference_pdb": "2ZJM",
+        "query_target_ligand_ccd": "BEN",
+        "reference_target_ligand_ccd": "F1M",
+        "query_ligand_role": "drug_or_inhibitor",
+        "reference_ligand_role": "drug_or_inhibitor",
+        "expected_primary_call": "NO_DOMAIN_HIT",
+        "rationale": "human trypsin IV/benzamidine vs human BACE1/F1M; trypsin vs aspartyl protease folds, unrelated",
+        "query_cif_sha256": "c49280510b9e0b3be3474ab14a5744d8d2518780e4eb92faf11d85fb8455c532",
+        "reference_cif_sha256": "2a321a3244dbdc60fcfe97a7fca48707079bd334a645131e4c0daf7ea549485a",
+        "query_cif_source_url": "https://files.rcsb.org/download/1H4W.cif.gz",
+        "reference_cif_source_url": "https://files.rcsb.org/download/2ZJM.cif.gz"
+      },
+      {
+        "pair_id": "N_14",
+        "group": "nonhomolog_negative",
+        "query_pdb": "1BZP",
+        "reference_pdb": "1S3V",
+        "query_target_ligand_ccd": "HEM",
+        "reference_target_ligand_ccd": "TQD",
+        "query_ligand_role": "cofactor_nucleotide_or_redox",
+        "reference_ligand_role": "drug_or_inhibitor",
+        "expected_primary_call": "NO_DOMAIN_HIT",
+        "rationale": "sperm whale myoglobin/HEM vs dihydrofolate reductase antifolate TQD; globin vs DHFR folds, unrelated",
+        "query_cif_sha256": "66b8f824f0d6039ac012bea86cb92fa1ef07be4cc03922e88485b748a32375e5",
+        "reference_cif_sha256": "61d556bca8228afc64b0d6e263e81675572234d56665a5c8a695191724e4b8c7",
+        "query_cif_source_url": "https://files.rcsb.org/download/1BZP.cif.gz",
+        "reference_cif_source_url": "https://files.rcsb.org/download/1S3V.cif.gz"
+      },
+      {
+        "pair_id": "N_15",
+        "group": "domain_matched_pocket_discordant_negative",
+        "query_pdb": "1HA2",
+        "reference_pdb": "2BXM",
+        "query_target_ligand_ccd": "SWF",
+        "reference_target_ligand_ccd": "IMN",
+        "query_ligand_role": "drug_or_inhibitor",
+        "reference_ligand_role": "drug_or_inhibitor",
+        "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "rationale": "human serum albumin with S-warfarin at Sudlow site I vs indomethacin at Sudlow site II; identical HSA domain, spatially disjoint pockets; MYR secondary ligand excluded by explicit target CCD",
+        "query_cif_sha256": "7afe4ccb10422b157f47931ac086f853c60fb46ed005aaf9aa33f6cbdd4824a5",
+        "reference_cif_sha256": "02b39474fc483fe81d2914714f8957280694b53ca3f6da84698eb2257fc70c14",
+        "query_cif_source_url": "https://files.rcsb.org/download/1HA2.cif.gz",
+        "reference_cif_source_url": "https://files.rcsb.org/download/2BXM.cif.gz"
+      },
+      {
+        "pair_id": "N_16",
+        "group": "domain_matched_pocket_discordant_negative",
+        "query_pdb": "2BXC",
+        "reference_pdb": "2BXF",
+        "query_target_ligand_ccd": "P1Z",
+        "reference_target_ligand_ccd": "DZP",
+        "query_ligand_role": "drug_or_inhibitor",
+        "reference_ligand_role": "drug_or_inhibitor",
+        "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "rationale": "human serum albumin with phenylbutazone (P1Z) at Sudlow site I vs diazepam (DZP) at Sudlow site II; identical HSA domain, spatially disjoint pockets",
+        "query_cif_sha256": "e585881f3bb82137efec0b81b361c5a506468f89405226e5f1289877600a1d55",
+        "reference_cif_sha256": "8acc3279a60976865a0dfb67ce8a9caf41940b83f388a548f733067597e27b19",
+        "query_cif_source_url": "https://files.rcsb.org/download/2BXC.cif.gz",
+        "reference_cif_source_url": "https://files.rcsb.org/download/2BXF.cif.gz"
+      }
+    ],
+    "success_conditions": {
+      "positive_homolog": "observed_call == SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "nonhomolog_negative": "observed_call == NO_DOMAIN_HIT (gate_pass requires NO_DOMAIN_HIT)",
+      "domain_matched_pocket_discordant_negative": "observed_call == DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "pair_success": "observed_call == expected_primary_call AND group-specific gate condition holds",
+      "panel_success": "all 9 pairs succeed; panel denominator is fixed at 9 pairs / 18 PDBs; no pair may be dropped",
+      "failure_policy": "If any pair fails, record exact observed call and cause, mark panel_gate_pass=false, and do not tune thresholds, replace pairs, or rerun with altered expectations; report failure honestly."
+    },
+    "evaluation_denominator": {
+      "pairs": 9,
+      "unique_control_pdbs": 18,
+      "success_denominator": 9,
+      "by_group": {
+        "positive_homolog": 4,
+        "nonhomolog_negative": 3,
+        "domain_matched_pocket_discordant_negative": 2
+      }
+    },
+    "cif_provenance": {
+      "1B8Y": {
+        "bytes": 52250,
+        "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/control_cif/1B8Y.cif.gz",
+        "sha256": "67c0244e7750a8a16b2a3ba027a138c4448c5bc7bfd082ff1ba644c4bee661bc",
+        "url": "https://files.rcsb.org/download/1B8Y.cif.gz"
+      },
+      "1BZP": {
+        "bytes": 92703,
+        "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/control_cif/1BZP.cif.gz",
+        "sha256": "66b8f824f0d6039ac012bea86cb92fa1ef07be4cc03922e88485b748a32375e5",
+        "url": "https://files.rcsb.org/download/1BZP.cif.gz"
+      },
+      "1CIM": {
+        "bytes": 69642,
+        "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/control_cif/1CIM.cif.gz",
+        "sha256": "976ad7715646376bfdec6fe77e8d40cd597e8cadd286d97fd500e6d8a48f8580",
+        "url": "https://files.rcsb.org/download/1CIM.cif.gz"
+      },
+      "1CX2": {
+        "bytes": 536830,
+        "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/control_cif/1CX2.cif.gz",
+        "sha256": "bb3284b5a2705b0885dd2f5b6934e5c90af767fc2958f151e6601901a81def5d",
+        "url": "https://files.rcsb.org/download/1CX2.cif.gz"
+      },
+      "1D4S": {
+        "bytes": 55276,
+        "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/control_cif/1D4S.cif.gz",
+        "sha256": "0a8d41be038a3bd923299692b199db88a329bdf31cd60ddf3d4ce8b2e4341f5a",
+        "url": "https://files.rcsb.org/download/1D4S.cif.gz"
+      },
+      "1ERE": {
+        "bytes": 291197,
+        "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/control_cif/1ERE.cif.gz",
+        "sha256": "f117a5d7cadaa87f13af1617fdb51adfd90f006c4c0ae1777108cf5899ce7c3e",
+        "url": "https://files.rcsb.org/download/1ERE.cif.gz"
+      },
+      "1ERR": {
+        "bytes": 108000,
+        "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/control_cif/1ERR.cif.gz",
+        "sha256": "fae6948f0e178011eeae25925d4ecd20d9df7b54d8f7f10054dcfb38e9a893aa",
+        "url": "https://files.rcsb.org/download/1ERR.cif.gz"
+      },
+      "1H4W": {
+        "bytes": 62061,
+        "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/control_cif/1H4W.cif.gz",
+        "sha256": "c49280510b9e0b3be3474ab14a5744d8d2518780e4eb92faf11d85fb8455c532",
+        "url": "https://files.rcsb.org/download/1H4W.cif.gz"
+      },
+      "1HA2": {
+        "bytes": 131410,
+        "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/control_cif/1HA2.cif.gz",
+        "sha256": "7afe4ccb10422b157f47931ac086f853c60fb46ed005aaf9aa33f6cbdd4824a5",
+        "url": "https://files.rcsb.org/download/1HA2.cif.gz"
+      },
+      "1HHO": {
+        "bytes": 75474,
+        "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/control_cif/1HHO.cif.gz",
+        "sha256": "57cdf456dfa407c22b09058de0ad283014e642047510dbcab39b74dd88728448",
+        "url": "https://files.rcsb.org/download/1HHO.cif.gz"
+      },
+      "1HXW": {
+        "bytes": 65222,
+        "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/control_cif/1HXW.cif.gz",
+        "sha256": "7a70b444bea468971cd3aacccbe34999cb81a03ded50b10f915ff459aac1e37d",
+        "url": "https://files.rcsb.org/download/1HXW.cif.gz"
+      },
+      "1S3V": {
+        "bytes": 56283,
+        "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/control_cif/1S3V.cif.gz",
+        "sha256": "61d556bca8228afc64b0d6e263e81675572234d56665a5c8a695191724e4b8c7",
+        "url": "https://files.rcsb.org/download/1S3V.cif.gz"
+      },
+      "2BXC": {
+        "bytes": 233260,
+        "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/control_cif/2BXC.cif.gz",
+        "sha256": "e585881f3bb82137efec0b81b361c5a506468f89405226e5f1289877600a1d55",
+        "url": "https://files.rcsb.org/download/2BXC.cif.gz"
+      },
+      "2BXF": {
+        "bytes": 231244,
+        "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/control_cif/2BXF.cif.gz",
+        "sha256": "8acc3279a60976865a0dfb67ce8a9caf41940b83f388a548f733067597e27b19",
+        "url": "https://files.rcsb.org/download/2BXF.cif.gz"
+      },
+      "2BXM": {
+        "bytes": 131610,
+        "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/control_cif/2BXM.cif.gz",
+        "sha256": "02b39474fc483fe81d2914714f8957280694b53ca3f6da84698eb2257fc70c14",
+        "url": "https://files.rcsb.org/download/2BXM.cif.gz"
+      },
+      "2WEJ": {
+        "bytes": 74697,
+        "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/control_cif/2WEJ.cif.gz",
+        "sha256": "ce149a40d6d94fae8ddd085bb05b4c0de114a571bcb250bacb391836b22b5011",
+        "url": "https://files.rcsb.org/download/2WEJ.cif.gz"
+      },
+      "2ZJM": {
+        "bytes": 97875,
+        "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/control_cif/2ZJM.cif.gz",
+        "sha256": "2a321a3244dbdc60fcfe97a7fca48707079bd334a645131e4c0daf7ea549485a",
+        "url": "https://files.rcsb.org/download/2ZJM.cif.gz"
+      },
+      "3LN1": {
+        "bytes": 467263,
+        "file": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/control_cif/3LN1.cif.gz",
+        "sha256": "13e2cb4f0dfb6937595d0755288127b801b665a8546c1325b0ba70b5e51ced83",
+        "url": "https://files.rcsb.org/download/3LN1.cif.gz"
+      }
+    }
+  },
+  "diagnostic_plan": {
+    "purpose": "Separate reproduction of frozen failures P_02, P_03, N_10 from actual coordinates using frozen engine metrics.",
+    "P_02": {
+      "query_pdb": "4DFR",
+      "reference_pdb": "1RX2",
+      "query_target_ligand_ccd": "MTX",
+      "reference_ligand_variants": [
+        "NAP",
+        "FOL"
+      ],
+      "roles": {
+        "MTX": "drug_or_inhibitor",
+        "NAP": "cofactor_nucleotide_or_redox",
+        "FOL": "substrate_or_product"
+      },
+      "checks": [
+        "recompute domain CA pairs/RMSD/fraction from actual coordinates",
+        "compute contact sets and pocket overlap for MTX vs NAP and MTX vs FOL",
+        "verify old selected reference ligand and resulting call",
+        "classify cause among structure selection / alignment / control expectation / decision criterion"
+      ]
+    },
+    "P_03": {
+      "query_pdb": "1M17",
+      "reference_pdb": "4HJO",
+      "query_target_ligand_ccd": "AQ4",
+      "reference_target_ligand_ccd": "AQ4",
+      "checks": [
+        "recompute CA RMSD and threshold gap to 4.0 A",
+        "recompute pocket overlap and contact metrics",
+        "verify expected vs observed call",
+        "test only reported boundary diagnostics without changing threshold"
+      ]
+    },
+    "N_10": {
+      "query_pdb": "3CS9",
+      "reference_pdb": "1OPL",
+      "query_target_ligand_ccd": "NIL",
+      "reference_target_ligand_ccd": "MYR",
+      "checks": [
+        "recompute CA RMSD 5.028837 and pocket overlap 0 from actual coordinates",
+        "verify domain_structurally_supported false and weak-domain call precedence",
+        "classify cause separately for domain-alignment vs pocket discordance"
+      ]
+    },
+    "success_criteria": "Within 1e-5 numeric reproduction of frozen values and exact call reproduction; no change to any threshold."
+  },
+  "p1_unresolved_followup_plan": {
+    "frozen_roster": "47 unresolved cases in frozen updated_case_results.tsv; roster IDs and hashes frozen before new analysis",
+    "principal_rule": "Preserve representative primary calls 7/10/47/33 and all old denominators; strict representative mapping rule stays unchanged. Tolerant evidence may only be reported as separately labeled sensitivity, never substituted into primary outcomes.",
+    "cause_categories": [
+      "NO_ALTERNATIVE_PDB",
+      "STRICT_CHAIN_MAPPING_FAILED",
+      "STRICT_LIGAND_UNAVAILABLE",
+      "DOMAIN_WEAK_OR_STRUCTURAL",
+      "POCKET_DISCORDANT",
+      "MISSING_OR_AMBIGUOUS_COORDINATES",
+      "OTHER_DOCUMENTED"
+    ],
+    "new_confirmable_case_rule": "Only claim a new determinable hit/case if actual coordinates and frozen strict rule yield a non-UNRESOLVED call that was omitted or misaggregated in the frozen baseline; report as transition with exact evidence. Never select alternatives by observed outcome or substitute tolerant mapping into primary.",
+    "transition_report": "Provide before/after transition matrix against frozen representative calls 7/10/47/33, list per-case/hit transitions, 53-cluster impact, and separate sensitivity summary; if no primary changes, report diagonal transitions and reasons.",
+    "sensitivity_report": "Report frozen tolerant sensitivity results separately, including 2,179 alt PDB and 7,233 pair denominators; do not reinterpret as independent confirmation.",
+    "regression_tests": "Preserve and extend tests for baseline hashes, P_02/P_03/N_10 diagnostics, new control outcomes, roster/transitions, strict vs tolerant distinction, and zero-torch/non-sealing constraints."
+  },
+  "contract_for_w3": {
+    "primary_machine_table": "control_registry.tsv: one row per 22 old+new control pairs, with control_uid, panel_id, pair_id, group, expected/observed calls, expected_match, gate_pass, query/reference PDB/chain/ligand CCD, source_commit, source_evidence_path, source_pre_registration_path, source row/file SHA-256; plus fixes columns; denormalized but stable.",
+    "denominator_file": "control_panel_denominators.json: fixed 13/9/22 counts by group and pass/fail, source artifact hashes, explicit control IDs.",
+    "hash_file": "sha256_manifest.json: every committed evidence file plus frozen upstream inputs, with path/sha256/bytes.",
+    "schema_document": "CONTROL_TABLE_SPEC.ko.md: rules for joining by (panel_id,pair_id), interpreting gate_pass/expected_match, and preserving denominators when combining old13 + new9 + Stage2.5.2 fresh controls.",
+    "approval_rule": "No central approval artifact is issued; this table is evidence-only and may be consumed by W3."
+  },
+  "outputs": [
+    "pre_registration.json",
+    "sha256_manifest.json",
+    "control_registry.tsv",
+    "control_panel_denominators.json",
+    "CONTROL_TABLE_SPEC.ko.md",
+    "new_control_results.tsv",
+    "new_control_summary.json",
+    "p02_p03_diagnostics.json",
+    "p02_p03_diagnostics.tsv",
+    "unresolved47_roster.tsv",
+    "p1_cause_audit.tsv",
+    "p1_case_transitions.tsv",
+    "p1_cluster_impact.tsv",
+    "p1_sensitivity_summary.json",
+    "pocket_audit_summary.json",
+    "REPORT.ko.md"
+  ]
+}

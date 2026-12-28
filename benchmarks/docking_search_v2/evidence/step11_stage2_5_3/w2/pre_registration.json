@@ -1,0 +1,365 @@
+{
+  "schema_id": "betelgeuze.step11_stage2_5_3_w2_site_cache_preregistration/1.0.0",
+  "stage": "STEP11_STAGE2_5_3_W2_MULTISITE_AND_CACHE_PATH_AUDIT",
+  "created_at_utc": "2026-12-27T20:05:42Z",
+  "branch": "codex/step11-s25-w2-pockets-followup",
+  "start_head": "75adb14861358ccccf818e8a825c717755914220",
+  "preregistration_timing": {
+    "committed_alone_before_stage253_position_or_cache_metric_analysis": true,
+    "old_evidence_and_caches_preserved": true,
+    "new_code_created_after_preregistration": true,
+    "task_anchor_user_message": "m03943"
+  },
+  "hard_constraints": {
+    "official_control_panel_unchanged": true,
+    "official_31_pair_decisions_unchanged": true,
+    "existing_31_pairs_are_exploratory_not_independent_validation": true,
+    "independent_validation_requires_separate_future_protocol": true,
+    "no_threshold_change_or_outcome_driven_site_selection": true,
+    "insufficient_evidence_returns_UNKNOWN": true,
+    "preserve_denominators": true,
+    "K_official": 101,
+    "G4_STATUS": "BLOCKED",
+    "G6_STATUS": "BLOCKED",
+    "locked_v1_absent": true,
+    "vault_sealed": false,
+    "STAGE2_TRAINING_AUTHORIZED": false,
+    "claim_flags_all_false": true,
+    "zero_torch_zero_network": true,
+    "cpu_threads_max": 4,
+    "mmseqs_threads_max": 2,
+    "mmseqs_binary_sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+    "public_read_only": true,
+    "own_files_only": true,
+    "no_central_approval_artifact": true
+  },
+  "frozen_baseline_sha256": {
+    "docs/protocols/SEALED_R5_PROTOCOL_V2_2.md": {
+      "sha256": "2af45af5fc5e18be81229c8b41536f91001cdf5a2ce684d9184b4f1b7bd4f0d3",
+      "bytes": 4968
+    },
+    "benchmarks/docking_search_v2/step11_stage2_5_w2_pocket_audit.py": {
+      "sha256": "8ece2801bcf8515df280f98ec00d3fb0c49d90321a8def45c45242f63bfd50ec",
+      "bytes": 159228
+    },
+    "benchmarks/docking_search_v2/step11_stage2_5_1_w2_followup.py": {
+      "sha256": "2b57a0c06933f310a476d84e584137521c1be39a7e1f8e5114375935f5b28b35",
+      "bytes": 151659
+    },
+    "benchmarks/docking_search_v2/step11_stage2_5_2_w2_pocket_audit.py": {
+      "sha256": "a76675a1edafb499e3d0232727f9c5ece49bdf57efc84143bef2f76b6c64fabd",
+      "bytes": 130355
+    },
+    "benchmarks/docking_search_v2/evidence/step11_stage2_5/w2/pocket_controls.tsv": {
+      "sha256": "edf250ea4f4a8d9d1b9fdfc9a6ffbbc58cdf8788366896df52ac4ff026851fbd",
+      "bytes": 5429
+    },
+    "benchmarks/docking_search_v2/evidence/step11_stage2_5/w2/pocket_audit_summary.json": {
+      "sha256": "e808be561bbc96f6391fa0c36a3f002cde679fdc8d51523ff98d2437ffc813f6",
+      "bytes": 284178
+    },
+    "benchmarks/docking_search_v2/evidence/step11_stage2_5/w2/pre_registration.json": {
+      "sha256": "1bb2522cb31b19c8dfcb88a3fd22c00af16019f645a9003442cd77d4418b1824",
+      "bytes": 27654
+    },
+    "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/new_control_results.tsv": {
+      "sha256": "dc72e483c6bf26d73ff3c76bbc316341b0d054c1eb41a771bf31381717e4c9ff",
+      "bytes": 5421
+    },
+    "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/alternative_hit_results.tsv": {
+      "sha256": "54746f3c60a45f5768b1432e4635ec2c261246a97a07e2708036703144962adc",
+      "bytes": 4946312
+    },
+    "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/updated_case_results.tsv": {
+      "sha256": "46c68f595b7df95e9f76db9df87c62e9b1717fb528d461e1ead5dad7e585fbe5",
+      "bytes": 24154
+    },
+    "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/pre_registration.json": {
+      "sha256": "e64afc52ad014388fc36f6aec3d406e924c11466ddb31c4cdf4d2e8ee4ac98d1",
+      "bytes": 209175
+    },
+    "benchmarks/docking_search_v2/evidence/step11_stage2_5_2/w2/control_registry.tsv": {
+      "sha256": "71fa1201e148c544c1787185103a79d7ca7768efa33ed7ff445e2ce86f8400a7",
+      "bytes": 16310
+    },
+    "benchmarks/docking_search_v2/evidence/step11_stage2_5_2/w2/new_control_results.tsv": {
+      "sha256": "3543f2fb13b0cf3d3171451599024c2b40857862722154327c12d555eece8ac8",
+      "bytes": 7340
+    },
+    "benchmarks/docking_search_v2/evidence/step11_stage2_5_2/w2/control_panel_denominators.json": {
+      "sha256": "4f369dd13a50260efde33073ac54bbc43390ca38dd639386ee78f3caed97268b",
+      "bytes": 4094
+    },
+    "benchmarks/docking_search_v2/evidence/step11_stage2_5_2/w2/pre_registration.json": {
+      "sha256": "b9f900e50c9ded9759907ab344a1679689960975719b6ceea9fb4b11f4ec3460",
+      "bytes": 27608
+    }
+  },
+  "central_reference_files_sha256": {
+    "/home/betelgeuze/Documents/dsh-step11-s25-20261227-fbacad/followup-s252/central-1798400761/REVIEW.ko.md": {
+      "sha256": "bfb7163c0031735cae24fc4e967c1875b53921f7b7b740956341389505e489da",
+      "bytes": 4298
+    },
+    "/home/betelgeuze/Documents/dsh-step11-s25-20261227-fbacad/followup-s252/central-1798400761/positions.py": {
+      "sha256": "244747ec2b3b8f8438a201900e296802b9aec3f1f45994420faf514339c94624",
+      "bytes": 1789
+    },
+    "/home/betelgeuze/Documents/dsh-step11-s25-20261227-fbacad/followup-s252/central-1798400761/review.py": {
+      "sha256": "db8e9711d7089a844a80d2f44a68629fbc4084b329fcfb5cea678561da47d156",
+      "bytes": 4160
+    },
+    "/home/betelgeuze/Documents/dsh-step11-s25-20261227-fbacad/followup-s252/central-1798400761/checks.txt": {
+      "sha256": "fd87444ad3552f1059c011fcb25dbfb63d308d1a116ca496d4d3ec507150d161",
+      "bytes": 1513
+    }
+  },
+  "frozen_control_panel": {
+    "old13": {
+      "panel_id": "stage2_5_old13",
+      "n_pairs": 13,
+      "pass": 11,
+      "fail": [
+        "P_02",
+        "P_03"
+      ],
+      "pre_registration_sha256": "1bb2522cb31b19c8dfcb88a3fd22c00af16019f645a9003442cd77d4418b1824"
+    },
+    "new9": {
+      "panel_id": "stage2_5_1_new9",
+      "n_pairs": 9,
+      "pass": 8,
+      "fail": [
+        "N_10"
+      ],
+      "pre_registration_sha256": "e64afc52ad014388fc36f6aec3d406e924c11466ddb31c4cdf4d2e8ee4ac98d1"
+    },
+    "fresh9": {
+      "panel_id": "stage2_5_2_fresh9",
+      "n_pairs": 9,
+      "pass": 8,
+      "fail": [
+        "N_15"
+      ],
+      "pre_registration_sha256": "b9f900e50c9ded9759907ab344a1679689960975719b6ceea9fb4b11f4ec3460"
+    },
+    "total_pairs": 31,
+    "total_pass": 27,
+    "total_fail": 4,
+    "registered_pairs_are_frozen_and_must_not_change": true,
+    "n15_transcript_note": "Task brief says 15 contacts each; independent central positions.py and frozen row resolve 16 query contacts (1HA2 chain A SWF 3001) and 15 reference contacts for each of 2BXM IMN 2001 and 2002; analysis must report exact independent values and any discrepancy."
+  },
+  "p0_site_selection_rules": {
+    "status": "PRE-REGISTERED_BEFORE_ANALYSIS",
+    "scope_pairs": "all 31 frozen control pairs",
+    "instance_identity_fields": [
+      "pdb_id",
+      "model_index",
+      "auth_asym_id",
+      "label_asym_id",
+      "ccd",
+      "auth_seq_id",
+      "ins_code",
+      "altloc_set",
+      "occupancy_min",
+      "occupancy_max",
+      "all_atom_count",
+      "heavy_atom_count"
+    ],
+    "model_rule": {
+      "inventory": "Enumerate every model; model_index is 0-based.",
+      "coordinate_metrics": "Only first model (model_index=0) is used for coordinate contact/pocket metrics, matching the frozen legacy parser which parses the first model. Non-primary models remain in inventory with coordinate_status=SKIPPED_NONPRIMARY_MODEL; if a structure has extra models this is recorded as an epistemic warning, never silently discarded.",
+      "multiple_model_ambiguity_rule": "If extra models exist and contain target ligand instances, list them all; per-position primary analysis uses model 0 and sets multi_model_status=MULTI_MODEL_REVIEW_REQUIRED if those instances would alter site counts. Control CIFs are expected to be single-model; any multi-model observation is reported explicitly."
+    },
+    "ligand_instance_rule": "Residue-like non-polymer entity atom group identified by model, auth chain, label asym, CCD/comp_id, auth seq id, insertion code, and sorted altloc set; every atom, altloc, occupancy and heavy-atom count retained. Inventory includes every non-water non-polymer residue with at least 6 heavy atoms and at least one carbon (legacy eligibility), plus any target-CCD residue regardless of legacy eligibility so excluded/high-occupancy edge cases are visible.",
+    "occupancy_altloc_rule": {
+      "inventory": "Record all atoms and per-residue altloc_set, occupancy_min, occupancy_max, n_atoms, n_heavy; zero-occupancy atoms/residues keep explicit flags.",
+      "primary_conformer_heavy_atoms": "Select conformer atoms per (model, auth/label chain, seqid, icode, CCD) using occupancy: for each atom name/altloc family keep atoms with occupancy > 0 only; when multiple altlocs occur, choose the conformer with highest summed heavy-atom occupancy, tie broken by lexicographically smallest sorted altloc label (blank < A < B...). Rigid residue-altloc grouping (altloc column) takes precedence when present; keep consistent per residue instance. For non-altloc residues this is identical to legacy all-heavy atoms except zero-occupancy atoms are excluded by rule; both legacy frozen metrics and new primary-conformer metrics are reported.",
+      "all_zero_occupancy": "If all heavy atoms have occupancy <= 0, candidate is non-viable and marked UNKNOWN_ALL_ZERO_OCCUPANCY; never selected."
+    },
+    "contact_pocket_rule": {
+      "contact_cutoff_angstrom": 5.0,
+      "pocket_radius_angstrom": 3.0,
+      "overlap_supported": 0.5,
+      "overlap_partial": 0.2,
+      "min_resolved_ca_pairs": 40,
+      "min_alignment_fraction": 0.5,
+      "max_ca_rmsd_angstrom": 4.0,
+      "fraction_ca_within_5A": 0.6,
+      "contact_residues": "Polymer residue heavy atom within 5.0 A of primary-conformer ligand heavy atom; output all contacting residues with chain, auth_seq_id, ins_code, residue name and 0-based sequence index; n_contact_residues is unique residue count.",
+      "pocket_overlap": "Same frozen definition: ligand heavy atoms in contacting residue 3.0 A heavy-atom neighborhood; compare pocket residue coordinates between query/reference after CA alignment; q_to_ref and ref_to_q and symmetric (q_to_ref + ref_to_q)/2? Frozen engine uses mean? Implementation must reuse exact frozen pocket_overlap_at_radii and report all legacy component metrics; no threshold change.",
+      "chain_pairing": "All self-mapping polymer chains are evaluated against all candidate ligand residues (frozen engine behavior). For each ligand site, candidate chain pairings with contact_count > 0 are ranked by (-contact_count, -heavy_count, chain.auth, chain.label); report all chain pairings; if tied-best chain pairings yield different primary call, mark chain-pairing ambiguity UNKNOWN unless the frozen chain pair is uniquely retained for official metrics.",
+      "ligand_role_rule": "Frozen target CCD per side is primary. P_02 reference 1RX2 role-sensitive NAP vs FOL is evaluated separately as role-alternative sensitivity (both all eligible ligands reported with pool=target_ccd vs role_alternative); alternative role never silently replaces registered target CCD in official decision."
+    },
+    "physical_duplicate_rule": {
+      "same_linear_duplicate": "Duplicate if same PDB/model, same auth chain, auth_seq_id, ins_code, CCD across split residue rows or altloc variants.",
+      "spatial_duplicate": "In model 0, two residue instances of the same CCD are the same physical position if at least 80 percent of the smaller instance's primary heavy atoms have a heavy-atom neighbor in the other instance within 1.0 A (no symmetry expansion; deposited coordinates only).",
+      "transitive_grouping": "Union-find transitive closure; canonical group id = sorted first residue instance key.",
+      "cross_pair_audit": "All 31 pair sides are scanned for identical residue instance keys and spatial duplicate groups; same PDB+residue reused across >1 pair is flagged PAIR_REUSE_DUPLICATE and listed in link/duplicate report; same physical site in different chains of same PDB within 1.0 A is flagged CROSS_CHAIN_DUPLICATE. Duplicates are collapsed only for physical site enumeration, never deleted from inventory."
+    },
+    "structural_annotation_rule": {
+      "source": "mmCIF _struct_site / _struct_site_gen categories parsed from the actual CIF; match each ligand residue using all equivalent available identifiers (auth/label chain, comp_id, auth/label seq_id, insertion code when present, alt_id when present). Count distinct matching site_id and distinct details per residue instance; no network or external database annotation.",
+      "use": "Annotation evidence is mechanical structure annotation, not expected-call or outcome data; used only to resolve which physical target-CCD site is uniquely annotated when multiple distinct physical sites exist. No contact count, geometric rank, or observed call may choose among tied sites."
+    },
+    "site_selection_rule": {
+      "status_categories": [
+        "NO_TARGET_LIGAND_NA",
+        "OK_UNIQUE_POSITION",
+        "OK_ANNOTATED_UNIQUE",
+        "OK_MULTI_POSITION_STABLE",
+        "UNKNOWN_NO_TARGET_LIGAND_POSITION",
+        "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "UNKNOWN_CHAIN_PAIRING_AMBIGUOUS",
+        "UNKNOWN_MISSING_COORDINATES",
+        "UNKNOWN_PARSE_FAILURE",
+        "UNKNOWN_NO_POLYMER_CHAIN_SELF_MAP",
+        "UNKNOWN_ALL_ZERO_OCCUPANCY"
+      ],
+      "algorithm": [
+        "For target CCD == NA pairs (nonhomolog negatives), set NO_TARGET_LIGAND_NA; inventory all eligible ligands but do not perform site selection.",
+        "Resolve target-CCD viable physical sites on each side after duplicate collapse; missing CIF/parse failure/self-mapping failure yields UNKNOWN with explicit reason and never silently passes.",
+        "Exactly one viable physical site => select it (OK_UNIQUE_POSITION). Zero => UNKNOWN_NO_TARGET_LIGAND_POSITION.",
+        "More than one distinct physical site: if exactly one site has structural annotation and all other sites have zero, select that annotated site (OK_ANNOTATED_UNIQUE). If multiple or zero annotated sites, do not select by geometry/contact/outcome; evaluate all combinations of viable query/reference sites.",
+        "When annotation cannot resolve multiple sites: if every evaluated site combination yields the same primary call string, report OK_MULTI_POSITION_STABLE with that unanimous observed call; if evaluated calls differ, report UNKNOWN_AMBIGUOUS_LIGAND_POSITION and retain every per-site call in position_candidate_calls.tsv. No geometry or outcome tie-break may pick a winner.",
+        "Single-site counterexample requirement: if there is exactly one viable site, the rule must select it (no multi-site branch).",
+        "An independent site-rule call never rewrites the frozen legacy official call; decision-change tables compare legacy baseline call to site-rule/candidate calls and explicitly flag any change."
+      ]
+    },
+    "per_position_sensitivity_rule": {
+      "evaluate": "Every viable target-CCD query site crossed with every viable target-CCD reference site, plus role-alternative eligible ligand sites (notably P_02 NAP/FOL) evaluated as sensitivity; output contact residues, selection reason, pocket overlap, domain metrics and call per candidate combination. For alternate polymer chain pairings not present in frozen alignment, rerun pinned MMseqs2 with frozen parameters; failure yields UNKNOWN.",
+      "sensitivity_decision_change": "A pair has decision_change=true iff any evaluated candidate or site-rule UNKNOWN/consensus call differs from the frozen legacy official call, or any candidate overlap differs in classification (SUPPORTED/PARTIAL/NO_OVERLAP/INDETERMINATE/NO_DOMAIN).",
+      "order_invariance_tests": "Atom order, ligand residue order, chain order and CIF category row order permutations must preserve physical duplicate groups, annotation matches, candidate call set and selection status; canonical listing order is deterministic.",
+      "identity_tests": "Tie, multi-position, multi-chain, missing-coordinates, missing-ligand, zero-occupancy, single-site counterexample, and annotation-tie synthetic tests must pass."
+    },
+    "p0_required_outputs": [
+      "ligand_position_inventory.tsv",
+      "position_candidate_calls.tsv",
+      "ligand_position_decision_changes.tsv",
+      "duplicate_position_report.json",
+      "control_link_table.tsv"
+    ]
+  },
+  "p1_cache_path_rules": {
+    "status": "PRE-REGISTERED_BEFORE_ANALYSIS",
+    "cache_schema_id": "stage253_alt_mapping_audit_content_addressed_v2",
+    "cache_path_workdir": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w2/cache/alt_mapping_audit_v2.json",
+    "old_cache_unchanged": true,
+    "old_cache_metadata": {
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/cache/alt_mapping_audit.json",
+      "schema_id": "stage252_alt_mapping_audit_v1",
+      "known_insufficient_validation": "only checks unique_pdbs and schema_id; unsafe to reuse"
+    },
+    "recompute_scope": {
+      "n_unique_pdbs": 1588,
+      "n_reference_alt_pairs": 1944,
+      "n_alt_rows": 7233,
+      "alt_cif_dir": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_1/w2/prior_cif",
+      "ref_sequence_source": "old Stage2.5 pre-registered target_sequences (4,775 refs) loaded via old.load_stage25_fixture",
+      "compare_to_frozen_audit_result": "compare every PDB/reference mapping set (strict and tolerant) to frozen alt_mapping_audit.json results; record total comparisons and mismatch count; additionally verify_frozen_alt_rows over all 7,233 alt rows must report 0 mismatches"
+    },
+    "content_key_definition": {
+      "versioned_fields": [
+        "schema_id",
+        "mapping_rules_version",
+        "old_module_sha256",
+        "followup_module_sha256",
+        "coverage_min",
+        "x_match_rule",
+        "ligand_contact_cutoff",
+        "mmseqs_version_params_if_used"
+      ],
+      "input_fields": [
+        "sorted_alt_pair_keys(pdb_id,reference_hash)",
+        "cif_actual_sha256_by_pdb_id",
+        "reference_sequence_sha256_by_reference_hash"
+      ],
+      "cache_key": "SHA256(canonical_json of versioned_fields + input_fields, sort_keys=True, separators=(\",\",\":\"))",
+      "input_digest": "SHA256(canonical_json of input_fields only)",
+      "result_digest": "SHA256(canonical_json of sorted results_by_pdb results, sort_keys=True)"
+    },
+    "required_cache_fields": [
+      "schema_id",
+      "mapping_rules_version",
+      "cache_key",
+      "input_digest",
+      "result_digest",
+      "rules",
+      "inputs",
+      "results_by_pdb",
+      "parse_failures",
+      "complete",
+      "n_unique_pdbs",
+      "n_reference_alt_pairs",
+      "n_alt_rows",
+      "generated_at_utc",
+      "elapsed_seconds"
+    ],
+    "validation_rules": [
+      "Reject and recompute (never silently reuse) if file missing, unreadable, malformed JSON, schema mismatch, rules/mapping version mismatch, complete != true, or required fields missing.",
+      "Recompute actual SHA256 from current CIF bytes for every unique PDB and compare to cached actual hashes, expected hashes from frozen followup pre-registration, and pre-recorded references; recompute reference sequence hashes from frozen sequences; any mismatch => reject.",
+      "Recompute cache_key and input_digest from versioned rules + current inputs and compare; recompute result_digest from results_by_pdb; mismatch => reject.",
+      "Validate result set covers exactly the required sorted (pdb_id, reference_hash) pairs with no extras/missing, parse_failures match input failures and are not hidden, and unique/reference/row counts match the input alt rows.",
+      "If any validation fails, recompute from the current actual CIFs/sequences/rules and write atomically (temp file + fsync + os.replace) only after complete; temporary/partial files are never reused. On interruption, prior valid cache remains intact; partial/new temp ignored and recomputation occurs.",
+      "Do not mutate old cache or old evidence. Report validation status, reject reasons, key hashes, comparison counts and mismatches in alt_mapping_cache_audit.json."
+    ],
+    "required_tests": [
+      "same PDB ID with changed coordinate/CIF hash invalidates cache (same-ID different coords never reused)",
+      "changed reference sequence hash invalidates cache",
+      "changed mapping rule/version/module hash invalidates cache",
+      "valid cache normal reuse accepted without recomputation and validation log records reuse",
+      "missing cache recomputes from scratch",
+      "tampered cache fields/content/result digest rejected and recomputed",
+      "partial/interrupted cache (complete=false, missing fields, leftover temp) rejected/recovered on restart",
+      "cache hit/miss/invalid counters observable",
+      "stale list-only cache (old schema) rejected"
+    ]
+  },
+  "path_regression_rules": {
+    "status": "PRE-REGISTERED_BEFORE_ANALYSIS",
+    "reproduce_old_bug": "Record measured reproduction of old Stage2.5.2 build_manifest external evidence path ValueError (relative_to(ROOT), line ~2048/2136) in path_regression_log.json with command/traceback/file/line.",
+    "new_path_rule": "New module accepts --work-dir and --evidence-dir; manifest path serialization uses ROOT-relative path only when path is under repo ROOT, otherwise safe absolute POSIX path with path_scope=absolute_external. Never call relative_to on external paths without is_relative_to check.",
+    "reverify_rule": "Manifest contains sha256 and bytes for every output/input evidence file; verify_manifest_hashes re-reads each file and verifies every hash/size/path with 0 mismatches and no missing/extra files.",
+    "internal_external_equivalence": "Run new audit with internal default evidence directory and with a temporary external directory outside repo ROOT (no overwrite old evidence): both exit 0, produce same output filename set, manifest verifies all files, and decision tables (pre-defined decision TSV list: ligand_position_inventory.tsv, position_candidate_calls.tsv, ligand_position_decision_changes.tsv, control_link_table.tsv) are byte-identical.",
+    "measured_log": "path_regression_log.json records commands, exit codes, elapsed, file counts, manifest hash verification totals, decision-table hash pairs, external path, and old bug traceback; no network, no test-polluted workspace files."
+  },
+  "outputs": [
+    "pre_registration.json",
+    "SITE_SELECTION_PROTOCOL.ko.md",
+    "ligand_position_inventory.tsv",
+    "position_candidate_calls.tsv",
+    "ligand_position_decision_changes.tsv",
+    "duplicate_position_report.json",
+    "control_link_table.tsv",
+    "alt_mapping_cache_audit.json",
+    "cache_integrity_tests.json",
+    "path_regression_log.json",
+    "pocket_audit_summary.json",
+    "REPORT.ko.md",
+    "sha256_manifest.json"
+  ],
+  "control_link_table_fields": [
+    "pair_id",
+    "panel_id",
+    "group",
+    "expected_call",
+    "observed_call",
+    "expected_match",
+    "gate_pass",
+    "source_commit",
+    "source_file",
+    "source_file_sha256",
+    "source_row_sha256",
+    "source_pre_registration",
+    "source_pre_registration_sha256",
+    "current_site_rule_status",
+    "current_site_rule_call",
+    "decision_change",
+    "candidate_count",
+    "candidate_calls",
+    "candidate_overlaps"
+  ],
+  "reporting_requirements": {
+    "position_audit": "Report all ligand instances by model/chain/CCD/residue/icode/altloc/occupancy; duplicate detection across 31 pairs; candidate contact residues, selection reason, overlap and decision; N_15 both 2001 and 2002 independently reproduced with exact numbers; P_02 NAP/FOL role separation with assay context; multi-position sensitivity set and UNKNOWN handling; explain that existing 31 pairs are exploratory and independent validation needs separate future pre-registration.",
+    "cache_path_audit": "Report old cache validation weakness, new cache key/input/result digests, validation rules and test results, full 1,588 PDB / 1,944 mapping recompute comparison to frozen cache (0 mismatches expected if reproducible), external path crash reproduction and fixed internal/external path runs with file/hash/decision-table equivalence.",
+    "honesty": "Preserve old official decisions and failures; no post-hoc threshold/pair changes; disclose any parse limitations, missing data, ambiguity, mismatches, or unavailable inputs; no central acceptance claim; report READY_FOR_CENTRAL_REVIEW or BLOCKED."
+  }
+}

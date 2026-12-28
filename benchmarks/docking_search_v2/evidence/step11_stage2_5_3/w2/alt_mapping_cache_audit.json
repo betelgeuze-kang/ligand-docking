@@ -1,0 +1,137 @@
+{
+  "exploratory_post_hoc_audit": true,
+  "frozen_alt_row_verification": {
+    "checked_rows": 7233,
+    "mismatch_count": 0,
+    "result": {
+      "checked_rows": 7233,
+      "mismatch_count": 0,
+      "mismatches": []
+    }
+  },
+  "full_alt_row_scope": {
+    "input_diagnostics": {
+      "expected_hash_mismatch_count": 0,
+      "missing_alt_cif_count": 0,
+      "n_alt_rows": 7233,
+      "n_reference_alt_pairs": 3529,
+      "n_unique_pdbs": 2179,
+      "reference_hash_mismatch_count": 0,
+      "row_expected_hash_mismatch_count": 0
+    },
+    "n_alt_rows": 7233,
+    "n_reference_alt_pairs": 3529,
+    "n_unique_pdbs": 2179
+  },
+  "generated_at_utc": "2026-12-27T21:59:01Z",
+  "new_cache": {
+    "attempts": [
+      {
+        "attempt": "load",
+        "reasons": [],
+        "valid": true
+      }
+    ],
+    "build_performed": false,
+    "cache_file_bytes": 2166486,
+    "cache_file_sha256": "d508e4a29a5b53d1df616ee0a27560a103f17c9538f8c489d4db028fbbb7c0ca",
+    "counters": {
+      "cache_hit": 1,
+      "cache_invalid": 0,
+      "cache_miss": 0,
+      "recomputations": 0
+    },
+    "final_validation": {
+      "cache_key": "11a5ba48506602503a422c8664b436222c6ae5ad5e7850ebb434849f5363d6cc",
+      "extra_pairs": 0,
+      "extra_pdbs": 0,
+      "input_digest": "c7d5efbb9e827d73141cb58c512b5e5d8803cf6fc4e9f40f49c8406f0900e114",
+      "input_fields_differing": [],
+      "missing_fields": [],
+      "missing_pairs": 0,
+      "missing_pdbs": 0,
+      "parse_failures_count": 0,
+      "reasons": [],
+      "result_digest": "c7d176d9447eb2bba99f6d80e6384b39f70820b964219022140054d0820852cd",
+      "rules_differing": [],
+      "valid": true,
+      "validated_pairs": 3529,
+      "validated_pdbs": 2179
+    },
+    "ignored_partial_files": [],
+    "initial_validation": {
+      "cache_key": "11a5ba48506602503a422c8664b436222c6ae5ad5e7850ebb434849f5363d6cc",
+      "extra_pairs": 0,
+      "extra_pdbs": 0,
+      "input_digest": "c7d5efbb9e827d73141cb58c512b5e5d8803cf6fc4e9f40f49c8406f0900e114",
+      "input_fields_differing": [],
+      "missing_fields": [],
+      "missing_pairs": 0,
+      "missing_pdbs": 0,
+      "parse_failures_count": 0,
+      "reasons": [],
+      "result_digest": "c7d176d9447eb2bba99f6d80e6384b39f70820b964219022140054d0820852cd",
+      "rules_differing": [],
+      "valid": true,
+      "validated_pairs": 3529,
+      "validated_pdbs": 2179
+    },
+    "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_3/w2/cache/alt_mapping_audit_v2.json",
+    "payload_summary": {
+      "cache_key": "11a5ba48506602503a422c8664b436222c6ae5ad5e7850ebb434849f5363d6cc",
+      "complete": true,
+      "elapsed_seconds": 97.773,
+      "generated_at_utc": "2026-12-27T21:33:24Z",
+      "input_digest": "c7d5efbb9e827d73141cb58c512b5e5d8803cf6fc4e9f40f49c8406f0900e114",
+      "mapping_rules_version": "stage253_alt_mapping_rules_v1",
+      "n_alt_rows": 7233,
+      "n_reference_alt_pairs": 3529,
+      "n_unique_pdbs": 2179,
+      "parse_failures": [],
+      "result_digest": "c7d176d9447eb2bba99f6d80e6384b39f70820b964219022140054d0820852cd",
+      "rules": {
+        "coverage_min": 0.5,
+        "followup_module_sha256": "2b57a0c06933f310a476d84e584137521c1be39a7e1f8e5114375935f5b28b35",
+        "ligand_contact_cutoff": 5.0,
+        "mapping_rules_version": "stage253_alt_mapping_rules_v1",
+        "mmseqs_version_params_if_used": "none_no_sequence_search_needed_for_alt_mapping",
+        "old_module_sha256": "8ece2801bcf8515df280f98ec00d3fb0c49d90321a8def45c45242f63bfd50ec",
+        "schema_id": "stage253_alt_mapping_audit_content_addressed_v2",
+        "x_match_rule": "frozen_strict_and_tolerant_mapping_rules_v1"
+      },
+      "schema_id": "stage253_alt_mapping_audit_content_addressed_v2"
+    },
+    "status": "REUSED_VALID_CACHE"
+  },
+  "old_cache": {
+    "comparison": {
+      "mismatch_count": 0,
+      "mismatches": [],
+      "new_n_reference_alt_pairs": 3529,
+      "new_n_unique_pdbs": 2179,
+      "old_cache_bytes": 1054621,
+      "old_cache_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/cache/alt_mapping_audit.json",
+      "old_cache_sha256": "741f50755b33d2c5aaf398339ec92bcecaffc50c7e0ea765b18ab903db0f7414",
+      "old_n_reference_alt_pairs": 1944,
+      "old_n_unique_pdbs": 1588,
+      "old_results_by_pdb_count": 1588,
+      "old_schema_id": "stage252_alt_mapping_audit_v1",
+      "overlap_pair_comparisons": 1944,
+      "scope_note": "Frozen old cache covers the unresolved47 subset (1,588 PDBs / 1,944 pairs); the new content-addressed cache covers all 7,233 alt rows (2,179 PDBs / 3,529 pairs)."
+    },
+    "known_validation_weakness": "old cache only checks unique_pdbs and schema_id; mtime/only-list cache topology is insufficient and unsafe to reuse",
+    "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_2/w2/cache/alt_mapping_audit.json",
+    "schema_id": "stage252_alt_mapping_audit_v1",
+    "unchanged_sha256": "741f50755b33d2c5aaf398339ec92bcecaffc50c7e0ea765b18ab903db0f7414"
+  },
+  "preregistered_recompute_scope_note": "pre-registration text records old cache's unresolved47 subset (1,588 PDBs / 1,944 reference-alt pairs) alongside the full 7,233 alt rows; this audit recomputed the full alt-row scope (2,179 PDBs / 3,529 pairs) to avoid leaving any alt row unverified",
+  "schema_id": "stage253_alt_mapping_cache_audit_v1",
+  "validation_rules_applied": [
+    "Reject and recompute (never silently reuse) if file missing, unreadable, malformed JSON, schema mismatch, rules/mapping version mismatch, complete != true, or required fields missing.",
+    "Recompute actual SHA256 from current CIF bytes for every unique PDB and compare to cached actual hashes, expected hashes from frozen followup pre-registration, and pre-recorded references; recompute reference sequence hashes from frozen sequences; any mismatch => reject.",
+    "Recompute cache_key and input_digest from versioned rules + current inputs and compare; recompute result_digest from results_by_pdb; mismatch => reject.",
+    "Validate result set covers exactly the required sorted (pdb_id, reference_hash) pairs with no extras/missing, parse_failures match input failures and are not hidden, and unique/reference/row counts match the input alt rows.",
+    "If any validation fails, recompute from the current actual CIFs/sequences/rules and write atomically (temp file + fsync + os.replace) only after complete; temporary/partial files are never reused. On interruption, prior valid cache remains intact; partial/new temp ignored and recomputation occurs.",
+    "Do not mutate old cache or old evidence. Report validation status, reject reasons, key hashes, comparison counts and mismatches in alt_mapping_cache_audit.json."
+  ]
+}
