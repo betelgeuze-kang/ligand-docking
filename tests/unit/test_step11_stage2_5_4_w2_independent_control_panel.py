@@ -280,6 +280,162 @@ def test_committed_evidence_validation_ci_safe() -> None:
         assert p.stat().st_size < 2 * 1024 * 1024, p
 
 
+def _copy_evidence(tmp_path: Path) -> Path:
+    target = tmp_path / "evidence"
+    shutil.copytree(EVIDENCE_DIR, target)
+    return target
+
+
+def _write_manifest(evidence_dir: Path) -> None:
+    audit.write_json(
+        evidence_dir / "sha256_manifest.json", audit.build_sha256_manifest(evidence_dir)
+    )
+    assert audit.verify_sha256_manifest(evidence_dir)["verified"] is True
+
+
+def test_independent_recompute_from_ledgers_matches_committed_evidence() -> None:
+    pre_reg = audit.load_pre_registration()
+    pair_rows = audit.read_tsv(EVIDENCE_DIR / "pair_results.tsv")
+    position_rows = audit.read_tsv(EVIDENCE_DIR / "position_results.tsv")
+    recomputed = audit._recompute_from_ledgers(pre_reg, pair_rows, position_rows)
+    assert recomputed["overall"] == {
+        "denominator": 17,
+        "pass_count": 13,
+        "failed_pair_ids": ["S_03", "A_01", "A_02", "N_03"],
+        "expected_denominator": 17,
+    }
+    assert len(recomputed["derived_pairs"]) == 17
+    assert sum(len(v) for v in recomputed["derived_positions"].values()) == 96
+    assert recomputed["exact_label_matches"] == 12
+    assert len(recomputed["unknown_or_failed_details"]) == 5
+
+
+def test_independent_recompute_catches_gate_and_position_tamper() -> None:
+    pre_reg = audit.load_pre_registration()
+    pair_rows = copy.deepcopy(audit.read_tsv(EVIDENCE_DIR / "pair_results.tsv"))
+    position_rows = copy.deepcopy(audit.read_tsv(EVIDENCE_DIR / "position_results.tsv"))
+    for row in pair_rows:
+        if row["pair_id"] == "S_03":
+            row["gate_pass"] = "True"
+    with pytest.raises(audit.AuditError, match="gate recomputation mismatch"):
+        audit._recompute_from_ledgers(pre_reg, pair_rows, position_rows)
+    pair_rows = audit.read_tsv(EVIDENCE_DIR / "pair_results.tsv")
+    for row in position_rows:
+        if row["pair_position_id"] == "S_03:Q1xR1":
+            row["primary_call"] = "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+    with pytest.raises(audit.AuditError):
+        audit._recompute_from_ledgers(pre_reg, pair_rows, position_rows)
+
+
+def test_independent_recompute_catches_self_consistent_metric_tamper() -> None:
+    pre_reg = audit.load_pre_registration()
+    pair_rows = copy.deepcopy(audit.read_tsv(EVIDENCE_DIR / "pair_results.tsv"))
+    position_rows = copy.deepcopy(audit.read_tsv(EVIDENCE_DIR / "position_results.tsv"))
+    # Change contact count and recompute call to a value that would use the same
+    # threshold class without touching pre-registration: domain=true + overlap .60
+    # still disagrees with frozen metrics and downstream aggregate fields.
+    for row in position_rows:
+        if row["pair_position_id"] == "S_03:Q1xR1":
+            row["domain_structurally_supported"] = "True"
+            row["primary_pocket_overlap"] = "0.6"
+            row["primary_call"] = "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+            row["position_primary_call"] = "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+            row["position_observed_call"] = "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+    with pytest.raises(audit.AuditError, match="selected_site_calls mismatch"):
+        audit._recompute_from_ledgers(pre_reg, pair_rows, position_rows)
+
+
+def test_independent_recompute_catches_dropped_position_and_summary_tamper() -> None:
+    pre_reg = audit.load_pre_registration()
+    pair_rows = audit.read_tsv(EVIDENCE_DIR / "pair_results.tsv")
+    position_rows = audit.read_tsv(EVIDENCE_DIR / "position_results.tsv")
+    with pytest.raises(audit.AuditError, match="position row count mismatch"):
+        audit._recompute_from_ledgers(pre_reg, pair_rows, position_rows[:-1])
+
+    # Directly exercise summary consistency by tampering a copy and bypassing only
+    # git provenance; all semantic summary fields still must recompute exactly.
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp:
+        ev = _copy_evidence(Path(tmp))
+        summary = audit.read_json(ev / "panel_summary.json")
+        summary["overall"]["pass_count"] = 14
+        audit.write_json(ev / "panel_summary.json", summary)
+        _write_manifest(ev)
+        original = audit.verify_committed_provenance
+        audit.verify_committed_provenance = lambda evidence_dir=EVIDENCE_DIR: {"git_verified": False}
+        try:
+            with pytest.raises(audit.AuditError, match="summary field mismatch"):
+                audit.verify_only(ev)
+        finally:
+            audit.verify_committed_provenance = original
+
+
+def test_verify_only_cli_rejects_rehashed_tampered_copy(tmp_path: Path) -> None:
+    ev = _copy_evidence(tmp_path)
+    pair_rows = audit.read_tsv(ev / "pair_results.tsv")
+    for row in pair_rows:
+        if row["pair_id"] == "S_03":
+            row["gate_pass"] = "True"
+    audit.write_tsv(ev / "pair_results.tsv", pair_rows, audit.PAIR_RESULT_COLUMNS)
+    _write_manifest(ev)
+    with pytest.raises(audit.AuditError, match="provenance mismatch"):
+        audit.verify_committed_provenance(ev)
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py"),
+            "--verify-only",
+            "--evidence-dir",
+            str(ev),
+        ],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode != 0
+    assert "AuditError" in proc.stderr
+    assert "provenance mismatch" in proc.stderr
+
+
+def test_verify_only_rejects_summary_alignment_cache_tamper(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    ev = _copy_evidence(tmp_path)
+    summary = audit.read_json(ev / "panel_summary.json")
+    first_pair = sorted(summary["alignment_cache"])[0]
+    summary["alignment_cache"][first_pair]["original_rows"] += 1
+    audit.write_json(ev / "panel_summary.json", summary)
+    _write_manifest(ev)
+    monkeypatch.setattr(
+        audit,
+        "verify_committed_provenance",
+        lambda evidence_dir=EVIDENCE_DIR: {"git_verified": False},
+    )
+    with pytest.raises(audit.AuditError, match="alignment_cache count mismatch"):
+        audit.verify_only(ev)
+
+
+def test_verify_only_cli_success_outputs_recomputed_counts() -> None:
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py"),
+            "--verify-only",
+        ],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    payload = json.loads(proc.stdout)
+    assert payload["verified"] is True
+    assert payload["pair_count"] == 17
+    assert payload["position_count"] == 96
+    assert payload["gate_pass"] == 13
+    assert payload["gate_denominator"] == 17
+
+
 def test_real_pair_evaluation_with_local_data_or_skip(tmp_path: Path) -> None:
     candidate_dir = audit.WORK_DIR / "candidate_cif"
     if not candidate_dir.exists() or not (candidate_dir / "1HK4.cif.gz").exists():

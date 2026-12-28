@@ -1,0 +1,136 @@
+=== baseline_committed_evidence ===
+exit_code: 0
+stdout:
+{
+ "verified": true,
+ "pair_count": 17,
+ "position_count": 96,
+ "gate_pass": 13,
+ "gate_denominator": 17,
+ "legacy_pass": 27,
+ "legacy_denominator": 31,
+ "manifest_files": 11
+}
+
+=== gate_flip_manifest_untouched ===
+mutation: S_03 gate_pass False->True
+action: manifest untouched (CLI default path)
+exit_code: 1
+stdout:
+<empty>
+stderr_tail:
+  File "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py", line 2375, in verify_only
+    manifest_ok = verify_sha256_manifest(ev)
+  File "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py", line 1066, in verify_sha256_manifest
+    raise AuditError(f"manifest SHA mismatch for {name}")
+__main__.AuditError: manifest SHA mismatch for pair_results.tsv
+
+=== gate_flip_rehashed_manifest ===
+mutation: S_03 gate_pass False->True
+action: manifest rehashed via build_sha256_manifest
+exit_code: 1
+stdout:
+<empty>
+stderr_tail:
+  File "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py", line 2376, in verify_only
+    provenance = verify_committed_provenance(ev)
+  File "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py", line 2363, in verify_committed_provenance
+    raise AuditError(f"committed provenance mismatch for evidence file: {name}")
+__main__.AuditError: committed provenance mismatch for evidence file: pair_results.tsv
+
+=== position_domain_flag_only ===
+mutation: S_03:Q1xR1 domain_structurally_supported False->True
+action: manifest untouched (CLI default path)
+exit_code: 1
+stdout:
+<empty>
+stderr_tail:
+  File "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py", line 2375, in verify_only
+    manifest_ok = verify_sha256_manifest(ev)
+  File "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py", line 1066, in verify_sha256_manifest
+    raise AuditError(f"manifest SHA mismatch for {name}")
+__main__.AuditError: manifest SHA mismatch for position_results.tsv
+
+=== position_domain_flag_rehashed ===
+mutation: S_03:Q1xR1 domain_structurally_supported False->True
+action: manifest rehashed via build_sha256_manifest
+exit_code: 1
+stdout:
+<empty>
+stderr_tail:
+  File "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py", line 2376, in verify_only
+    provenance = verify_committed_provenance(ev)
+  File "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py", line 2363, in verify_committed_provenance
+    raise AuditError(f"committed provenance mismatch for evidence file: {name}")
+__main__.AuditError: committed provenance mismatch for evidence file: position_results.tsv
+
+=== summary_pass_count_rehashed ===
+mutation: panel_summary.overall.pass_count 13->14
+action: manifest rehashed via build_sha256_manifest
+exit_code: 1
+stdout:
+<empty>
+stderr_tail:
+  File "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py", line 2376, in verify_only
+    provenance = verify_committed_provenance(ev)
+  File "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py", line 2363, in verify_committed_provenance
+    raise AuditError(f"committed provenance mismatch for evidence file: {name}")
+__main__.AuditError: committed provenance mismatch for evidence file: panel_summary.json
+
+=== dropped_position_row_rehashed ===
+mutation: drop one position_results.tsv row (96->95)
+action: manifest rehashed via build_sha256_manifest
+exit_code: 1
+stdout:
+<empty>
+stderr_tail:
+  File "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py", line 2376, in verify_only
+    provenance = verify_committed_provenance(ev)
+  File "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py", line 2363, in verify_committed_provenance
+    raise AuditError(f"committed provenance mismatch for evidence file: {name}")
+__main__.AuditError: committed provenance mismatch for evidence file: position_results.tsv
+
+=== alignment_cache_count_rehashed ===
+mutation: alignment_cache[first].original_rows += 1
+action: manifest rehashed via build_sha256_manifest
+exit_code: 1
+stdout:
+<empty>
+stderr_tail:
+  File "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py", line 2376, in verify_only
+    provenance = verify_committed_provenance(ev)
+  File "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py", line 2363, in verify_committed_provenance
+    raise AuditError(f"committed provenance mismatch for evidence file: {name}")
+__main__.AuditError: committed provenance mismatch for evidence file: panel_summary.json
+
+=== semantic_gate_flip_only ===
+provenance: bypassed for semantic recomputation isolation
+semantic_error: pair gate recomputation mismatch for S_03: True != False
+
+=== semantic_domain_flag_only ===
+provenance: bypassed for semantic recomputation isolation
+semantic_error: position call recomputation mismatch for S_03 2VDB|0|A|I|NPS|1591||blank/5DBY|0|A|C|NPS|602||blank: WEAK_DOMAIN_NO_POCKET_SUPPORT != DOMAIN_ALIGNED_NO_POCKET_OVERLAP
+
+=== semantic_summary_pass_count_only ===
+provenance: bypassed for semantic recomputation isolation
+semantic_error: summary field mismatch after independent recomputation: overall
+
+=== semantic_dropped_position_only ===
+provenance: bypassed for semantic recomputation isolation
+semantic_error: position count mismatch for S_03: 0 != 1
+
+=== semantic_alignment_cache_count_only ===
+provenance: bypassed for semantic recomputation isolation
+semantic_error: alignment_cache count mismatch for A_01/original_rows
+
+=== pytest_existing_hardened_suite ===
+command: python3 -m pytest -q tests/unit/test_step11_stage2_5_4_w2_independent_control_panel.py
+exit_code: 0
+...................                                                      [100%]
+19 passed in 8.25s
+
+=== ruff ===
+command: python3 -m ruff check benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py tests/unit/test_step11_stage2_5_4_w2_independent_control_panel.py
+exit_code: 0
+All checks passed!
+

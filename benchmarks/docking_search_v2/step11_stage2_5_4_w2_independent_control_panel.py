@@ -14,7 +14,10 @@ import argparse
 import csv
 import hashlib
 import json
+import math
 import os
+import re
+import subprocess
 import sys
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -38,6 +41,10 @@ PRE_REGISTRATION_SHA256 = "ca1eb9d9f43adf6c1a50a8971eb9d56ac8903fe3f9ee3de7de10b
 PROTOCOL_SHA256 = "8a5cb22afe6d27ff75095520155796e808cdb2ad05c70a9f72166cf54fc8c102"
 PRE_REGISTRATION_COMMIT = "596293125b88d5c46addaefa9190f5da27f7fdc7"
 START_HEAD = "96429536e5e8872785c7482566414d287478a433"
+SUBMISSION_COMMIT = "efa60c2cb9629246a4b1e3166315144e0d83d77e"
+SUBMISSION_MANIFEST_SHA256 = (
+    "11f42ea70d698d8a1620cdae70c0c39699707cecb1be408af271f1bd074f7826"
+)
 
 EXPECTED_PAIR_COUNT = 17
 EXPECTED_UNIQUE_PDB_COUNT = 20
@@ -52,6 +59,9 @@ EXPECTED_GROUP_COUNTS = {
 }
 EXPECTED_OLD31_PASS = 27
 EXPECTED_OLD31_FAILED = {"P_02", "P_03", "N_10", "N_15"}
+EXPECTED_PASS_COUNT = 13
+EXPECTED_FAILED_PAIR_IDS = ["S_03", "A_01", "A_02", "N_03"]
+EXPECTED_EXACT_LABEL_MATCH_COUNT = 12
 
 CONTACT_CUTOFF_ANGSTROM = 5.0
 POCKET_RADIUS_ANGSTROM = 3.0
@@ -253,6 +263,28 @@ def write_tsv(path: Path | str, rows: Sequence[Mapping[str, Any]], fieldnames: S
 def read_tsv(path: Path | str) -> list[dict[str, str]]:
     with open(path, "r", encoding="utf-8", newline="") as handle:
         return list(csv.DictReader(handle, delimiter="\t"))
+
+
+def read_tsv_strict(path: Path | str, expected_columns: Sequence[str]) -> list[dict[str, str]]:
+    """Read a TSV with an exact schema; reject header, column-count, and encoding errors."""
+    with open(path, "r", encoding="utf-8", newline="") as handle:
+        raw_rows = list(csv.reader(handle, delimiter="\t"))
+    if not raw_rows:
+        raise AuditError(f"empty TSV: {Path(path).name}")
+    header = raw_rows[0]
+    if header != list(expected_columns):
+        raise AuditError(
+            f"TSV schema mismatch in {Path(path).name}: header does not match required columns"
+        )
+    rows: list[dict[str, str]] = []
+    for line_no, values in enumerate(raw_rows[1:], start=2):
+        if len(values) != len(header):
+            raise AuditError(
+                f"TSV column-count mismatch in {Path(path).name}:{line_no}: "
+                f"{len(values)} != {len(header)}"
+            )
+        rows.append(dict(zip(header, values)))
+    return rows
 
 
 def site_key_from_tuple(site_id: Any) -> str:
@@ -1586,70 +1618,909 @@ def run_audit(
     }
 
 
+def _parse_bool_strict(raw: str, field: str) -> bool:
+    if raw == "True":
+        return True
+    if raw == "False":
+        return False
+    raise AuditError(f"type error: {field} must be True/False, got {raw!r}")
+
+
+def _parse_int_strict(raw: str, field: str, *, allow_empty: bool = False) -> int | None:
+    if raw == "":
+        if allow_empty:
+            return None
+        raise AuditError(f"type error: {field} is empty")
+    if not re.fullmatch(r"-?[0-9]+", raw):
+        raise AuditError(f"type error: {field} is not an integer: {raw!r}")
+    return int(raw)
+
+
+def _parse_float_strict(raw: str, field: str, *, allow_empty: bool = False) -> float | None:
+    if raw == "":
+        if allow_empty:
+            return None
+        raise AuditError(f"type error: {field} is empty")
+    try:
+        value = float(raw)
+    except ValueError as exc:
+        raise AuditError(f"type error: {field} is not a float: {raw!r}") from exc
+    if not math.isfinite(value):
+        raise AuditError(f"type error: {field} is not finite: {raw!r}")
+    return value
+
+
+def _parse_json_list(raw: str, field: str) -> list[Any]:
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise AuditError(f"type error: {field} is not valid JSON list") from exc
+    if not isinstance(value, list):
+        raise AuditError(f"type error: {field} must be a JSON list")
+    return value
+
+
+VALID_POSITION_CALLS = {
+    "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "PARTIAL_DOMAIN_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "INDETERMINATE_WEAK_DOMAIN_POCKET",
+    "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+    "NO_DOMAIN_HIT",
+    "NONCONTACT_CANDIDATE_CHAIN",
+    "UNRESOLVED_DATA",
+}
+DOMAIN_CLASSIFICATION_CALLS = {
+    "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "PARTIAL_DOMAIN_POCKET_OVERLAP",
+    "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+    "INDETERMINATE_WEAK_DOMAIN_POCKET",
+    "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+}
+
+
+def _classify_position_call(
+    query_contact_count: int,
+    domain_supported: bool,
+    primary_pocket_overlap: float,
+) -> str:
+    """Frozen threshold classification (no threshold or site reselection)."""
+    if query_contact_count == 0:
+        return "NONCONTACT_CANDIDATE_CHAIN"
+    if domain_supported:
+        if primary_pocket_overlap >= 0.50:
+            return "SUPPORTED_DOMAIN_POCKET_OVERLAP"
+        if primary_pocket_overlap >= 0.20:
+            return "PARTIAL_DOMAIN_POCKET_OVERLAP"
+        return "DOMAIN_ALIGNED_NO_POCKET_OVERLAP"
+    if primary_pocket_overlap >= 0.50:
+        return "INDETERMINATE_WEAK_DOMAIN_POCKET"
+    return "WEAK_DOMAIN_NO_POCKET_SUPPORT"
+
+
+def _derive_selected_sites(
+    pre_reg: Mapping[str, Any], pre_row: Mapping[str, Any]
+) -> tuple[set[tuple[str, str]], dict[str, int], bool, bool]:
+    """Derive primary-selected site combinations from frozen pre-registration annotations."""
+    inventory = pre_reg.get("site_inventory", {})
+    pair_id = pre_row["pair_id"]
+    site_metadata: dict[tuple[str, str], Mapping[str, Any]] = {}
+    for side, pdb_key, ccd_key, keys_key in (
+        ("query", "query_pdb", "query_target_ligand_ccd", "query_site_keys"),
+        ("reference", "reference_pdb", "reference_target_ligand_ccd", "reference_site_keys"),
+    ):
+        pdb = pre_row[pdb_key]
+        ccd = pre_row[ccd_key]
+        try:
+            sites = inventory[pdb][ccd]
+        except KeyError as exc:
+            raise AuditError(
+                f"pre-registration site_inventory missing {side} target for {pair_id}: {pdb}/{ccd}"
+            ) from exc
+        by_key = {str(s["site_key"]): s for s in sites}
+        keys = list(pre_row[keys_key])
+        if len(keys) != len(set(keys)):
+            raise AuditError(f"duplicate {side} site key in pre-registration for {pair_id}")
+        for key in keys:
+            if key not in by_key:
+                raise AuditError(
+                    f"pre-registration site key absent from site_inventory for {pair_id}: {key}"
+                )
+            site_metadata[(side, key)] = by_key[key]
+    qkeys = list(pre_row["query_site_keys"])
+    rkeys = list(pre_row["reference_site_keys"])
+    qann = {k: bool(site_metadata[("query", k)].get("annotation_site_ids")) for k in qkeys}
+    rann = {k: bool(site_metadata[("reference", k)].get("annotation_site_ids")) for k in rkeys}
+    q_selected_keys = [k for k in qkeys if (not any(qann.values()) or qann[k])]
+    r_selected_keys = [k for k in rkeys if (not any(rann.values()) or rann[k])]
+    selected = {(qk, rk) for qk in q_selected_keys for rk in r_selected_keys}
+    return (
+        selected,
+        {"query": len(q_selected_keys), "reference": len(r_selected_keys)},
+        any(qann.values()),
+        any(rann.values()),
+    )
+
+
+def _verify_position_row_types(
+    pre_row: Mapping[str, Any],
+    row: Mapping[str, str],
+    qk: str,
+    rk: str,
+    expected_position_id: str,
+    selected_keys: set[tuple[str, str]],
+) -> dict[str, Any]:
+    pair_id = pre_row["pair_id"]
+    if row["panel_id"] != PANEL_ID:
+        raise AuditError(f"position panel_id mismatch for {pair_id}")
+    if row["pair_id"] != pair_id or row["query_site_key"] != qk or row["reference_site_key"] != rk:
+        raise AuditError(f"position key mismatch for {pair_id}: {qk}/{rk}")
+    if row["pair_position_id"] != expected_position_id:
+        raise AuditError(
+            f"position_id mismatch for {pair_id}: {row['pair_position_id']} != {expected_position_id}"
+        )
+    for field in (
+        "query_pdb",
+        "reference_pdb",
+        "query_target_ligand_ccd",
+        "reference_target_ligand_ccd",
+    ):
+        if row[field] != str(pre_row[field]):
+            raise AuditError(f"position {field} mismatch for {pair_id}")
+    for field in (
+        "query_chain",
+        "reference_chain",
+        "query_contact_residues",
+        "reference_contact_residues",
+        "query_site_altloc",
+        "reference_site_altloc",
+        "position_reason",
+    ):
+        if row[field] == "":
+            raise AuditError(f"position {field} is unexpectedly empty for {pair_id}")
+    for field in ("query_site_instance_id", "reference_site_instance_id"):
+        if row[field]:
+            inst = _parse_json_list(row[field], f"{pair_id} {field}")
+            if len(inst) != 8:
+                raise AuditError(f"position {field} must contain 8 tuple fields for {pair_id}")
+    selected_for_primary = _parse_bool_strict(
+        row["selected_for_primary"], f"{pair_id} selected_for_primary"
+    )
+    expected_selected = (qk, rk) in selected_keys
+    if selected_for_primary != expected_selected:
+        raise AuditError(
+            f"selected_for_primary mismatch for {pair_id} {qk}/{rk}: "
+            f"{selected_for_primary} != {expected_selected}"
+        )
+    expected_scope = "primary_selection" if expected_selected else "candidate_sensitivity"
+    if row["site_scope"] != expected_scope:
+        raise AuditError(
+            f"site_scope mismatch for {pair_id} {qk}/{rk}: "
+            f"{row['site_scope']} != {expected_scope}"
+        )
+    gate_pass = _parse_bool_strict(row["gate_pass"], f"{pair_id} position gate_pass")
+    if _parse_bool_strict(
+        row["frozen_baseline_preserved"], f"{pair_id} frozen_baseline_preserved"
+    ) is not True:
+        raise AuditError(f"frozen_baseline_preserved is not True for position {pair_id}")
+    chain_ambiguous = _parse_bool_strict(
+        row["chain_pairing_ambiguous"], f"{pair_id} chain_pairing_ambiguous"
+    )
+    primary_call = row["primary_call"]
+    position_primary_call = row["position_primary_call"]
+    position_observed_call = row["position_observed_call"]
+    if not primary_call:
+        raise AuditError(f"empty primary_call in position {pair_id}")
+    if primary_call not in VALID_POSITION_CALLS and not primary_call.startswith("UNKNOWN_"):
+        raise AuditError(f"invalid primary_call in position {pair_id}: {primary_call}")
+    if position_primary_call != primary_call or position_observed_call != primary_call:
+        raise AuditError(f"position call fields disagree for {pair_id} {qk}/{rk}")
+    position_status = row["position_status"]
+    if primary_call.startswith("UNKNOWN_"):
+        if position_status != primary_call:
+            raise AuditError(f"position_status mismatch for {pair_id} {qk}/{rk}")
+    elif primary_call == "UNRESOLVED_DATA":
+        if position_status != "UNRESOLVED_DATA" and not position_status.startswith("UNKNOWN_"):
+            raise AuditError(f"position_status mismatch for {pair_id} {qk}/{rk}")
+    elif position_status != "OK_EVALUATED":
+        raise AuditError(f"position_status must be OK_EVALUATED for {pair_id} {qk}/{rk}")
+    q_contacts = _parse_int_strict(row["query_contact_count"], f"{pair_id} query_contact_count")
+    r_contacts = _parse_int_strict(
+        row["reference_contact_count"], f"{pair_id} reference_contact_count"
+    )
+    q_heavy = _parse_int_strict(
+        row["query_ligand_heavy_atoms"], f"{pair_id} query_ligand_heavy_atoms"
+    )
+    r_heavy = _parse_int_strict(
+        row["reference_ligand_heavy_atoms"], f"{pair_id} reference_ligand_heavy_atoms"
+    )
+    if q_contacts is None or q_contacts < 0 or r_contacts is None or r_contacts < 0:
+        raise AuditError(f"negative contact count for {pair_id}")
+    if q_heavy is None or q_heavy <= 0 or r_heavy is None or r_heavy <= 0:
+        raise AuditError(f"invalid ligand heavy atom count for {pair_id}")
+    overlap_raw = row["primary_pocket_overlap"]
+    domain_raw = row["domain_structurally_supported"]
+    overlap_value: float | None = None
+    domain_value: bool | None = None
+    if primary_call == "NO_DOMAIN_HIT":
+        if overlap_raw != "" or domain_raw != "":
+            raise AuditError(f"NO_DOMAIN_HIT must have empty overlap/domain fields for {pair_id}")
+    elif primary_call in DOMAIN_CLASSIFICATION_CALLS:
+        if overlap_raw == "" or domain_raw == "":
+            raise AuditError(f"missing overlap/domain fields for {pair_id}")
+        overlap_value = _parse_float_strict(
+            overlap_raw, f"{pair_id} primary_pocket_overlap"
+        )
+        if overlap_value is None or overlap_value < 0.0 or overlap_value > 1.0000001:
+            raise AuditError(f"overlap out of range for {pair_id}: {overlap_raw}")
+        domain_value = _parse_bool_strict(
+            domain_raw, f"{pair_id} domain_structurally_supported"
+        )
+        recomputed_call = _classify_position_call(
+            int(q_contacts), bool(domain_value), float(overlap_value)
+        )
+        if recomputed_call != primary_call:
+            raise AuditError(
+                f"position call recomputation mismatch for {pair_id} {qk}/{rk}: "
+                f"{primary_call} != {recomputed_call}"
+            )
+    elif primary_call == "NONCONTACT_CANDIDATE_CHAIN":
+        if q_contacts != 0:
+            raise AuditError(f"NONCONTACT_CANDIDATE_CHAIN requires zero query contacts for {pair_id}")
+    else:
+        raise AuditError(f"unsupported primary call in frozen evidence: {primary_call}")
+    legacy_call = row["legacy_call"]
+    if legacy_call and legacy_call not in VALID_POSITION_CALLS:
+        raise AuditError(f"invalid legacy_call for {pair_id}: {legacy_call}")
+    _parse_float_strict(
+        row["legacy_pocket_overlap"], f"{pair_id} legacy_pocket_overlap", allow_empty=True
+    )
+    _parse_int_strict(
+        row["n_resolved_ca_pairs"], f"{pair_id} n_resolved_ca_pairs", allow_empty=True
+    )
+    _parse_float_strict(
+        row["ca_rmsd_angstrom"], f"{pair_id} ca_rmsd_angstrom", allow_empty=True
+    )
+    _parse_float_strict(
+        row["alignment_fraction_resolved"],
+        f"{pair_id} alignment_fraction_resolved",
+        allow_empty=True,
+    )
+    _parse_float_strict(
+        row["fraction_ca_within_5A"], f"{pair_id} fraction_ca_within_5A", allow_empty=True
+    )
+    _parse_int_strict(row["n_both_contact"], f"{pair_id} n_both_contact", allow_empty=True)
+    if primary_call.startswith("UNKNOWN") or primary_call == "UNRESOLVED_DATA":
+        if not row["position_reason"]:
+            raise AuditError(f"unknown position lacks reason for {pair_id}")
+    if chain_ambiguous and primary_call != "UNKNOWN_CHAIN_PAIRING_AMBIGUOUS":
+        raise AuditError(f"chain_pairing_ambiguous without matching call for {pair_id}")
+    return {
+        "query_site_key": qk,
+        "reference_site_key": rk,
+        "selected_for_primary": selected_for_primary,
+        "site_scope": row["site_scope"],
+        "gate_pass": gate_pass,
+        "primary_call": primary_call,
+        "position_status": position_status,
+        "query_contact_count": int(q_contacts),
+        "reference_contact_count": int(r_contacts),
+        "query_contact_residues": row["query_contact_residues"],
+        "reference_contact_residues": row["reference_contact_residues"],
+        "primary_pocket_overlap": overlap_value,
+        "domain_structurally_supported": domain_value,
+        "ca_rmsd_angstrom": _parse_float_strict(
+            row["ca_rmsd_angstrom"], f"{pair_id} ca_rmsd_angstrom", allow_empty=True
+        ),
+        "reported_gate_pass": gate_pass,
+        "site_scope_check": expected_scope,
+    }
+
+
+def _pair_status_from_selected(
+    pre_row: Mapping[str, Any],
+    selected_calls: Sequence[str],
+    selected_counts: Mapping[str, int],
+) -> tuple[str, str, str]:
+    """Recompute pair status/call/label from selected position calls and frozen counts."""
+    q_sites = len(pre_row["query_site_keys"])
+    r_sites = len(pre_row["reference_site_keys"])
+    q_status = (
+        "OK_UNIQUE_POSITION"
+        if q_sites == 1
+        else (
+            "OK_ANNOTATED_UNIQUE"
+            if selected_counts["query"] == 1
+            and int(pre_row.get("query_annotation_count", 0)) > 0
+            else "MULTI_POSITION_PENDING"
+        )
+    )
+    r_status = (
+        "OK_UNIQUE_POSITION"
+        if r_sites == 1
+        else (
+            "OK_ANNOTATED_UNIQUE"
+            if selected_counts["reference"] == 1
+            and int(pre_row.get("reference_annotation_count", 0)) > 0
+            else "MULTI_POSITION_PENDING"
+        )
+    )
+    uniform = len(set(selected_calls)) == 1 and bool(selected_calls)
+    q_out = (
+        ("OK_MULTI_POSITION_STABLE" if uniform else "UNKNOWN_AMBIGUOUS_LIGAND_POSITION")
+        if q_status == "MULTI_POSITION_PENDING"
+        else q_status
+    )
+    r_out = (
+        ("OK_MULTI_POSITION_STABLE" if uniform else "UNKNOWN_AMBIGUOUS_LIGAND_POSITION")
+        if r_status == "MULTI_POSITION_PENDING"
+        else r_status
+    )
+    pending = "MULTI_POSITION_PENDING" in {q_status, r_status}
+    if q_out.startswith("UNKNOWN"):
+        status = q_out
+    elif r_out.startswith("UNKNOWN"):
+        status = r_out
+    elif pending:
+        status = "OK_MULTI_POSITION_STABLE" if uniform else "UNKNOWN_AMBIGUOUS_LIGAND_POSITION"
+    else:
+        status = q_out
+    distinct = {c for c in selected_calls if c}
+    domain_hit = any(
+        c not in {"NO_DOMAIN_HIT", "NONCONTACT_CANDIDATE_CHAIN"} for c in selected_calls
+    )
+    if status.startswith("UNKNOWN"):
+        call = "UNRESOLVED_DATA" if domain_hit else "NO_DOMAIN_HIT"
+    elif len(distinct) == 1:
+        call = next(iter(distinct))
+    elif not selected_calls:
+        call = "UNRESOLVED_DATA" if domain_hit else "NO_DOMAIN_HIT"
+    else:
+        call = "UNRESOLVED_DATA"
+    return status, call, observed_primary_label(status, call)
+
+
+def _recompute_from_ledgers(
+    pre_reg: Mapping[str, Any],
+    pair_rows: Sequence[Mapping[str, str]],
+    position_rows: Sequence[Mapping[str, str]],
+) -> dict[str, Any]:
+    """Independently recompute positions, pair calls/gates, and summary from the TSV ledgers."""
+    roster = pre_reg["panel_roster"]
+    pre_by_pair = {r["pair_id"]: r for r in roster}
+    if len(pair_rows) != EXPECTED_PAIR_COUNT:
+        raise AuditError(f"pair row count mismatch: {len(pair_rows)}")
+    if len(position_rows) != EXPECTED_SITE_COMBINATION_COUNT:
+        raise AuditError(f"position row count mismatch: {len(position_rows)}")
+    pair_by_id: dict[str, Mapping[str, str]] = {}
+    for row in pair_rows:
+        pid = row.get("pair_id", "")
+        if not pid or pid not in pre_by_pair:
+            raise AuditError(f"unknown pair_id in pair_results.tsv: {pid!r}")
+        if pid in pair_by_id:
+            raise AuditError(f"duplicate pair row: {pid}")
+        pair_by_id[pid] = row
+    if set(pair_by_id) != set(pre_by_pair):
+        raise AuditError("pair_results.tsv pair set differs from frozen pre-registration")
+    pos_by_pair_key: dict[tuple[str, str, str], Mapping[str, str]] = {}
+    for row in position_rows:
+        key = (row.get("pair_id", ""), row.get("query_site_key", ""), row.get("reference_site_key", ""))
+        if key[0] not in pre_by_pair:
+            raise AuditError(f"position row for unknown pair: {key[0]!r}")
+        if key in pos_by_pair_key:
+            raise AuditError(f"duplicate position row key: {key}")
+        pos_by_pair_key[key] = row
+    derived_positions: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    derived_pairs: dict[str, dict[str, Any]] = {}
+    for pre_row in roster:
+        pid = pre_row["pair_id"]
+        qkeys = list(pre_row["query_site_keys"])
+        rkeys = list(pre_row["reference_site_keys"])
+        selected_keys, selected_counts, _, _ = _derive_selected_sites(pre_reg, pre_row)
+        for qi, qk in enumerate(qkeys, start=1):
+            for ri, rk in enumerate(rkeys, start=1):
+                pos_key = (pid, qk, rk)
+                if pos_key not in pos_by_pair_key:
+                    raise AuditError(f"missing position row: {pid} {qk}/{rk}")
+                derived = _verify_position_row_types(
+                    pre_row,
+                    pos_by_pair_key[pos_key],
+                    qk,
+                    rk,
+                    f"{pid}:Q{qi}xR{ri}",
+                    selected_keys,
+                )
+                derived_positions[pid].append(derived)
+        selected_positions = [p for p in derived_positions[pid] if p["selected_for_primary"]]
+        selected_calls = [p["primary_call"] for p in selected_positions]
+        status, call, label = _pair_status_from_selected(
+            pre_row, selected_calls, selected_counts
+        )
+        raw_pair = pair_by_id[pid]
+        if raw_pair["panel_id"] != PANEL_ID:
+            raise AuditError(f"pair panel_id mismatch for {pid}")
+        for field in (
+            "group",
+            "pair_type",
+            "query_pdb",
+            "reference_pdb",
+            "query_chain",
+            "reference_chain",
+            "query_target_ligand_ccd",
+            "reference_target_ligand_ccd",
+            "expected_primary_call",
+            "success_rule_id",
+        ):
+            if raw_pair[field] != str(pre_row[field]):
+                raise AuditError(f"pair {field} mismatch for {pid}")
+        for field in ("query_sequence_length", "reference_sequence_length"):
+            value = _parse_int_strict(raw_pair[field], f"{pid} {field}")
+            if value != int(pre_row[field]):
+                raise AuditError(f"pair {field} mismatch for {pid}")
+        total_combos = int(pre_row["query_site_count"]) * int(pre_row["reference_site_count"])
+        for field in (
+            "query_site_count",
+            "reference_site_count",
+            "site_combinations_total",
+            "site_combinations_evaluated",
+        ):
+            value = _parse_int_strict(raw_pair[field], f"{pid} {field}")
+            expected_value = int(pre_row[field]) if field in {"query_site_count", "reference_site_count"} else total_combos
+            if value != expected_value:
+                raise AuditError(f"pair {field} mismatch for {pid}")
+        selected_count = _parse_int_strict(
+            raw_pair["selected_site_combination_count"],
+            f"{pid} selected_site_combination_count",
+        )
+        if selected_count != len(selected_positions):
+            raise AuditError(f"pair selected_site_combination_count mismatch for {pid}")
+        reported_calls = _parse_json_list(raw_pair["selected_site_calls"], f"{pid} selected_site_calls")
+        if reported_calls != selected_calls or any(not isinstance(c, str) for c in reported_calls):
+            raise AuditError(f"pair selected_site_calls mismatch for {pid}")
+        if raw_pair["observed_status"] != status:
+            raise AuditError(
+                f"pair observed_status recomputation mismatch for {pid}: "
+                f"{raw_pair['observed_status']} != {status}"
+            )
+        if raw_pair["observed_call"] != call:
+            raise AuditError(
+                f"pair observed_call recomputation mismatch for {pid}: "
+                f"{raw_pair['observed_call']} != {call}"
+            )
+        if raw_pair["observed_primary_label"] != label:
+            raise AuditError(
+                f"pair observed_primary_label recomputation mismatch for {pid}: "
+                f"{raw_pair['observed_primary_label']} != {label}"
+            )
+        if raw_pair["frozen_baseline_preserved"] != "True":
+            raise AuditError(f"pair frozen_baseline_preserved is not True for {pid}")
+        gate_bool = _parse_bool_strict(raw_pair["gate_pass"], f"{pid} gate_pass")
+        gate = compute_pair_gate(
+            pair_id=pid,
+            expected_primary_call=pre_row["expected_primary_call"],
+            success_rule_id=pre_row["success_rule_id"],
+            observed_primary_label_value=label,
+            current_status=status,
+            current_call=call,
+            selected_calls=selected_calls,
+            candidates=derived_positions[pid],
+            expected_site_combinations=total_combos,
+        )
+        if gate_bool != bool(gate["gate_pass"]):
+            raise AuditError(
+                f"pair gate recomputation mismatch for {pid}: {gate_bool} != {gate['gate_pass']}"
+            )
+        for pos in derived_positions[pid]:
+            if pos["reported_gate_pass"] != gate_bool:
+                raise AuditError(f"position gate_pass disagrees with recomputed pair gate for {pid}")
+        max_q = max((p["query_contact_count"] for p in selected_positions), default=0)
+        max_r = max((p["reference_contact_count"] for p in selected_positions), default=0)
+        if _parse_int_strict(raw_pair["selected_max_query_contacts"], f"{pid} selected_max_query_contacts") != max_q:
+            raise AuditError(f"selected_max_query_contacts mismatch for {pid}")
+        if _parse_int_strict(raw_pair["selected_max_reference_contacts"], f"{pid} selected_max_reference_contacts") != max_r:
+            raise AuditError(f"selected_max_reference_contacts mismatch for {pid}")
+        q_residues = " || ".join(
+            sorted({p["query_contact_residues"] for p in selected_positions if p["query_contact_residues"]})
+        )
+        r_residues = " || ".join(
+            sorted({p["reference_contact_residues"] for p in selected_positions if p["reference_contact_residues"]})
+        )
+        if raw_pair["selected_query_contact_residues"] != q_residues:
+            raise AuditError(f"selected_query_contact_residues mismatch for {pid}")
+        if raw_pair["selected_reference_contact_residues"] != r_residues:
+            raise AuditError(f"selected_reference_contact_residues mismatch for {pid}")
+        overlaps = [
+            float(p["primary_pocket_overlap"])
+            for p in selected_positions
+            if p["primary_pocket_overlap"] is not None
+        ]
+        reported_overlaps = _parse_json_list(raw_pair["selected_pocket_overlaps"], f"{pid} selected_pocket_overlaps")
+        if len(reported_overlaps) != len(overlaps) or any(
+            abs(float(a) - b) > 1e-12 for a, b in zip(reported_overlaps, overlaps)
+        ):
+            raise AuditError(f"selected_pocket_overlaps mismatch for {pid}")
+        rmsds = [
+            float(p["ca_rmsd_angstrom"])
+            for p in selected_positions
+            if p["ca_rmsd_angstrom"] is not None
+        ]
+        reported_min_rmsd = _parse_float_strict(
+            raw_pair["selected_ca_rmsd_min"], f"{pid} selected_ca_rmsd_min", allow_empty=True
+        )
+        expected_min_rmsd = min(rmsds) if rmsds else None
+        if (expected_min_rmsd is None) != (reported_min_rmsd is None) or (
+            expected_min_rmsd is not None
+            and abs(float(reported_min_rmsd) - expected_min_rmsd) > 1e-12
+        ):
+            raise AuditError(f"selected_ca_rmsd_min mismatch for {pid}")
+        domain_hit = any(
+            c not in {"NO_DOMAIN_HIT", "NONCONTACT_CANDIDATE_CHAIN"} for c in selected_calls
+        )
+        if _parse_bool_strict(raw_pair["domain_hit"], f"{pid} domain_hit") != domain_hit:
+            raise AuditError(f"domain_hit mismatch for {pid}")
+        for field in ("alignment_fident", "alignment_evalue", "alignment_bits"):
+            _parse_float_strict(raw_pair[field], f"{pid} {field}", allow_empty=True)
+        for field in (
+            "alignment_alnlen",
+            "alignment_qstart",
+            "alignment_qend",
+            "alignment_tstart",
+            "alignment_tend",
+            "alignment_original_rows",
+            "alignment_qualifying_rows",
+            "alignment_extended_rows",
+            "alignment_extended_matching_rows",
+        ):
+            _parse_int_strict(raw_pair[field], f"{pid} {field}", allow_empty=True)
+        if raw_pair["alignment_fident"] == "":
+            for field in (
+                "alignment_alnlen",
+                "alignment_qstart",
+                "alignment_qend",
+                "alignment_tstart",
+                "alignment_tend",
+                "alignment_evalue",
+                "alignment_bits",
+            ):
+                if raw_pair[field] != "":
+                    raise AuditError(f"partial alignment metrics for {pid}: {field}")
+        original_rows = int(raw_pair["alignment_original_rows"] or 0)
+        qualifying_rows = int(raw_pair["alignment_qualifying_rows"] or 0)
+        extended_rows = int(raw_pair["alignment_extended_rows"] or 0)
+        matching_rows = int(raw_pair["alignment_extended_matching_rows"] or 0)
+        if qualifying_rows > original_rows or matching_rows > extended_rows:
+            raise AuditError(f"inconsistent alignment row counts for {pid}")
+        derived_pairs[pid] = {
+            "pair_id": pid,
+            "query_pdb": pre_row["query_pdb"],
+            "reference_pdb": pre_row["reference_pdb"],
+            "group": pre_row["group"],
+            "expected_primary_call": pre_row["expected_primary_call"],
+            "observed_primary_label": label,
+            "observed_status": status,
+            "observed_call": call,
+            "gate_pass": gate_bool,
+            "selected_site_calls": selected_calls,
+            "selected_ca_rmsd_min": expected_min_rmsd,
+            "alignment_fident": raw_pair["alignment_fident"] or None,
+            "alignment_alnlen": raw_pair["alignment_alnlen"] or None,
+            "unresolved_reason": raw_pair["unresolved_reason"] or None,
+        }
+    pair_order = [r["pair_id"] for r in roster]
+    overall = {
+        "denominator": len(derived_pairs),
+        "pass_count": sum(1 for d in derived_pairs.values() if d["gate_pass"]),
+        "failed_pair_ids": [pid for pid in pair_order if not derived_pairs[pid]["gate_pass"]],
+        "expected_denominator": EXPECTED_PAIR_COUNT,
+    }
+    by_group: dict[str, dict[str, Any]] = {}
+    for group in sorted(EXPECTED_GROUP_COUNTS):
+        group_pair_ids = [pid for pid in pair_order if derived_pairs[pid]["group"] == group]
+        failed = [pid for pid in group_pair_ids if not derived_pairs[pid]["gate_pass"]]
+        by_group[group] = {
+            "denominator": len(group_pair_ids),
+            "pass_count": len(group_pair_ids) - len(failed),
+            "failed_pair_ids": failed,
+            "expected_count": EXPECTED_GROUP_COUNTS[group],
+        }
+    pos_status_counts: dict[str, int] = defaultdict(int)
+    selected_status_counts: dict[str, int] = defaultdict(int)
+    for pid in pair_order:
+        for pos in derived_positions[pid]:
+            pos_status_counts[pos["position_status"]] += 1
+            if pos["selected_for_primary"]:
+                selected_status_counts[pos["position_status"]] += 1
+    unknown_details = [
+        {
+            "pair_id": derived_pairs[pid]["pair_id"],
+            "query_pdb": derived_pairs[pid]["query_pdb"],
+            "reference_pdb": derived_pairs[pid]["reference_pdb"],
+            "expected_primary_call": derived_pairs[pid]["expected_primary_call"],
+            "observed_primary_label": derived_pairs[pid]["observed_primary_label"],
+            "observed_status": derived_pairs[pid]["observed_status"],
+            "observed_call": derived_pairs[pid]["observed_call"],
+            "gate_pass": derived_pairs[pid]["gate_pass"],
+            "selected_site_calls": derived_pairs[pid]["selected_site_calls"],
+            "selected_ca_rmsd_min": derived_pairs[pid]["selected_ca_rmsd_min"],
+            "alignment_fident": derived_pairs[pid]["alignment_fident"],
+            "alignment_alnlen": derived_pairs[pid]["alignment_alnlen"],
+            "unresolved_reason": derived_pairs[pid]["unresolved_reason"],
+        }
+        for pid in pair_order
+        if (
+            not derived_pairs[pid]["gate_pass"]
+            or str(derived_pairs[pid]["observed_primary_label"]).startswith("UNKNOWN")
+        )
+    ]
+    if overall["pass_count"] != EXPECTED_PASS_COUNT:
+        raise AuditError(f"recomputed overall pass count mismatch: {overall['pass_count']} != {EXPECTED_PASS_COUNT}")
+    if overall["failed_pair_ids"] != EXPECTED_FAILED_PAIR_IDS:
+        raise AuditError(f"recomputed failed_pair_ids mismatch: {overall['failed_pair_ids']}")
+    exact_label_matches = sum(
+        1 for pid in pair_order
+        if derived_pairs[pid]["observed_primary_label"] == derived_pairs[pid]["expected_primary_call"]
+    )
+    if exact_label_matches != EXPECTED_EXACT_LABEL_MATCH_COUNT:
+        raise AuditError(f"recomputed exact label match count mismatch: {exact_label_matches}")
+    return {
+        "derived_pairs": derived_pairs,
+        "derived_positions": derived_positions,
+        "overall": overall,
+        "by_group": by_group,
+        "position_status_counts": dict(pos_status_counts),
+        "selected_position_status_counts": dict(selected_status_counts),
+        "unknown_or_failed_details": unknown_details,
+        "exact_label_matches": exact_label_matches,
+    }
+
+
+def verify_committed_provenance(evidence_dir: Path | str = EVIDENCE_DIR) -> dict[str, Any]:
+    """Bind evidence bytes to the committed Stage 2.5.4 submission commit/tree."""
+    ev = Path(evidence_dir)
+    git_dir = subprocess.run(
+        ["git", "-C", str(ROOT), "rev-parse", "--git-dir"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if git_dir.returncode != 0:
+        manifest = ev / "sha256_manifest.json"
+        if not manifest.exists() or sha256_file(manifest) != SUBMISSION_MANIFEST_SHA256:
+            raise AuditError("cannot verify committed evidence provenance and manifest hash differs")
+        return {
+            "git_verified": False,
+            "manifest_sha256": SUBMISSION_MANIFEST_SHA256,
+            "files_verified": 0,
+        }
+    for commit in (PRE_REGISTRATION_COMMIT, SUBMISSION_COMMIT):
+        proc = subprocess.run(
+            ["git", "-C", str(ROOT), "rev-parse", "--verify", f"{commit}^{{commit}}"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode != 0 or proc.stdout.strip() != commit:
+            raise AuditError(f"required frozen commit unavailable or altered: {commit}")
+    anc = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(ROOT),
+            "merge-base",
+            "--is-ancestor",
+            PRE_REGISTRATION_COMMIT,
+            SUBMISSION_COMMIT,
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if anc.returncode != 0:
+        raise AuditError("pre-registration commit is not an ancestor of submission commit")
+    rel_dir = EVIDENCE_DIR.resolve().relative_to(ROOT.resolve()).as_posix()
+    tree_proc = subprocess.run(
+        ["git", "-C", str(ROOT), "ls-tree", "-r", "-z", SUBMISSION_COMMIT, "--", rel_dir],
+        capture_output=True,
+        check=False,
+    )
+    if tree_proc.returncode != 0:
+        raise AuditError("cannot list committed Stage 2.5.4 evidence tree")
+    committed: dict[str, str] = {}
+    for record in tree_proc.stdout.split(b"\0"):
+        if not record:
+            continue
+        meta, raw_path = record.split(b"\t", 1)
+        mode, obj_type, blob_sha = meta.decode("ascii").split()
+        if obj_type != "blob":
+            raise AuditError(f"non-blob committed evidence entry: {raw_path!r}")
+        path_str = raw_path.decode("utf-8")
+        prefix = rel_dir + "/"
+        if not path_str.startswith(prefix):
+            raise AuditError(f"unexpected committed evidence path: {path_str}")
+        name = path_str[len(prefix):]
+        if "/" in name:
+            raise AuditError(f"unexpected nested committed evidence path: {name}")
+        if name in committed:
+            raise AuditError(f"duplicate committed evidence entry: {name}")
+        committed[name] = blob_sha
+    actual_files = {p.name for p in ev.iterdir() if p.is_file() and not p.name.endswith(".tmp")}
+    if actual_files != set(committed):
+        raise AuditError(
+            f"evidence file set mismatch vs commit: "
+            f"missing={sorted(set(committed) - actual_files)}, "
+            f"extra={sorted(actual_files - set(committed))}"
+        )
+    for name, blob_sha in sorted(committed.items()):
+        blob_proc = subprocess.run(
+            ["git", "-C", str(ROOT), "cat-file", "blob", blob_sha],
+            capture_output=True,
+            check=False,
+        )
+        if blob_proc.returncode != 0:
+            raise AuditError(f"cannot read committed blob for {name}")
+        actual = (ev / name).read_bytes()
+        if actual != blob_proc.stdout:
+            raise AuditError(f"committed provenance mismatch for evidence file: {name}")
+    return {
+        "git_verified": True,
+        "pre_registration_commit": PRE_REGISTRATION_COMMIT,
+        "submission_commit": SUBMISSION_COMMIT,
+        "files_verified": len(committed),
+    }
+
+
 def verify_only(evidence_dir: Path | str = EVIDENCE_DIR) -> dict[str, Any]:
-    """Verify committed evidence hashes, completeness, gates, and legacy preservation."""
+    """Independently verify hashes/provenance, 96 positions, 17 pair verdicts, and summary."""
     ev = Path(evidence_dir)
     manifest_ok = verify_sha256_manifest(ev)
-    pre_reg = load_pre_registration(ev / "pre_registration.json")
+    provenance = verify_committed_provenance(ev)
+    pre_path = ev / "pre_registration.json"
+    if sha256_file(pre_path) != PRE_REGISTRATION_SHA256:
+        raise AuditError("pre-registration SHA mismatch in evidence directory")
+    pre_reg = load_pre_registration(pre_path)
     protocol_sha = sha256_file(ev / "SELECTION_PROTOCOL.ko.md")
     if protocol_sha != PROTOCOL_SHA256:
         raise AuditError("protocol SHA mismatch in evidence directory")
-    pair_rows = read_tsv(ev / "pair_results.tsv")
-    position_rows = read_tsv(ev / "position_results.tsv")
+    pair_rows = read_tsv_strict(ev / "pair_results.tsv", PAIR_RESULT_COLUMNS)
+    position_rows = read_tsv_strict(ev / "position_results.tsv", POSITION_RESULT_COLUMNS)
     completeness = verify_pair_and_position_completeness(pre_reg, pair_rows, position_rows)
+    recomputed = _recompute_from_ledgers(pre_reg, pair_rows, position_rows)
     summary = read_json(ev / "panel_summary.json")
-    pre_by_pair = {r["pair_id"]: r for r in pre_reg["panel_roster"]}
-    if len(pair_rows) != EXPECTED_PAIR_COUNT:
-        raise AuditError("pair result count mismatch")
-    for row in pair_rows:
-        pre_row = pre_by_pair[row["pair_id"]]
-        validate_pair_row(row, pre_row)
-        selected_calls = [c for c in str(row.get("selected_site_calls", "")).split(" || ") if c]
-        # TSV serializes list as JSON; parse robustly.
-        raw_calls = row.get("selected_site_calls")
-        if raw_calls:
-            try:
-                parsed_calls = json.loads(raw_calls)
-            except json.JSONDecodeError:
-                parsed_calls = selected_calls
-        else:
-            parsed_calls = []
-        observed_status = row.get("observed_status", "")
-        observed_call = row.get("observed_call", "")
-        observed_label = observed_primary_label(observed_status, observed_call)
-        if observed_label != row.get("observed_primary_label"):
-            raise AuditError(f"observed_primary_label mismatch for {row['pair_id']}")
-        expected_combos = int(pre_row["query_site_count"]) * int(pre_row["reference_site_count"])
-        cands = [p for p in position_rows if p["pair_id"] == row["pair_id"]]
-        gate = compute_pair_gate(
-            pair_id=row["pair_id"],
-            expected_primary_call=pre_row["expected_primary_call"],
-            success_rule_id=pre_row["success_rule_id"],
-            observed_primary_label_value=observed_label,
-            current_status=observed_status,
-            current_call=observed_call,
-            selected_calls=parsed_calls,
-            candidates=cands,
-            expected_site_combinations=expected_combos,
-        )
-        gate_bool = str(row.get("gate_pass")).strip().lower() in {"true", "1", "yes"}
-        if gate_bool != bool(gate["gate_pass"]):
-            raise AuditError(f"gate mismatch for {row['pair_id']}: {gate_bool} != {gate['gate_pass']}")
-    if summary.get("counts", {}).get("pairs") != EXPECTED_PAIR_COUNT:
-        raise AuditError("summary pair count mismatch")
-    if summary.get("completeness") != completeness:
-        raise AuditError("summary completeness mismatch")
     baseline = verify_old_baseline_preserved(pre_reg)
     if not baseline["preserved"]:
         raise AuditError("legacy baseline not preserved")
+    if summary.get("schema_id") != SCHEMA_ID or summary.get("panel_id") != PANEL_ID:
+        raise AuditError("summary schema/panel id mismatch")
+    try:
+        generated = datetime.fromisoformat(str(summary.get("generated_at_utc", "")).replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise AuditError("summary generated_at_utc is not ISO-8601") from exc
+    if generated.tzinfo is None:
+        raise AuditError("summary generated_at_utc lacks timezone")
+    prior_ref_pdbs = sorted(
+        p for p, v in pre_reg["sequence_overlap_audit"].items()
+        if v["prior_reference_fasta_exact_matches"]
+    )
+    prior_alt_q_pdbs = sorted(
+        p for p, v in pre_reg["sequence_overlap_audit"].items()
+        if v["prior_alt_query_hash_exact_match"]
+    )
+    prior_alt_r_pdbs = sorted(
+        p for p, v in pre_reg["sequence_overlap_audit"].items()
+        if v["prior_alt_reference_hash_exact_match"]
+    )
+    old31_exact = {
+        p: v["old31_control_exact_matches"]
+        for p, v in pre_reg["sequence_overlap_audit"].items()
+        if v["old31_control_exact_matches"]
+    }
+    expected_independence = {
+        k: pre_reg["independence_audit"][k]
+        for k in (
+            "old31_unique_pdbs",
+            "old31_pdb_overlap",
+            "domain_review_97_pdb_overlap",
+            "strict277_pdb_overlap",
+            "all573_pdb_overlap",
+            "prior_alt_pdb_overlap",
+            "prior_local_cif_files_scanned",
+            "prior_local_cif_pdb_overlap",
+            "prior_reference_fasta_sequences",
+            "old31_pair_count",
+            "candidate_PDB_pair_overlap_with_old31_pairs",
+        )
+    }
+    ligand_overlap = dict(pre_reg["ligand_overlap_audit"])
+    ligand_overlap["target_ccd_overlap_with_old31"] = ligand_overlap.get(
+        "direct_target_ccd_overlap_with_old31", []
+    )
+    expected_mmseqs = {
+        "path": str(old.MMSEQS_BIN),
+        "sha256": old.MMSEQS_SHA,
+        "threads": old.MMSEQS_THREADS,
+    }
+    expected_summary = {
+        "schema_id": SCHEMA_ID,
+        "panel_id": PANEL_ID,
+        "branch": pre_reg["branch"],
+        "start_head": START_HEAD,
+        "pre_registration_commit": PRE_REGISTRATION_COMMIT,
+        "pre_registration_sha256": PRE_REGISTRATION_SHA256,
+        "protocol_sha256": PROTOCOL_SHA256,
+        "overall": recomputed["overall"],
+        "by_group": recomputed["by_group"],
+        "counts": pre_reg["counts"],
+        "completeness": completeness,
+        "position_status_counts": recomputed["position_status_counts"],
+        "selected_position_status_counts": recomputed["selected_position_status_counts"],
+        "unknown_or_failed_details": recomputed["unknown_or_failed_details"],
+        "legacy_baseline": baseline,
+        "frozen_inputs_verified": len(pre_reg["frozen_inputs"]),
+        "independence": expected_independence,
+        "sequence_overlaps": {
+            "prior_reference_exact_pdbs": prior_ref_pdbs,
+            "prior_alt_query_exact_pdbs": prior_alt_q_pdbs,
+            "prior_alt_reference_exact_pdbs": prior_alt_r_pdbs,
+            "old31_exact_pdbs": old31_exact,
+        },
+        "ligand_overlap": ligand_overlap,
+        "literature_overlaps": pre_reg["literature_overlap_audit"],
+        "mmseqs": expected_mmseqs,
+        "frozen_inputs_count": len(pre_reg["frozen_inputs"]),
+        "legacy_control_denominator_preserved": 31,
+        "legacy_pass_count_preserved": EXPECTED_OLD31_PASS,
+        "legacy_failed_pair_ids_preserved": sorted(EXPECTED_OLD31_FAILED),
+        "w3_contract_file": "w3_column_contract.json",
+        "pre_registration_file": "pre_registration.json",
+        "protocol_file": "SELECTION_PROTOCOL.ko.md",
+        "report_file": "REPORT.ko.md",
+    }
+    for key, expected_value in expected_summary.items():
+        if summary.get(key) != expected_value:
+            raise AuditError(f"summary field mismatch after independent recomputation: {key}")
+    alignment_cache = summary.get("alignment_cache")
+    if not isinstance(alignment_cache, dict) or set(alignment_cache) != {
+        r["pair_id"] for r in pre_reg["panel_roster"]
+    }:
+        raise AuditError("summary alignment_cache pair set mismatch")
+    pair_row_by_id = {r["pair_id"]: r for r in pair_rows}
+    for pid, cache_row in sorted(alignment_cache.items()):
+        if not isinstance(cache_row, dict):
+            raise AuditError(f"alignment_cache entry is not an object for {pid}")
+        expected_keys = {
+            "original_rows",
+            "qualifying_rows",
+            "extended_rows",
+            "matching_extended_rows",
+            "original_tsv_sha256",
+            "extended_tsv_sha256",
+        }
+        if set(cache_row) != expected_keys:
+            raise AuditError(f"alignment_cache schema mismatch for {pid}")
+        for cache_field, pair_field in (
+            ("original_rows", "alignment_original_rows"),
+            ("qualifying_rows", "alignment_qualifying_rows"),
+            ("extended_rows", "alignment_extended_rows"),
+            ("matching_extended_rows", "alignment_extended_matching_rows"),
+        ):
+            if int(cache_row[cache_field]) != int(pair_row_by_id[pid][pair_field]):
+                raise AuditError(f"alignment_cache count mismatch for {pid}/{cache_field}")
+        for digest_field in ("original_tsv_sha256", "extended_tsv_sha256"):
+            digest = cache_row[digest_field]
+            if digest is not None and not re.fullmatch(r"[0-9a-f]{64}", str(digest)):
+                raise AuditError(f"alignment_cache invalid SHA-256 for {pid}/{digest_field}")
     # Check canonical W3 columns are present in the TSV header.
-    header = list(csv.DictReader(open(ev / "position_results.tsv", encoding="utf-8"), delimiter="\t").fieldnames or [])
+    header = list(position_rows[0].keys()) if position_rows else []
     missing_cols = [c for c in W3_POSITION_COLUMNS if c not in header]
     if missing_cols:
         raise AuditError(f"W3 required columns missing: {missing_cols}")
     contract = read_json(ev / "w3_column_contract.json")
     if contract.get("panel_id") != PANEL_ID or contract.get("position_columns_required_for_w3") != W3_POSITION_COLUMNS:
         raise AuditError("W3 column contract mismatch")
+    if contract != build_w3_contract(summary):
+        raise AuditError("W3 column contract does not match recomputed summary")
+    if (ev / "w3_column_contract.md").read_text(encoding="utf-8") != build_w3_contract_md(contract):
+        raise AuditError("W3 column markdown contract mismatch")
     # Evidence size guard (< 2 MiB for committed JSON artifacts by design).
     for p in ev.glob("*.json"):
         if p.stat().st_size >= 2 * 1024 * 1024:
@@ -1657,7 +2528,15 @@ def verify_only(evidence_dir: Path | str = EVIDENCE_DIR) -> dict[str, Any]:
     return {
         "verified": True,
         "manifest": manifest_ok,
+        "provenance": provenance,
         "completeness": completeness,
+        "recomputed": {
+            "pair_count": len(recomputed["derived_pairs"]),
+            "position_count": sum(len(v) for v in recomputed["derived_positions"].values()),
+            "pass_count": recomputed["overall"]["pass_count"],
+            "failed_pair_ids": recomputed["overall"]["failed_pair_ids"],
+            "exact_label_matches": recomputed["exact_label_matches"],
+        },
         "summary": summary,
         "legacy_baseline": baseline,
     }

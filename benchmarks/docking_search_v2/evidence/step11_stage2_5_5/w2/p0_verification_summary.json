@@ -1,0 +1,40 @@
+{
+ "schema_id": "betelgeuze.step11_stage2_5_5_w2_p0_verification/1.0.0",
+ "generated_at_utc": "2026-12-28T00:35:00.688601Z",
+ "stage2_5_4_pre_registration_commit": "596293125b88d5c46addaefa9190f5da27f7fdc7",
+ "stage2_5_4_submission_commit": "efa60c2cb9629246a4b1e3166315144e0d83d77e",
+ "stage2_5_4_manifest_sha256": "11f42ea70d698d8a1620cdae70c0c39699707cecb1be408af271f1bd074f7826",
+ "hardened_verifier": {
+  "module": "benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py",
+  "module_sha256_after_p0": "00ab6960d15329b13ffa8a8814ba4f0a392496e5d33dd8737283845d5a712b6e",
+  "test_file": "tests/unit/test_step11_stage2_5_4_w2_independent_control_panel.py",
+  "test_file_sha256_after_p0": "0766634a187e180800b412b00f680577a5fa06407f20398aaacfa2fd37c13021",
+  "cli_verify_only_exit_code": 0,
+  "recomputed_pair_count": 17,
+  "recomputed_position_count": 96,
+  "recomputed_pass_count": 13,
+  "recomputed_failed_pair_ids": [
+   "S_03",
+   "A_01",
+   "A_02",
+   "N_03"
+  ],
+  "recomputed_exact_label_matches": 12,
+  "alignment_cache_checked": true,
+  "committed_provenance_checked": true,
+  "pytest_command": "python3 -m pytest -q tests/unit/test_step11_stage2_5_4_w2_independent_control_panel.py",
+  "pytest_result": "19 passed in 8.22s",
+  "ruff_command": "python3 -m ruff check benchmarks/docking_search_v2/step11_stage2_5_4_w2_independent_control_panel.py tests/unit/test_step11_stage2_5_4_w2_independent_control_panel.py",
+  "ruff_result": "All checks passed!"
+ },
+ "tamper_evidence": {
+  "counterexample_table": "p0_tamper_counterexamples.tsv",
+  "counterexample_table_sha256": "21724dc309a7aafd29d7a188a5d501c8d92b6dba24c28d82dac20d8a6aeadce1",
+  "run_log": "p0_verification_run.log",
+  "run_log_sha256": "e7988ee34a42db2aab05b2d8e8ee583dc2019ec268ca16f701d0972578de6660",
+  "cli_counterexample_cases": 8,
+  "semantic_isolation_cases": 5,
+  "all_tamper_cases_rejected": true,
+  "note": "All CLI tamper cases returned nonzero with AuditError. Semantic isolation (provenance bypassed) confirms independent recomputation rejects gate, metric/call, summary, dropped-row, and alignment-cache mutations."
+ }
+}
