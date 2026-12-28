@@ -27,6 +27,59 @@ CSV_NAMES = (
     "step11_stage2_5_8_w1_acquisition_route_decision_table.csv",
     "step11_stage2_5_8_w1_stage_denominator_ledger.csv",
 )
+FORBIDDEN_IMPORT_ROOTS = frozenset(
+    {"torch", "requests", "urllib", "urllib3", "http", "socket", "httpx", "aiohttp"}
+)
+SUBPROCESS_IMPORT_PROBE = r"""
+import json
+import runpy
+import sys
+
+mode = sys.argv[1]
+script_path = sys.argv[2]
+forbidden = set(json.loads(sys.argv[3]))
+if mode == "blocked":
+    sys.modules["torch"] = None
+torch_state_before = (
+    "ABSENT"
+    if "torch" not in sys.modules
+    else ("NONE" if sys.modules["torch"] is None else "PRESENT")
+)
+attempted = []
+
+
+def audit_hook(event, args):
+    if event == "import" and args:
+        module_name = args[0]
+        if isinstance(module_name, str) and module_name.split(".")[0] in forbidden:
+            attempted.append(module_name)
+
+
+sys.addaudithook(audit_hook)
+status = "IMPORT_OK"
+error = ""
+try:
+    runpy.run_path(script_path, run_name="stage2_5_8_import_probe")
+except BaseException as exc:
+    status = "IMPORT_FAILED"
+    error = f"{type(exc).__name__}: {exc}"
+torch_state_after = (
+    "ABSENT"
+    if "torch" not in sys.modules
+    else ("NONE" if sys.modules["torch"] is None else "PRESENT")
+)
+print(
+    json.dumps(
+        {
+            "status": status,
+            "error": error,
+            "attempted_forbidden_imports": attempted,
+            "torch_state_before": torch_state_before,
+            "torch_state_after": torch_state_after,
+        }
+    )
+)
+"""
 
 
 def load_audit_module() -> Any:
@@ -53,8 +106,7 @@ def _read_csv(name: str) -> tuple[list[str], list[dict[str, str]]]:
         return list(reader.fieldnames or []), list(reader)
 
 
-def test_script_imports_without_torch_or_network_modules() -> None:
-    source = SCRIPT_PATH.read_text(encoding="utf-8")
+def _forbidden_import_roots(source: str) -> set[str]:
     tree = ast.parse(source)
     imported: set[str] = set()
     for node in ast.walk(tree):
@@ -62,22 +114,18 @@ def test_script_imports_without_torch_or_network_modules() -> None:
             imported.update(alias.name.split(".")[0] for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
             imported.add(node.module.split(".")[0])
-    forbidden = {"torch", "requests", "urllib", "urllib3", "http", "socket", "httpx", "aiohttp"}
-    assert imported.isdisjoint(forbidden)
-    assert "torch" not in {name.split(".")[0] for name in sys.modules if name.split(".")[0] == "torch"} or sys.modules.get("torch") is not None
+    return imported & set(FORBIDDEN_IMPORT_ROOTS)
 
 
-def test_script_imports_cleanly_when_torch_is_blocked() -> None:
+def _run_import_probe(mode: str, script_path: Path) -> dict[str, Any]:
     result = subprocess.run(
         [
             sys.executable,
             "-c",
-            (
-                "import sys, runpy; "
-                "sys.modules['torch'] = None; "
-                f"runpy.run_path({str(SCRIPT_PATH)!r}, run_name='stage2_5_8_import_check'); "
-                "print('IMPORT_OK')"
-            ),
+            SUBPROCESS_IMPORT_PROBE,
+            mode,
+            str(script_path),
+            json.dumps(sorted(FORBIDDEN_IMPORT_ROOTS)),
         ],
         capture_output=True,
         text=True,
@@ -85,7 +133,74 @@ def test_script_imports_cleanly_when_torch_is_blocked() -> None:
         check=False,
     )
     assert result.returncode == 0, result.stderr
-    assert "IMPORT_OK" in result.stdout
+    lines = [line for line in result.stdout.splitlines() if line.strip()]
+    assert lines, result.stderr
+    return json.loads(lines[-1])
+
+
+def test_script_imports_without_torch_or_network_modules() -> None:
+    source = SCRIPT_PATH.read_text(encoding="utf-8")
+    assert _forbidden_import_roots(source) == set()
+
+
+def test_script_imports_cleanly_in_normal_subprocess_state() -> None:
+    result = _run_import_probe("normal", SCRIPT_PATH)
+    assert result["status"] == "IMPORT_OK", result
+    assert result["attempted_forbidden_imports"] == []
+    assert result["torch_state_before"] in {"ABSENT", "PRESENT"}
+    assert result["torch_state_after"] == result["torch_state_before"]
+
+
+def test_script_imports_cleanly_when_torch_is_blocked() -> None:
+    result = _run_import_probe("blocked", SCRIPT_PATH)
+    assert result["status"] == "IMPORT_OK", result
+    assert result["attempted_forbidden_imports"] == []
+    assert result["torch_state_before"] == "NONE"
+    assert result["torch_state_after"] == "NONE"
+
+
+def test_import_checks_are_order_independent_under_preblocked_torch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(sys.modules, "torch", None)
+    assert "torch" in sys.modules and sys.modules["torch"] is None
+    test_script_imports_without_torch_or_network_modules()
+    test_script_imports_cleanly_in_normal_subprocess_state()
+    test_script_imports_cleanly_when_torch_is_blocked()
+    assert "torch" in sys.modules and sys.modules["torch"] is None
+
+
+def test_ast_forbidden_import_check_detects_counterexamples() -> None:
+    for source, expected in (
+        ("import torch\n", {"torch"}),
+        ("from socket import socket\n", {"socket"}),
+        ("import urllib.request\n", {"urllib"}),
+        ("import requests, httpx\n", {"requests", "httpx"}),
+        ("import json, pathlib\n", set()),
+    ):
+        assert _forbidden_import_roots(source) == expected
+    source = SCRIPT_PATH.read_text(encoding="utf-8")
+    assert _forbidden_import_roots(source) == set()
+    assert _forbidden_import_roots(source + "\nimport socket\n") == {"socket"}
+
+
+def test_subprocess_import_probe_detects_actual_forbidden_import_attempts(tmp_path: Path) -> None:
+    network_script = tmp_path / "network_import_counterexample.py"
+    network_script.write_text("import socket\nfrom urllib import request\n", encoding="utf-8")
+    network_probe = _run_import_probe("normal", network_script)
+    assert network_probe["status"] == "IMPORT_OK", network_probe
+    attempted_roots = {
+        name.split(".")[0] for name in network_probe["attempted_forbidden_imports"]
+    }
+    assert {"socket", "urllib"} <= attempted_roots
+
+    torch_script = tmp_path / "torch_import_counterexample.py"
+    torch_script.write_text("import torch\n", encoding="utf-8")
+    torch_probe = _run_import_probe("blocked", torch_script)
+    assert torch_probe["status"] == "IMPORT_FAILED", torch_probe
+    assert torch_probe["torch_state_before"] == "NONE"
+    assert torch_probe["torch_state_after"] == "NONE"
+    assert "torch" in torch_probe["attempted_forbidden_imports"]
 
 
 def test_verify_pinned_file_fails_closed_on_changed_or_missing_content(tmp_path: Path) -> None:
