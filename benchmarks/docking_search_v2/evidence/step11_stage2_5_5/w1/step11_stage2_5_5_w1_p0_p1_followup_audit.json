@@ -1,0 +1,1362 @@
+{
+  "schema_id": "betelgeuze.stage11_stage2_5_5_w1_p0_p1_followup_audit/1.0.0",
+  "kind": "stage11_stage2_5_5_w1_p0_p1_followup_audit",
+  "task": {
+    "task_id": "m07141",
+    "title": "Stage 2.5.5 W1 P0-03 path portability and P1-02 two-row/source strategy follow-up"
+  },
+  "stage": "2.5.5",
+  "worker": "W1",
+  "generated_at_utc": "2026-12-28T01:59:57Z",
+  "branch": "codex/step11-s25-w1-g4",
+  "task_start_head": "0b0e940c7c09f5017cce0f776f2afa90296a1995",
+  "p0_commit": "ee449428fbcf4f75d89bf061da1951b8974c50d2",
+  "audit_status": "COMPLETED_NON_SEALING_NO_NEW_ELIGIBLE_SAMPLES",
+  "g4_status": "BLOCKED",
+  "g6_status": "BLOCKED",
+  "r41_status": "BLOCKED",
+  "non_sealing_zero_torch_zero_network": {
+    "non_sealing": true,
+    "zero_torch": true,
+    "zero_network": true,
+    "stdlib_only": true,
+    "locked_v1_exists": false
+  },
+  "claim_flags": {
+    "new_formal_eval_sample_added": false,
+    "contract_whitelist_changed": false,
+    "g4_gate_passed": false,
+    "g6_gate_passed": false,
+    "r41_gate_passed": false,
+    "sealed_r5_unlocked": false,
+    "dev_rows_promoted": false,
+    "existing_selection_recounted_as_new": false
+  },
+  "frozen_invariants": {
+    "official_K": 101,
+    "official_eval_Ki_numerator": 2,
+    "official_eval_Ki_denominator": 200,
+    "official_eval_Ki_shortfall": 198,
+    "official_eval_Kd_numerator": 0,
+    "official_eval_Kd_denominator": 200,
+    "official_eval_Kd_shortfall": 200,
+    "G4_STATUS": "BLOCKED",
+    "G6_STATUS": "BLOCKED",
+    "R4_1_STATUS": "BLOCKED",
+    "locked_v1_exists": false,
+    "vault_sealed": false,
+    "STAGE2_TRAINING_AUTHORIZED": false,
+    "frozen_contract_whitelist": [
+      "BindingDB_direct",
+      "RCSB_PDB"
+    ]
+  },
+  "p0_path_portability_regression": {
+    "p0_commit": "ee449428fbcf4f75d89bf061da1951b8974c50d2",
+    "p0_commit_subject": "Fix W1 P0-03 portable repo-relative provenance path validation",
+    "task_start_head": "0b0e940c7c09f5017cce0f776f2afa90296a1995",
+    "branch": "codex/step11-s25-w1-g4",
+    "modified_file": "tests/unit/test_step11_stage2_5_3_w1_p0_p1_audit.py",
+    "modified_file_sha256": "5a5868a562ed9df8ec544eea17bddafb640e1796ec06b2def49fc7435190a1dd",
+    "frozen_stage253_evidence_sha256": "2b1c3dc643875cb85b4f0b65e027640f04486ca22c308c3bfb88ef4552e6b693",
+    "frozen_historical_absolute_path_count": 55,
+    "frozen_historical_absolute_paths_preserved": true,
+    "helper_functions_added": [
+      "sha256_path",
+      "_repo_relative_parts",
+      "resolve_repo_artifact",
+      "resolve_evidence_output"
+    ],
+    "regression_tests_added": [
+      "test_path_resolver_passes_for_relocated_checkout_with_provenance",
+      "test_path_resolver_rejects_same_filename_in_other_directory",
+      "test_path_resolver_rejects_changed_current_or_historical_content",
+      "test_path_resolver_rejects_missing_artifact",
+      "test_path_resolver_rejects_escape_and_symlink_outside_repo"
+    ],
+    "test_function_count": 17,
+    "test_function_names": [
+      "test_committed_evidence_contract_and_csv_consistency",
+      "test_p0_population_and_counterexamples",
+      "test_p0_row_verdicts_and_cross_identification",
+      "test_p0_rows_preserve_provided_key_and_show_r_stereo_conflict",
+      "test_p0_stereochemistry_counterexamples_and_rdkit_diagnostics",
+      "test_p1_activity_reason_ledger_csv_denominators",
+      "test_p1_baseline_recovery_chembl_and_scenarios",
+      "test_p1_multi_reason_activities_and_combination_distribution",
+      "test_p1_no_target_counts_keep_activity_and_comparison_denominators_separate",
+      "test_p1_reason_ledger_matches_local_full_records",
+      "test_p1_reason_ledger_recomputes_on_synthetic_records_and_fails_closed",
+      "test_path_resolver_passes_for_relocated_checkout_with_provenance",
+      "test_path_resolver_rejects_changed_current_or_historical_content",
+      "test_path_resolver_rejects_escape_and_symlink_outside_repo",
+      "test_path_resolver_rejects_missing_artifact",
+      "test_path_resolver_rejects_same_filename_in_other_directory",
+      "test_zero_torch_import"
+    ],
+    "original_checkout_reproduction": {
+      "path_schema_before_fix": "joins historical absolute path under current checkout",
+      "central_report": {
+        "passed": 224,
+        "total": 225,
+        "failure": "AssertionError at test_step11_stage2_5_3_w1_p0_p1_audit.py:472 comparing historical absolute path string with relocated checkout path"
+      },
+      "instantiated_old_failure_on_temp_copy": {
+        "temp_copy_path": "/tmp/w255_p0_copy",
+        "result_before_fix": "1 failed, 11 passed",
+        "failure_line": 472,
+        "error": "AssertionError: historical absolute path != copied-root resolved path"
+      }
+    },
+    "relocated_checkout_after_fix": {
+      "temp_copy_path": "/tmp/w255_p0_copy",
+      "command": "python3 -m pytest -q /tmp/w255_p0_copy/tests/unit/test_step11_stage2_5_3_w1_p0_p1_audit.py",
+      "result": "17 passed",
+      "passed": 17,
+      "failed": 0
+    },
+    "original_checkout_after_fix": {
+      "command": "python3 -m pytest -q tests/unit/test_step11_stage2_5_3_w1_p0_p1_audit.py",
+      "result": "17 passed",
+      "passed": 17,
+      "failed": 0
+    },
+    "path_policy": "Frozen historical absolute paths are kept only as provenance; current artifacts are located through a trusted repo-relative path, resolved against the current checkout, confined under repo root (no escape/symlink), verified by actual SHA-256, and checked that the recorded provenance path suffix and content SHA agree.",
+    "fail_closed_cases_covered": [
+      "original checkout passes",
+      "temp copied checkout passes",
+      "same filename in another directory fails",
+      "current or historical content changed fails",
+      "missing artifact fails",
+      "absolute-path escape and symlink escape fail"
+    ]
+  },
+  "p1_two_row_evidence": {
+    "rows": [
+      {
+        "row_number": 410527,
+        "bindingdb_record_id": "BDB:410527:Ki",
+        "raw_tsv_line_number": 410528,
+        "raw_tsv_row_sha256": "669b1ec63b22832ebb4744dc40205dd100ce969ddd7cc9161b40dffb3418dc23",
+        "doi": "10.3109/14756366.2011.573480",
+        "pmid": "21740101",
+        "publication_date_raw": "2/28/2012",
+        "provided_bindingdb_snapshot": "BindingDB_All_202612",
+        "assay_type": "Ki",
+        "ki_nm": 145000.0,
+        "unit": "nM",
+        "relative_relation": "=",
+        "ic50_substitution": false,
+        "ph": "7.4000",
+        "temperature_c_raw": "37.00 C",
+        "pdb_id": "3I4A",
+        "comp_id": "LN5",
+        "structure_name": "N5-(1-iminopropyl)-L-ornithine",
+        "pdb_citation_doi": "10.1021/bi9007098",
+        "pdb_citation_pmid": "19663506",
+        "pdb_citation_year": "2009",
+        "provided_inchikey": "ZYIBCZWVLDODOL-UHFFFAOYSA-N",
+        "provided_stereo_status": "UNSPECIFIED",
+        "raw_cxsmiles_relative_flag": "|r|",
+        "structure_inchikey": "ZYIBCZWVLDODOL-LURJTMIESA-N",
+        "structure_stereo": "S",
+        "opposite_enantiomer_inchikey": "ZYIBCZWVLDODOL-ZCFIWIBFSA-N",
+        "opposite_enantiomer_experimentally_proven": false,
+        "key_relation_rule": "CONFLICT_UNSPECIFIED_VS_STRUCTURE_STEREO",
+        "opposite_key_relation_rule": "CONFLICT_DISTINCT_STEREO_KEYS",
+        "provided_vs_structure_key_mismatch": "CONFLICT_UNSPECIFIED_VS_STRUCTURE_STEREO",
+        "unspecified_stereo_interpretation": "Provided InChIKey has no stereo layer and is NOT proof of the opposite R enantiomer; S key is supported by independent 3D/CCD/PubChem/patent layers; experimental stereochemistry of the 2012 solution sample remains UNCONFIRMED.",
+        "reported_labels": [
+          "1d",
+          "(8)"
+        ],
+        "compound_number_label_status": "UNKNOWN",
+        "compound_number_evidence": "BindingDB raw ligand label and PubChem synonym give 1d/(8), but the 2012 article full text is inaccessible; the 2009 paper numbering (13=L-IPO, 16=L-257) does not establish 2012 compound 1d/(8).",
+        "compound_number_abstract_or_patent_support": false,
+        "compound_number_primary_fulltext_confirmed": false,
+        "experimental_stereochemistry_confirmation": "UNCONFIRMED",
+        "experimental_stereochemistry_note": "3D/CCD/PubChem/patent layers support the S structure; 2012 publisher full text/supplement unavailable, so original experimental stereo statement is UNCONFIRMED.",
+        "structure_mapping_sources_agreeing": [
+          "rdkit_cxsmiles",
+          "ccd_ideal",
+          "pdb_3d_coordinates",
+          "pubchem_cid"
+        ],
+        "structure_mapping_source_count": 4,
+        "pdb_3d_ligand_copy_count": 2,
+        "pdb_coordinate_stereo": "S confirmed in all copies",
+        "mapped_contact_residues_5a": 39,
+        "mapping_status": "MATCH_S_STRUCTURE_BUT_SOURCE_INVARIANT_CONFLICT",
+        "disposition": "DEV_ONLY_NOT_PROMOTED",
+        "formal_eval_increment_ki": 0,
+        "formal_eval_increment_kd": 0,
+        "g4_eligible": false,
+        "promotion_blockers": [
+          "provided_vs_structure_key_conflict",
+          "experimental_stereochemistry_unconfirmed",
+          "compound_number_label_unknown",
+          "primary_2012_fulltext_unavailable"
+        ]
+      },
+      {
+        "row_number": 410529,
+        "bindingdb_record_id": "BDB:410529:Ki",
+        "raw_tsv_line_number": 410530,
+        "raw_tsv_row_sha256": "a46d15a535abdebd757d0ea7d1ea43270e7ce1e12839a71b1bffd05766b79e2b",
+        "doi": "10.3109/14756366.2011.573480",
+        "pmid": "21740101",
+        "publication_date_raw": "2/28/2012",
+        "provided_bindingdb_snapshot": "BindingDB_All_202612",
+        "assay_type": "Ki",
+        "ki_nm": 13000.0,
+        "unit": "nM",
+        "relative_relation": "=",
+        "ic50_substitution": false,
+        "ph": "7.4000",
+        "temperature_c_raw": "37.00 C",
+        "pdb_id": "2JAJ",
+        "comp_id": "D20",
+        "structure_name": "N5-{imino[(2-methoxyethyl)amino]methyl}-L-ornithine",
+        "pdb_citation_doi": "10.1038/nm1543",
+        "pdb_citation_pmid": "17273169",
+        "pdb_citation_year": "2007",
+        "provided_inchikey": "XMBSMMCPKFDGEO-UHFFFAOYSA-N",
+        "provided_stereo_status": "UNSPECIFIED",
+        "raw_cxsmiles_relative_flag": "|r|",
+        "structure_inchikey": "XMBSMMCPKFDGEO-ZETCQYMHSA-N",
+        "structure_stereo": "S",
+        "opposite_enantiomer_inchikey": "XMBSMMCPKFDGEO-SSDOTTSWSA-N",
+        "opposite_enantiomer_experimentally_proven": false,
+        "key_relation_rule": "CONFLICT_UNSPECIFIED_VS_STRUCTURE_STEREO",
+        "opposite_key_relation_rule": "CONFLICT_DISTINCT_STEREO_KEYS",
+        "provided_vs_structure_key_mismatch": "CONFLICT_UNSPECIFIED_VS_STRUCTURE_STEREO",
+        "unspecified_stereo_interpretation": "Provided InChIKey has no stereo layer and is NOT proof of the opposite R enantiomer; S key is supported by independent 3D/CCD/PubChem/patent layers; experimental stereochemistry of the 2012 solution sample remains UNCONFIRMED.",
+        "reported_labels": [
+          "2a",
+          "L-257"
+        ],
+        "compound_number_label_status": "MATCH",
+        "compound_number_evidence": "Accessible 2012 abstract explicitly identifies 2a = N(omega)-(2-methoxyethyl)-L-arginine (L-257); patent US8921421 and PubChem synonyms agree; primary 2012 full text remains unavailable.",
+        "compound_number_abstract_or_patent_support": true,
+        "compound_number_primary_fulltext_confirmed": false,
+        "experimental_stereochemistry_confirmation": "UNCONFIRMED",
+        "experimental_stereochemistry_note": "3D/CCD/PubChem/patent layers support the S structure; 2012 publisher full text/supplement unavailable, so original experimental stereo statement is UNCONFIRMED.",
+        "structure_mapping_sources_agreeing": [
+          "rdkit_cxsmiles",
+          "ccd_ideal",
+          "pdb_3d_coordinates",
+          "pubchem_cid"
+        ],
+        "structure_mapping_source_count": 4,
+        "pdb_3d_ligand_copy_count": 2,
+        "pdb_coordinate_stereo": "S confirmed in all copies",
+        "mapped_contact_residues_5a": 40,
+        "mapping_status": "MATCH_S_STRUCTURE_BUT_SOURCE_INVARIANT_CONFLICT",
+        "disposition": "DEV_ONLY_NOT_PROMOTED",
+        "formal_eval_increment_ki": 0,
+        "formal_eval_increment_kd": 0,
+        "g4_eligible": false,
+        "promotion_blockers": [
+          "provided_vs_structure_key_conflict",
+          "experimental_stereochemistry_unconfirmed",
+          "primary_2012_fulltext_unavailable"
+        ]
+      }
+    ],
+    "summary": {
+      "total_rows": 2,
+      "ki_rows": 2,
+      "kd_rows": 0,
+      "ic50_rows": 0,
+      "provided_inchikey_unspecified_rows": 2,
+      "provided_vs_structure_key_conflict_rows": 2,
+      "structure_s_independently_confirmed_rows": 2,
+      "experimental_stereochemistry_confirmed_rows": 0,
+      "experimental_stereochemistry_unconfirmed_rows": 2,
+      "opposite_enantiomer_experimentally_proven_rows": 0,
+      "compound_number_label_match_rows": 1,
+      "compound_number_label_unknown_rows": 1,
+      "compound_number_abstract_or_patent_supported_rows": 1,
+      "compound_number_primary_fulltext_confirmed_rows": 0,
+      "dev_only_rows": 2,
+      "g4_eligible_rows": 0,
+      "formal_eval_increment_ki": 0,
+      "formal_eval_increment_kd": 0,
+      "unconfirmed_quantity_summary": {
+        "label_unknown_rows": 1,
+        "experimental_stereochemistry_unconfirmed_rows": 2,
+        "primary_2012_fulltext_unavailable_rows": 2,
+        "opposite_enantiomer_is_not_proven": true,
+        "new_formal_eval_samples_confirmed": 0
+      }
+    },
+    "key_rule_note": "Unspecified InChIKey (UHFFFAOYSA-N) is separated from the S structure key; it is not evidence for the opposite R enantiomer. Opposite keys shown are synthetic counterexamples only; no experimental opposite-enantiomer claim is made."
+  },
+  "p1_additional_access": {
+    "attempt_manifest_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w1/sources/access_attempts.tsv",
+    "attempt_manifest_sha256": "bbbcb97f26ee1c85729c6241bd43264a744a85b6606b64b57cb702109cf4833e",
+    "stage254_access_log_existing_entries": 38,
+    "existing_failed_urls_retried": false,
+    "repeated_urls": [],
+    "attempts": [
+      {
+        "artifact_id": "paper2012_landing_full",
+        "url": "https://www.tandfonline.com/doi/full/10.3109/14756366.2011.573480",
+        "http_status": 403,
+        "observed_content": "HTTP 403 Cloudflare 'Just a moment...' challenge HTML; no article text",
+        "full_text_obtained": false,
+        "body_bytes": 5438,
+        "body_sha256": "d8f132a5c32dd95c501fccc9e837f376f53bd18d1644faacc9dd8fe74cd9afe2",
+        "local_cache_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w1/sources/paper2012_landing_full.body",
+        "curl_err_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w1/sources/paper2012_landing_full.curl_err",
+        "curl_err_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "checked_at_utc_date": "2026-12-28",
+        "repeated_previous_failed_url": false,
+        "license_or_terms": "Public publisher landing page; no article content obtained",
+        "notes": "New untried route (not an exact URL previously in Stage 2.5.4 log); Cloudflare block, no full text/supplement."
+      },
+      {
+        "artifact_id": "paper2012_landing_abs",
+        "url": "https://www.tandfonline.com/doi/abs/10.3109/14756366.2011.573480",
+        "http_status": 403,
+        "observed_content": "HTTP 403 Cloudflare 'Just a moment...' challenge HTML; no article text",
+        "full_text_obtained": false,
+        "body_bytes": 5434,
+        "body_sha256": "43e7500eb639ea4c80617a2cd3bbd4778fcac3cf154b8be142cc5fe2643a4837",
+        "local_cache_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w1/sources/paper2012_landing_abs.body",
+        "curl_err_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w1/sources/paper2012_landing_abs.curl_err",
+        "curl_err_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "checked_at_utc_date": "2026-12-28",
+        "repeated_previous_failed_url": false,
+        "license_or_terms": "Public publisher landing page; no article content obtained",
+        "notes": "New untried route (not an exact URL previously in Stage 2.5.4 log); Cloudflare block, no full text/supplement."
+      },
+      {
+        "artifact_id": "paper2012_supplementary",
+        "url": "https://www.tandfonline.com/doi/suppl/10.3109/14756366.2011.573480",
+        "http_status": 403,
+        "observed_content": "HTTP 403 Cloudflare 'Just a moment...' challenge HTML; no article text",
+        "full_text_obtained": false,
+        "body_bytes": 5438,
+        "body_sha256": "ce7be1704724f971b77dd8fdd53090594b803d235b455ffcdd41f35d6289b2dc",
+        "local_cache_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w1/sources/paper2012_supplementary.body",
+        "curl_err_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w1/sources/paper2012_supplementary.curl_err",
+        "curl_err_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "checked_at_utc_date": "2026-12-28",
+        "repeated_previous_failed_url": false,
+        "license_or_terms": "Public publisher landing page; no article content obtained",
+        "notes": "New untried route (not an exact URL previously in Stage 2.5.4 log); Cloudflare block, no full text/supplement."
+      }
+    ],
+    "summary": {
+      "attempted_count": 3,
+      "http_status_counts": {
+        "403": 3
+      },
+      "full_text_obtained_count": 0,
+      "full_text_obtained_artifact_ids": [],
+      "supplement_obtained": false,
+      "author_manuscript_obtained": false,
+      "new_urls_overlap_stage254_log": [],
+      "new_routes_not_exact_prior_failures": true,
+      "label_unknown_preserved_for_410527": true,
+      "additional_label_evidence_for_410527": null,
+      "conclusion": "Three new publisher routes attempted once each; all HTTP 403 Cloudflare challenge HTML. No full text, supplement, or author manuscript obtained. Existing failed URLs were not retried. 410527 label 1d/(8) remains UNKNOWN."
+    }
+  },
+  "p1_source_strategy": {
+    "summary": {
+      "total_sources_compared": 12,
+      "ranked_order_for_actual_new_samples": [
+        "BindingDB_direct",
+        "ChEMBL_37",
+        "RCSB_PDB",
+        "LIT-PCBA",
+        "Guide_to_Pharmacology_GtoPdb",
+        "PDBbind",
+        "HiQBind",
+        "DrugBank",
+        "BioLiP",
+        "PubChem",
+        "PDSP",
+        "Binding_MOAD"
+      ],
+      "frozen_whitelist_allowed_sources": [
+        "BindingDB_direct",
+        "RCSB_PDB"
+      ],
+      "sources_with_confirmed_new_formal_eval_samples": [],
+      "sources_with_confirmed_dev_only_candidates": [
+        "BindingDB_direct"
+      ],
+      "total_confirmed_new_formal_Ki": 0,
+      "total_confirmed_new_formal_Kd": 0,
+      "total_confirmed_dev_only_Ki": 2,
+      "total_confirmed_dev_only_Kd": 0,
+      "confirmed_new_eligible_samples_total": 0,
+      "existing_selection_recounted_as_new": false,
+      "no_new_samples_found_statement": "Across all 12 sources, confirmed new contract-eligible formal-evaluation samples = 0. The only new records are 2 BindingDB DEV_ONLY Ki rows (410527, 410529), both CONFLICT and unpromoted; existing clean 6 are a re-analysis of the frozen snapshot and are not counted as new."
+    },
+    "sources": [
+      {
+        "priority_rank": 1,
+        "source_id": "BindingDB_direct",
+        "route_class": "FROZEN_WHITELIST_ALLOWED_CURRENT_SNAPSHOT_AUDITED",
+        "license_or_terms": "Curated direct records: CC BY 4.0; page notes imported ChEMBL data CC BY-SA 3.0",
+        "cost_effort": "자료 확보 비용 없음(이미 보유·검증); 원 논문 1d/2a 명칭 확인에는 기관/출판사 접근 비용",
+        "commercial_use": "allowed_for_direct_CC_BY_4.0",
+        "contract_whitelist_status_stage254": "ALLOWED (BindingDB_direct)",
+        "affinity_evidence_status_stage254": "USABLE_WITH_ROW_LEVEL_VALIDATION",
+        "observed_denominator_stage254": "93,088 direct rows; 9,999 Tier-A numeric rows; 9,967 RDKit-valid; 568 strict rows; 381 kept groups; 6 clean",
+        "stage254_decision": "keep_only_after_source_invariant_qualification; 2 new rows are dev, not formal eval",
+        "stage254_recommendation": "whitelist 유지; 2건은 공식 승격 금지(prospective protocol/논문 확인 전 dev); 200건 전략은 별도 필요",
+        "confirmed_new_formal_Ki": 0,
+        "confirmed_new_formal_Kd": 0,
+        "confirmed_dev_only_Ki": 2,
+        "confirmed_dev_only_Kd": 0,
+        "confirmed_new_eligible_samples_total": 0,
+        "new_eligible_samples_total_is_zero": true,
+        "diagnostic_not_counted": "Frozen snapshot 2026-12: 93,088 direct rows -> 568 strict rows -> 381 groups -> 6 clean = 4 baseline overlaps + 2 new rows (410527, 410529), both CONFLICT/dev-only.",
+        "quantitative_kd_ki_route": "Only direct numeric binding affinities are usable; no IC50 substitution. Current snapshot yields 0 formal-eval increments; 2 dev-only Ki rows (145,000 and 13,000 nM).",
+        "original_to_3d_correspondence": "2/2 dev rows map to RCSB 3D S-coordinate ligands (3I4A-LN5, 2JAJ-D20; 39/40 contact residues); provided InChIKey has unspecified stereo (UHFFFAOYSA-N), not opposite R.",
+        "dedup_exposure_independent_split_requirement": "Frozen baseline/recovery dedup and leakage scans retained; independent split is frozen in baseline, so the 2 new rows are never counted as formal eval. Any future release requires the same source-invariant, leakage, dedup, and pre-registered split checks.",
+        "existing_selection_recounted_as_new": false,
+        "route_basis": "Stage 2.5.2/2.5.4 observed funnel and frozen Stage 2.5 baseline; license allowed for direct curated records (CC BY 4.0).",
+        "decision": "KEEP_FROZEN_SNAPSHOT; 0 new formal-eval rows; keep 2 rows DEV_ONLY",
+        "next_action": "No new acquisition on this snapshot. Re-audit only a future release or owner-approved protocol with source-invariant, original-label, 3D, leakage, and split checks."
+      },
+      {
+        "priority_rank": 2,
+        "source_id": "ChEMBL_37",
+        "route_class": "FROZEN_CONTRACT_REJECTED_LICENSE_AND_LEAKAGE",
+        "license_or_terms": "CC BY-SA 3.0 Unported (ChEMBL about page cached); EBI Terms of Use",
+        "cost_effort": "추가 비용 없음(기수집); 재검증해도 실익 없음",
+        "commercial_use": "allowed_with_sharealike_attribution_conditions",
+        "contract_whitelist_status_stage254": "REJECTED_BY_FROZEN_WHITELIST (ChEMBL is not allowed)",
+        "affinity_evidence_status_stage254": "AUDITED_AND_REJECTED_BOTH_LICENSE_AND_EVIDENCE",
+        "observed_denominator_stage254": "2,064 activities; 48 B assays; 406 Kd strict numeric; 37 strict valid records; 18 groups; 15 kept; 3 conflicts; 0 clean",
+        "stage254_decision": "do_not_use_under_frozen_contract; no owner-approved promotion",
+        "stage254_recommendation": "DO_NOT_ADOPT; 종료",
+        "confirmed_new_formal_Ki": 0,
+        "confirmed_new_formal_Kd": 0,
+        "confirmed_dev_only_Ki": 0,
+        "confirmed_dev_only_Kd": 0,
+        "confirmed_new_eligible_samples_total": 0,
+        "new_eligible_samples_total_is_zero": true,
+        "diagnostic_not_counted": "2,064 activities/48 assays -> 406 strict Kd records -> 37 strict-3D valid records / 18 PDBs / 18 groups; 3 conflicts; 15 kept groups all binding-site flagged and license-rejected.",
+        "quantitative_kd_ki_route": "Strict Kd numeric diagnostic 406; Ki accepted 0; IC50 substitution 0. None are contract-eligible because license CC BY-SA 3.0 is rejected and all 15 kept groups leak.",
+        "original_to_3d_correspondence": "Tested diagnostically: 37 valid records mapped to 18 PDBs; not usable under frozen contract due license and binding-site leakage; no clean groups.",
+        "dedup_exposure_independent_split_requirement": "Dedup 37 records -> 18 groups (3 conflicts, 15 kept); leakage clean 0; split not advanced because no contract-eligible groups.",
+        "existing_selection_recounted_as_new": false,
+        "route_basis": "Frozen G4 whitelist rejects CC BY-SA 3.0; Stage 2.5.1/2.5.2 evidence shows 0 clean groups.",
+        "decision": "DO_NOT_ADOPT_UNDER_FROZEN_CONTRACT",
+        "next_action": "Close for current contract. Only a separate owner-approved contract change could reopen; even then current evidence gives 0 clean groups."
+      },
+      {
+        "priority_rank": 3,
+        "source_id": "RCSB_PDB",
+        "route_class": "STRUCTURE_ONLY_SUPPORT_NOT_AFFINITY_SOURCE",
+        "license_or_terms": "CC0 1.0",
+        "cost_effort": "저비용(CC0, 기존 cache 재사용)",
+        "commercial_use": "allowed",
+        "contract_whitelist_status_stage254": "ALLOWED_STRUCTURE_ONLY (RCSB_PDB)",
+        "affinity_evidence_status_stage254": "NOT_AN_AFFINITY_SOURCE; 3D structural verification only",
+        "observed_denominator_stage254": "565 candidate PDBs; 581 synthetic records; 553 valid / 28 invalid; 548 valid rows; 540 PDBs; 329 IKs",
+        "stage254_decision": "keep_as_3D_evidence_only",
+        "stage254_recommendation": "구조 증거로만 유지; affinity source로 확장 금지",
+        "confirmed_new_formal_Ki": 0,
+        "confirmed_new_formal_Kd": 0,
+        "confirmed_dev_only_Ki": 0,
+        "confirmed_dev_only_Kd": 0,
+        "confirmed_new_eligible_samples_total": 0,
+        "new_eligible_samples_total_is_zero": true,
+        "diagnostic_not_counted": "565 candidate PDBs; affinity source count 0; 3D support only.",
+        "quantitative_kd_ki_route": "Kd 0, Ki 0; RCSB supplies structures/citations, not affinity values.",
+        "original_to_3d_correspondence": "CC0 1.0 3D source under frozen contract; supports 3I4A and 2JAJ coordinate identity (S configuration in all ligand copies).",
+        "dedup_exposure_independent_split_requirement": "PDB structures are used only after affinity rows exist; 565 candidate PDBs already screened in recovery/dedup pipeline; not counted as samples.",
+        "existing_selection_recounted_as_new": false,
+        "route_basis": "Frozen whitelist allows RCSB_PDB (CC0 1.0) but strict Tier-A forbids 3D-only entries.",
+        "decision": "KEEP_AS_3D_EVIDENCE_ONLY",
+        "next_action": "Retain for 3D corroboration and citation checks; do not count as affinity source."
+      },
+      {
+        "priority_rank": 4,
+        "source_id": "LIT-PCBA",
+        "route_class": "LEAKAGE_REFERENCE_ONLY_NOT_AFFINITY_SOURCE",
+        "license_or_terms": "Public academic benchmark cache; no explicit commercial license confirmed in this run",
+        "cost_effort": "저비용(기존 cache); 신규 라이선스 확인 필요",
+        "commercial_use": "unknown/not asserted",
+        "contract_whitelist_status_stage254": "NOT_AN_AFFINITY_SOURCE; used only as leakage reference in frozen audit",
+        "affinity_evidence_status_stage254": "NOT_USED_FOR_AFFINITY_RECOVERY",
+        "observed_denominator_stage254": "10 targets, 20 files, 1,565,523 ligands; recovered scan 320 IKs -> 482 exact/643 Tanimoto; ChEMBL scan 15 IKs -> 0/0",
+        "stage254_decision": "leakage_only_no_promotion",
+        "stage254_recommendation": "leakage reference로만 유지",
+        "confirmed_new_formal_Ki": 0,
+        "confirmed_new_formal_Kd": 0,
+        "confirmed_dev_only_Ki": 0,
+        "confirmed_dev_only_Kd": 0,
+        "confirmed_new_eligible_samples_total": 0,
+        "new_eligible_samples_total_is_zero": true,
+        "diagnostic_not_counted": "10 targets/20 files/1,565,523 ligands scanned for leakage; no affinity rows imported.",
+        "quantitative_kd_ki_route": "Kd 0, Ki 0; library compounds only, no curated Kd/Ki entries.",
+        "original_to_3d_correspondence": "Not an affinity/structure mapping source; used for ligand exposure only.",
+        "dedup_exposure_independent_split_requirement": "Used in leakage scans: new2 ChEMBL/ligand exact overlap 0 and Tanimoto<0.85; recovered scan found overlaps that are already flagged in leakage audit.",
+        "existing_selection_recounted_as_new": false,
+        "route_basis": "Stage 2.5.1/2.5.2/2.5.4 exposure scans; public benchmark cache, no confirmed commercial license.",
+        "decision": "KEEP_AS_LEAKAGE_REFERENCE_ONLY",
+        "next_action": "Never count as affinity samples; continue using for leakage/exposure checks."
+      },
+      {
+        "priority_rank": 5,
+        "source_id": "Guide_to_Pharmacology_GtoPdb",
+        "route_class": "OUTSIDE_WHITELIST_POTENTIAL_KG_KI_ROUTE_UNACQUIRED",
+        "license_or_terms": "Database ODbL 1.0; contents CC BY-SA 4.0; downloads require registration/agreement; commercial organisations pay access fees",
+        "cost_effort": "높음(등록/동의, commercial fee 가능, ligand/3D mapping 필요)",
+        "commercial_use": "commercial use requires paid access/fee",
+        "contract_whitelist_status_stage254": "OUTSIDE_FROZEN_WHITELIST (proposal only)",
+        "affinity_evidence_status_stage254": "NOT_VERIFIED_IN_THIS_RUN; official license terms checked",
+        "observed_denominator_stage254": "0 records acquired",
+        "stage254_decision": "out_of_contract_proposal_only_no_application",
+        "stage254_recommendation": "OWNER_DECISION_REQUIRED; 명시 승인·라이선스 검토 전 수집·반입 금지",
+        "confirmed_new_formal_Ki": 0,
+        "confirmed_new_formal_Kd": 0,
+        "confirmed_dev_only_Ki": 0,
+        "confirmed_dev_only_Kd": 0,
+        "confirmed_new_eligible_samples_total": 0,
+        "new_eligible_samples_total_is_zero": true,
+        "diagnostic_not_counted": "0 records acquired; outside frozen whitelist; UNKNOWN.",
+        "quantitative_kd_ki_route": "Potential curated quantitative Kd/Ki route; not yet verified or acquired; UNKNOWN count.",
+        "original_to_3d_correspondence": "Would need PDB/3D ligand-to-target mapping and original-label checks before any count.",
+        "dedup_exposure_independent_split_requirement": "No acquisition under frozen contract. If approved, pre-register dedup, leakage, and independent split before counting.",
+        "existing_selection_recounted_as_new": false,
+        "route_basis": "Stage 2.5.4 terms check: ODbL 1.0/CC BY-SA 4.0, registration/agreement, commercial fees; no data acquired.",
+        "decision": "OWNER_DECISION_REQUIRED; PROPOSAL_ONLY_NO_ACQUISITION",
+        "next_action": "First owner/license review if outside-whitelist expansion is desired; only after explicit approval run a bounded pilot: original-to-3D mapping, Kd/Ki separation, IC50 exclusion, dedup/exposure/split audit."
+      },
+      {
+        "priority_rank": 6,
+        "source_id": "PDBbind",
+        "route_class": "OUTSIDE_WHITELIST_POTENTIAL_3D_KG_KI_ROUTE_UNACQUIRED",
+        "license_or_terms": "Not verified in this run; historically academic registration/commercial licensing",
+        "cost_effort": "중/고(등록·라이선스·3D mapping)",
+        "commercial_use": "unknown (license terms must be fetched directly)",
+        "contract_whitelist_status_stage254": "OUTSIDE_FROZEN_WHITELIST (not audited)",
+        "affinity_evidence_status_stage254": "NOT_VERIFIED",
+        "observed_denominator_stage254": "0 records acquired",
+        "stage254_decision": "out_of_contract_proposal_only_no_application",
+        "stage254_recommendation": "OUT_OF_CONTRACT; 승인 전 미사용",
+        "confirmed_new_formal_Ki": 0,
+        "confirmed_new_formal_Kd": 0,
+        "confirmed_dev_only_Ki": 0,
+        "confirmed_dev_only_Kd": 0,
+        "confirmed_new_eligible_samples_total": 0,
+        "new_eligible_samples_total_is_zero": true,
+        "diagnostic_not_counted": "0 records acquired; outside frozen whitelist; UNKNOWN.",
+        "quantitative_kd_ki_route": "Potential structure-linked Kd/Ki source; license/registration not verified in this run; must exclude IC50 and separate Kd vs Ki before counting.",
+        "original_to_3d_correspondence": "Normally 3D-linked, but binding-site identity, ligand stereochemistry, and target sequence mapping must be independently verified; UNKNOWN until audited.",
+        "dedup_exposure_independent_split_requirement": "No acquisition under frozen contract. If approved, run source-invariant, leakage, dedup, and pre-registered independent split checks before any count.",
+        "existing_selection_recounted_as_new": false,
+        "route_basis": "Stage 2.5.4: terms not verified; historically academic registration/commercial licensing; no data acquired.",
+        "decision": "OWNER_DECISION_REQUIRED; PROPOSAL_ONLY_NO_ACQUISITION",
+        "next_action": "Owner/license/cost review first; if approved, bounded pilot with strict Tier-A filters and no counting until clean Kd/Ki samples pass dedup, leakage, and split."
+      },
+      {
+        "priority_rank": 7,
+        "source_id": "HiQBind",
+        "route_class": "OUTSIDE_WHITELIST_UNVERIFIED_NO_ACQUISITION",
+        "license_or_terms": "Not verified in this run",
+        "cost_effort": "미확인",
+        "commercial_use": "unknown",
+        "contract_whitelist_status_stage254": "OUTSIDE_FROZEN_WHITELIST (not audited)",
+        "affinity_evidence_status_stage254": "NOT_VERIFIED",
+        "observed_denominator_stage254": "0 records acquired",
+        "stage254_decision": "out_of_contract_proposal_only_no_application",
+        "stage254_recommendation": "OUT_OF_CONTRACT; 승인 전 미사용",
+        "confirmed_new_formal_Ki": 0,
+        "confirmed_new_formal_Kd": 0,
+        "confirmed_dev_only_Ki": 0,
+        "confirmed_dev_only_Kd": 0,
+        "confirmed_new_eligible_samples_total": 0,
+        "new_eligible_samples_total_is_zero": true,
+        "diagnostic_not_counted": "0 records acquired; terms/data schema unverified; UNKNOWN.",
+        "quantitative_kd_ki_route": "Potential source but count and Kd/Ki availability UNKNOWN.",
+        "original_to_3d_correspondence": "Not audited; must verify original-to-3D mapping before use.",
+        "dedup_exposure_independent_split_requirement": "No acquisition; dedup/exposure/split audit required if ever approved.",
+        "existing_selection_recounted_as_new": false,
+        "route_basis": "Stage 2.5.4: not verified in this run; outside frozen whitelist uncertainty.",
+        "decision": "OWNER_DECISION_REQUIRED; PROPOSAL_ONLY_NO_ACQUISITION",
+        "next_action": "Verify official license/terms and schema only under owner-approved contract process; do not acquire or count now."
+      },
+      {
+        "priority_rank": 8,
+        "source_id": "DrugBank",
+        "route_class": "OUTSIDE_WHITELIST_LICENSE_RESTRICTED_UNACQUIRED",
+        "license_or_terms": "Academic license free only for eligible academic users; commercial license paid; Open Data subset includes CC BY-NC 4.0 and selected CC0",
+        "cost_effort": "높음(기관/상업 라이선스, 계정·등록)",
+        "commercial_use": "mostly restricted/non-commercial or paid",
+        "contract_whitelist_status_stage254": "OUTSIDE_FROZEN_WHITELIST (proposal only)",
+        "affinity_evidence_status_stage254": "NOT_VERIFIED_IN_THIS_RUN; terms checked",
+        "observed_denominator_stage254": "0 records acquired",
+        "stage254_decision": "out_of_contract_proposal_only_no_application",
+        "stage254_recommendation": "OWNER_DECISION_REQUIRED; 낮은 우선순위(상업/재배포 제약)",
+        "confirmed_new_formal_Ki": 0,
+        "confirmed_new_formal_Kd": 0,
+        "confirmed_dev_only_Ki": 0,
+        "confirmed_dev_only_Kd": 0,
+        "confirmed_new_eligible_samples_total": 0,
+        "new_eligible_samples_total_is_zero": true,
+        "diagnostic_not_counted": "0 records acquired; license restrictions; UNKNOWN.",
+        "quantitative_kd_ki_route": "Potential drug/affinity metadata but exact Kd/Ki coverage UNKNOWN; license restricted.",
+        "original_to_3d_correspondence": "Not audited; would require PDB mapping and original-label validation.",
+        "dedup_exposure_independent_split_requirement": "No acquisition; pre-registered dedup/exposure/split required if ever approved.",
+        "existing_selection_recounted_as_new": false,
+        "route_basis": "Stage 2.5.4: academic eligibility restrictions, paid commercial license, mixed CC BY-NC/CC0 subset.",
+        "decision": "LOWER_PRIORITY_OWNER_DECISION_ONLY",
+        "next_action": "Do not acquire; consider only if GtoPdb/PDBbind are declined or owner approves paid/eligible license."
+      },
+      {
+        "priority_rank": 9,
+        "source_id": "BioLiP",
+        "route_class": "OUTSIDE_WHITELIST_SECONDARY_AGGREGATOR_UNACQUIRED",
+        "license_or_terms": "Free for non-commercial research use (cached BioLiP3 page)",
+        "cost_effort": "중/고(비상업 조건·제3자 집계 provenance·3D mapping)",
+        "commercial_use": "not allowed without separate permission",
+        "contract_whitelist_status_stage254": "OUTSIDE_FROZEN_WHITELIST (proposal only)",
+        "affinity_evidence_status_stage254": "NOT_VERIFIED_IN_THIS_RUN; content aggregates affinity records from other DBs",
+        "observed_denominator_stage254": "0 records acquired",
+        "stage254_decision": "out_of_contract_proposal_only_no_application",
+        "stage254_recommendation": "OWNER_DECISION_REQUIRED; 낮은 우선순위(정량 affinity 원출처 아님)",
+        "confirmed_new_formal_Ki": 0,
+        "confirmed_new_formal_Kd": 0,
+        "confirmed_dev_only_Ki": 0,
+        "confirmed_dev_only_Kd": 0,
+        "confirmed_new_eligible_samples_total": 0,
+        "new_eligible_samples_total_is_zero": true,
+        "diagnostic_not_counted": "0 records acquired; secondary aggregator; UNKNOWN.",
+        "quantitative_kd_ki_route": "Secondary aggregator metadata; original source and Kd/Ki quantities UNKNOWN.",
+        "original_to_3d_correspondence": "Not audited; must trace to primary source and 3D evidence before any use.",
+        "dedup_exposure_independent_split_requirement": "No acquisition; original-source dedup/exposure/split required if ever approved.",
+        "existing_selection_recounted_as_new": false,
+        "route_basis": "Stage 2.5.4: free for non-commercial research, aggregates other DBs; not a primary affinity source.",
+        "decision": "LOWER_PRIORITY_OWNER_DECISION_ONLY",
+        "next_action": "Do not acquire; prefer primary sources with explicit licenses if owner approves expansion."
+      },
+      {
+        "priority_rank": 10,
+        "source_id": "PubChem",
+        "route_class": "AUXILIARY_METADATA_IDENTITY_ONLY",
+        "license_or_terms": "NCBI policies: US Gov content public domain with attribution; site includes third-party copyrighted content with ownership restrictions",
+        "cost_effort": "저비용(이미 2 CID 메타데이터 캐시)",
+        "commercial_use": "case_by_case; third-party rights may restrict",
+        "contract_whitelist_status_stage254": "OUTSIDE_FROZEN_WHITELIST (auxiliary metadata only)",
+        "affinity_evidence_status_stage254": "AUXILIARY_STRUCTURE_IDENTITY_ONLY (CIDs verified for P0); not used for new affinity rows",
+        "observed_denominator_stage254": "2 CIDs verified; 0 affinity records",
+        "stage254_decision": "metadata_auxiliary_only_no_whitelist_change",
+        "stage254_recommendation": "AUXILIARY_METADATA_ONLY; whitelist 변경 금지",
+        "confirmed_new_formal_Ki": 0,
+        "confirmed_new_formal_Kd": 0,
+        "confirmed_dev_only_Ki": 0,
+        "confirmed_dev_only_Kd": 0,
+        "confirmed_new_eligible_samples_total": 0,
+        "new_eligible_samples_total_is_zero": true,
+        "diagnostic_not_counted": "2 CIDs verified for P0 metadata; affinity count 0.",
+        "quantitative_kd_ki_route": "Kd 0, Ki 0 as independent samples; PubChem mirrors BindingDB/other sources.",
+        "original_to_3d_correspondence": "Used for CID/SID/stereo metadata checks only; not independent 3D proof.",
+        "dedup_exposure_independent_split_requirement": "Auxiliary only; never count as independent samples due mirroring.",
+        "existing_selection_recounted_as_new": false,
+        "route_basis": "Stage 2.5.4: US Gov content public domain with attribution, third-party restrictions; auxiliary metadata only.",
+        "decision": "AUXILIARY_METADATA_ONLY_NO_WHITELIST_CHANGE",
+        "next_action": "Use only for identity/metadata cross-checks; never as new independent affinity rows."
+      },
+      {
+        "priority_rank": 11,
+        "source_id": "PDSP",
+        "route_class": "UNAVAILABLE_ANOMALY_UNVERIFIED",
+        "license_or_terms": "Not verified; access page unavailable",
+        "cost_effort": "미확인",
+        "commercial_use": "unknown",
+        "contract_whitelist_status_stage254": "NOT_VERIFIED / OUTSIDE_WHITELIST",
+        "affinity_evidence_status_stage254": "NOT_AVAILABLE_IN_THIS_RUN",
+        "observed_denominator_stage254": "0 records acquired",
+        "stage254_decision": "do_not_use",
+        "stage254_recommendation": "REJECT_OR_UNVERIFIED",
+        "confirmed_new_formal_Ki": 0,
+        "confirmed_new_formal_Kd": 0,
+        "confirmed_dev_only_Ki": 0,
+        "confirmed_dev_only_Kd": 0,
+        "confirmed_new_eligible_samples_total": 0,
+        "new_eligible_samples_total_is_zero": true,
+        "diagnostic_not_counted": "0 records acquired; prior 404/16-byte anomaly; UNKNOWN.",
+        "quantitative_kd_ki_route": "Kd/Ki availability UNKNOWN; endpoint anomaly unresolved.",
+        "original_to_3d_correspondence": "Not audited due unavailable endpoint.",
+        "dedup_exposure_independent_split_requirement": "No acquisition; all checks required if endpoint later verified.",
+        "existing_selection_recounted_as_new": false,
+        "route_basis": "Stage 2.5.4: access page unavailable/anomalous; not verified.",
+        "decision": "REJECT_OR_KEEP_UNVERIFIED_NO_RETRY",
+        "next_action": "Keep UNKNOWN; do not retry without a verified official endpoint and owner-approved route."
+      },
+      {
+        "priority_rank": 12,
+        "source_id": "Binding_MOAD",
+        "route_class": "UNAVAILABLE_ANOMALY_UNVERIFIED",
+        "license_or_terms": "Not verified",
+        "cost_effort": "미확인",
+        "commercial_use": "unknown",
+        "contract_whitelist_status_stage254": "NOT_VERIFIED / OUTSIDE_WHITELIST",
+        "affinity_evidence_status_stage254": "NOT_AVAILABLE_IN_THIS_RUN",
+        "observed_denominator_stage254": "0 records acquired",
+        "stage254_decision": "do_not_use",
+        "stage254_recommendation": "REJECT_OR_UNVERIFIED",
+        "confirmed_new_formal_Ki": 0,
+        "confirmed_new_formal_Kd": 0,
+        "confirmed_dev_only_Ki": 0,
+        "confirmed_dev_only_Kd": 0,
+        "confirmed_new_eligible_samples_total": 0,
+        "new_eligible_samples_total_is_zero": true,
+        "diagnostic_not_counted": "0 records acquired; prior wrong-site/endpoint anomaly; UNKNOWN.",
+        "quantitative_kd_ki_route": "Kd/Ki availability UNKNOWN; site identity unverified.",
+        "original_to_3d_correspondence": "Not audited due unavailable/wrong-site endpoint.",
+        "dedup_exposure_independent_split_requirement": "No acquisition; all checks required if endpoint later verified.",
+        "existing_selection_recounted_as_new": false,
+        "route_basis": "Stage 2.5.4: endpoint anomaly/wrong site; not verified.",
+        "decision": "REJECT_OR_KEEP_UNVERIFIED_NO_RETRY",
+        "next_action": "Keep UNKNOWN; do not retry without verifying official site identity and owner-approved route."
+      }
+    ]
+  },
+  "p1_denominator_ledger": [
+    {
+      "section": "official_eval",
+      "metric": "baseline_official_Ki",
+      "numerator": 2,
+      "denominator": 200,
+      "value": 2,
+      "drop_reason": "shortfall_198_of_200",
+      "notes": "Frozen Stage 2.5 official baseline Ki count; not changed by this audit."
+    },
+    {
+      "section": "official_eval",
+      "metric": "baseline_official_Kd",
+      "numerator": 0,
+      "denominator": 200,
+      "value": 0,
+      "drop_reason": "shortfall_200_of_200",
+      "notes": "Frozen Stage 2.5 official baseline Kd count; not changed by this audit."
+    },
+    {
+      "section": "official_eval",
+      "metric": "new_formal_eval_increment_Ki",
+      "numerator": 0,
+      "denominator": "",
+      "value": 0,
+      "drop_reason": "none_eligible",
+      "notes": "No new eligible Tier-A Ki sample in Stage 2.5.5."
+    },
+    {
+      "section": "official_eval",
+      "metric": "new_formal_eval_increment_Kd",
+      "numerator": 0,
+      "denominator": "",
+      "value": 0,
+      "drop_reason": "none_eligible",
+      "notes": "No new eligible Tier-A Kd sample in Stage 2.5.5."
+    },
+    {
+      "section": "official_eval",
+      "metric": "total_formal_eval_Ki_after_audit",
+      "numerator": 2,
+      "denominator": 200,
+      "value": 2,
+      "drop_reason": "shortfall_198_of_200",
+      "notes": "Unchanged 2/200; G4 remains BLOCKED."
+    },
+    {
+      "section": "official_eval",
+      "metric": "total_formal_eval_Kd_after_audit",
+      "numerator": 0,
+      "denominator": 200,
+      "value": 0,
+      "drop_reason": "shortfall_200_of_200",
+      "notes": "Unchanged 0/200; G4 remains BLOCKED."
+    },
+    {
+      "section": "bindingdb_recovery_funnel",
+      "metric": "direct_rows_input",
+      "numerator": "",
+      "denominator": "",
+      "value": 93088,
+      "drop_reason": "not_all_rows_are_strict_tier_a",
+      "notes": "Stage 2.5.2 recovery input scope (93,088 direct rows); funnel below."
+    },
+    {
+      "section": "bindingdb_recovery_funnel",
+      "metric": "tier_a_numeric_rdkit_valid_rows",
+      "numerator": "",
+      "denominator": "",
+      "value": 9967,
+      "drop_reason": "rdkit_invalid_rows_dropped_32",
+      "notes": "Raw numeric Tier-A rows=9999; RDKit invalid=32."
+    },
+    {
+      "section": "bindingdb_recovery_funnel",
+      "metric": "strict_synth_records",
+      "numerator": "",
+      "denominator": "",
+      "value": 581,
+      "drop_reason": "not_all_records_map_to_3d",
+      "notes": "Synthetic records sent to strict 3D audit."
+    },
+    {
+      "section": "bindingdb_recovery_funnel",
+      "metric": "strict_valid_records",
+      "numerator": "",
+      "denominator": "",
+      "value": 553,
+      "drop_reason": "strict_invalid_records_28",
+      "notes": "Strict-3D valid records among candidate rows; 548 valid rows/540 PDBs/329 IKs."
+    },
+    {
+      "section": "bindingdb_recovery_funnel",
+      "metric": "strict_valid_rows",
+      "numerator": "",
+      "denominator": "",
+      "value": 548,
+      "drop_reason": "duplicate_or_nonunique_rows",
+      "notes": "Unique strict-valid rows entering dedup."
+    },
+    {
+      "section": "bindingdb_recovery_funnel",
+      "metric": "dedup_kept_groups",
+      "numerator": "",
+      "denominator": "",
+      "value": 381,
+      "drop_reason": "conflicts_14_and_duplicates",
+      "notes": "Unique groups=395; conflict groups=14."
+    },
+    {
+      "section": "bindingdb_recovery_funnel",
+      "metric": "clean_groups",
+      "numerator": "",
+      "denominator": "",
+      "value": 6,
+      "drop_reason": "baseline_overlap_4_and_new_conflict_2",
+      "notes": "Clean 6 = 4 already in baseline + 2 new DEV_ONLY rows."
+    },
+    {
+      "section": "bindingdb_recovery_funnel",
+      "metric": "new_clean_groups_new_rows",
+      "numerator": "",
+      "denominator": "",
+      "value": 2,
+      "drop_reason": "both_conflict_dev_only_not_promoted",
+      "notes": "410527 and 410529 are new clean groups only diagnostically; disposition DEV_ONLY_NOT_PROMOTED."
+    },
+    {
+      "section": "bindingdb_recovery_funnel",
+      "metric": "new_formal_eval_eligible_groups",
+      "numerator": "",
+      "denominator": "",
+      "value": 0,
+      "drop_reason": "source_invariant_conflict_and_no_formal_promotion",
+      "notes": "New eligible formal-eval samples = 0."
+    },
+    {
+      "section": "bindingdb_recovery_funnel",
+      "metric": "existing_clean_groups_recounted_as_new",
+      "numerator": "",
+      "denominator": "",
+      "value": 0,
+      "drop_reason": "existing_selection_not_counted_as_new",
+      "notes": "4 baseline-overlap clean groups are not recounted; all 6 clean groups are from the existing snapshot."
+    },
+    {
+      "section": "strict_invalid_reasons",
+      "metric": "ligand_comp_not_present_in_cif",
+      "numerator": "",
+      "denominator": "",
+      "value": 18,
+      "drop_reason": "drop_ligand_comp_not_present_in_cif",
+      "notes": "Occurrence count, not mutually exclusive row count; invalid records=28."
+    },
+    {
+      "section": "strict_invalid_reasons",
+      "metric": "ligand_element_composition_mismatch",
+      "numerator": "",
+      "denominator": "",
+      "value": 16,
+      "drop_reason": "drop_ligand_element_composition_mismatch",
+      "notes": "Occurrence count, not mutually exclusive row count; invalid records=28."
+    },
+    {
+      "section": "strict_invalid_reasons",
+      "metric": "no_ligand_contacting_chain_sequence_match",
+      "numerator": "",
+      "denominator": "",
+      "value": 24,
+      "drop_reason": "drop_no_ligand_contacting_chain_sequence_match",
+      "notes": "Occurrence count, not mutually exclusive row count; invalid records=28."
+    },
+    {
+      "section": "strict_invalid_reasons",
+      "metric": "no_target_sequence_match_in_cif",
+      "numerator": "",
+      "denominator": "",
+      "value": 51,
+      "drop_reason": "drop_no_target_sequence_match_in_cif",
+      "notes": "Occurrence count, not mutually exclusive row count; invalid records=28."
+    },
+    {
+      "section": "leakage_flags_nonexclusive",
+      "metric": "full_chain_identity_ge_0.30",
+      "numerator": "",
+      "denominator": "",
+      "value": 244,
+      "drop_reason": "leakage_flag_full_chain_identity",
+      "notes": "381 kept groups; flags are non-exclusive counts."
+    },
+    {
+      "section": "leakage_flags_nonexclusive",
+      "metric": "binding_site_identity_ge_0.40",
+      "numerator": "",
+      "denominator": "",
+      "value": 370,
+      "drop_reason": "leakage_flag_binding_site_identity",
+      "notes": "Contact-set identity >=0.40; non-exclusive group flag count."
+    },
+    {
+      "section": "leakage_flags_nonexclusive",
+      "metric": "ligand_exact_inchikey_overlap",
+      "numerator": "",
+      "denominator": "",
+      "value": 63,
+      "drop_reason": "leakage_flag_ligand_identity",
+      "notes": "Exact InChIKey overlap flag; non-exclusive."
+    },
+    {
+      "section": "leakage_flags_nonexclusive",
+      "metric": "ligand_exact_canonical_smiles_overlap",
+      "numerator": "",
+      "denominator": "",
+      "value": 59,
+      "drop_reason": "leakage_flag_ligand_smiles",
+      "notes": "Exact canonical SMILES overlap flag; non-exclusive."
+    },
+    {
+      "section": "leakage_flags_nonexclusive",
+      "metric": "ligand_tanimoto_ge_0.85",
+      "numerator": "",
+      "denominator": "",
+      "value": 81,
+      "drop_reason": "leakage_flag_ligand_similarity",
+      "notes": "ECFP4 Tanimoto >=0.85 flag; non-exclusive."
+    },
+    {
+      "section": "leakage_flags_nonexclusive",
+      "metric": "pdb_id_overlap_raw_cell",
+      "numerator": "",
+      "denominator": "",
+      "value": 38,
+      "drop_reason": "leakage_flag_pdb_overlap",
+      "notes": "PDB ID overlap in raw BindingDB cell; non-exclusive."
+    },
+    {
+      "section": "leakage_flags_nonexclusive",
+      "metric": "binding_site_contact_set_missing_for_some_target_seq",
+      "numerator": "",
+      "denominator": "",
+      "value": 6,
+      "drop_reason": "leakage_flag_missing_contact_set",
+      "notes": "Contact-set missing for some target sequence; non-exclusive."
+    },
+    {
+      "section": "leakage_flags_nonexclusive",
+      "metric": "lit_pcba_ligand_exact_canonical_smiles_overlap",
+      "numerator": "",
+      "denominator": "",
+      "value": 80,
+      "drop_reason": "leakage_flag_lit_exact_smiles",
+      "notes": "LIT-PCBA exact canonical SMILES overlap; non-exclusive."
+    },
+    {
+      "section": "leakage_flags_nonexclusive",
+      "metric": "lit_pcba_ligand_tanimoto_ge_0.85",
+      "numerator": "",
+      "denominator": "",
+      "value": 89,
+      "drop_reason": "leakage_flag_lit_tanimoto",
+      "notes": "LIT-PCBA Tanimoto >=0.85; non-exclusive."
+    },
+    {
+      "section": "p1_two_row_evidence",
+      "metric": "total_rows",
+      "numerator": "",
+      "denominator": "",
+      "value": 2,
+      "drop_reason": "no_row_dropped",
+      "notes": "Both Stage 2.5.2 dev rows audited; neither promoted."
+    },
+    {
+      "section": "p1_two_row_evidence",
+      "metric": "provided_key_unspecified_rows",
+      "numerator": "",
+      "denominator": 2,
+      "value": 2,
+      "drop_reason": "unspecified_not_opposite",
+      "notes": "UHFFFAOYSA-N lacks stereo; not proof of opposite R."
+    },
+    {
+      "section": "p1_two_row_evidence",
+      "metric": "key_conflict_rows",
+      "numerator": "",
+      "denominator": 2,
+      "value": 2,
+      "drop_reason": "key_conflict_dev_only",
+      "notes": "Provided unspecified key conflicts with S structure key for both rows."
+    },
+    {
+      "section": "p1_two_row_evidence",
+      "metric": "structure_s_confirmed_rows",
+      "numerator": "",
+      "denominator": 2,
+      "value": 2,
+      "drop_reason": "3d_3d_ccd_confirmed",
+      "notes": "S configuration corroborated across 3D/CCD/PubChem/RDKit layers."
+    },
+    {
+      "section": "p1_two_row_evidence",
+      "metric": "label_match_rows",
+      "numerator": "",
+      "denominator": 2,
+      "value": 1,
+      "drop_reason": "only_410529_abstract_patent_supported",
+      "notes": "410529 label status MATCH (abstract + patent); primary fulltext not accessible."
+    },
+    {
+      "section": "p1_two_row_evidence",
+      "metric": "label_unknown_rows",
+      "numerator": "",
+      "denominator": 2,
+      "value": 1,
+      "drop_reason": "410527_label_unknown",
+      "notes": "410527 label 1d/(8) remains UNKNOWN; 2009 numbering not mixed with 2012."
+    },
+    {
+      "section": "p1_two_row_evidence",
+      "metric": "experimental_stereochemistry_unconfirmed_rows",
+      "numerator": "",
+      "denominator": 2,
+      "value": 2,
+      "drop_reason": "2012_fulltext_supplement_unavailable",
+      "notes": "Original experimental stereo statements not obtained."
+    },
+    {
+      "section": "p1_two_row_evidence",
+      "metric": "dev_only_not_promoted_rows",
+      "numerator": "",
+      "denominator": 2,
+      "value": 2,
+      "drop_reason": "dev_only_no_formal_increment",
+      "notes": "Both rows DEV_ONLY_NOT_PROMOTED; formal increment 0."
+    },
+    {
+      "section": "p1_two_row_evidence",
+      "metric": "g4_eligible_rows",
+      "numerator": "",
+      "denominator": 2,
+      "value": 0,
+      "drop_reason": "no_eligible_rows",
+      "notes": "G4 remains BLOCKED."
+    },
+    {
+      "section": "chembl_rejected_diagnostic",
+      "metric": "raw_activities",
+      "numerator": "",
+      "denominator": "",
+      "value": 2064,
+      "drop_reason": "rejected_license_cc_by_sa_and_leakage",
+      "notes": "Diagnostic only; not contract-eligible."
+    },
+    {
+      "section": "chembl_rejected_diagnostic",
+      "metric": "raw_assays",
+      "numerator": "",
+      "denominator": "",
+      "value": 48,
+      "drop_reason": "rejected_license_cc_by_sa_and_leakage",
+      "notes": "B assays from frozen funnel."
+    },
+    {
+      "section": "chembl_rejected_diagnostic",
+      "metric": "strict_kd_numeric_records",
+      "numerator": "",
+      "denominator": "",
+      "value": 406,
+      "drop_reason": "rejected_license_and_leakage",
+      "notes": "Strict numeric Kd diagnostic 406; Ki accepted 0; IC50 substitution 0."
+    },
+    {
+      "section": "chembl_rejected_diagnostic",
+      "metric": "strict_3d_valid_records",
+      "numerator": "",
+      "denominator": "",
+      "value": 37,
+      "drop_reason": "license_rejected_and_leakage",
+      "notes": "Strict valid PDBs=18; valid IKs=18."
+    },
+    {
+      "section": "chembl_rejected_diagnostic",
+      "metric": "dedup_kept_groups",
+      "numerator": "",
+      "denominator": "",
+      "value": 15,
+      "drop_reason": "all_15_binding_site_flagged_and_license_rejected",
+      "notes": "Unique groups=18; conflicts=3."
+    },
+    {
+      "section": "chembl_rejected_diagnostic",
+      "metric": "leakage_clean_groups",
+      "numerator": "",
+      "denominator": "",
+      "value": 0,
+      "drop_reason": "zero_clean_groups",
+      "notes": "All kept groups flagged by binding-site identity >=0.40; CC BY-SA 3.0 rejected."
+    },
+    {
+      "section": "chembl_rejected_diagnostic",
+      "metric": "license_eligible_new_groups",
+      "numerator": "",
+      "denominator": "",
+      "value": 0,
+      "drop_reason": "license_rejected",
+      "notes": "No contract change applied."
+    },
+    {
+      "section": "chembl_strict_funnel_diagnostic",
+      "metric": "all_activity_reason_occurrences_no_target_sequence_match",
+      "numerator": "",
+      "denominator": "",
+      "value": 918,
+      "drop_reason": "activity_vs_hit_denominator_separate",
+      "notes": "All activities occurrence count; do not equate with invalid-only summary occurrences."
+    },
+    {
+      "section": "chembl_strict_funnel_diagnostic",
+      "metric": "valid_record_reason_occurrences_no_target_sequence_match",
+      "numerator": "",
+      "denominator": "",
+      "value": 907,
+      "drop_reason": "valid_record_denominator",
+      "notes": "Valid records 37; invalid 369; all activity occurrences separate."
+    },
+    {
+      "section": "additional_access",
+      "metric": "stage254_existing_access_log_entries",
+      "numerator": "",
+      "denominator": "",
+      "value": 38,
+      "drop_reason": "prior_failed_urls_not_repeated",
+      "notes": "Reused as history only; new URLs distinct."
+    },
+    {
+      "section": "additional_access",
+      "metric": "new_access_attempts",
+      "numerator": "",
+      "denominator": "",
+      "value": 3,
+      "drop_reason": "all_403_cloudflare",
+      "notes": "Three new untried T&F routes; existing failed URLs not repeated."
+    },
+    {
+      "section": "additional_access",
+      "metric": "new_access_full_text_obtained",
+      "numerator": "",
+      "denominator": 3,
+      "value": 0,
+      "drop_reason": "http_403_blocked",
+      "notes": "No full text/supplement/author manuscript obtained; unknown preserved."
+    },
+    {
+      "section": "additional_access",
+      "metric": "repeated_previously_failed_urls",
+      "numerator": "",
+      "denominator": "",
+      "value": 0,
+      "drop_reason": "none",
+      "notes": "Existing failed downloads were not retried."
+    },
+    {
+      "section": "p0_path_regression",
+      "metric": "frozen_stage253_absolute_paths_preserved",
+      "numerator": "",
+      "denominator": "",
+      "value": 1,
+      "drop_reason": "historical_provenance_retained",
+      "notes": "Current-checkout checks use repo-relative + SHA; old evidence untouched."
+    }
+  ],
+  "p1_actual_increment_and_unconfirmed": {
+    "official_eval_baseline": {
+      "Ki": {
+        "numerator": 2,
+        "denominator": 200,
+        "shortfall": 198
+      },
+      "Kd": {
+        "numerator": 0,
+        "denominator": 200,
+        "shortfall": 200
+      }
+    },
+    "formal_eval_increment_this_run": {
+      "Ki": 0,
+      "Kd": 0
+    },
+    "formal_eval_total_after_this_run": {
+      "Ki": {
+        "numerator": 2,
+        "denominator": 200,
+        "shortfall": 198
+      },
+      "Kd": {
+        "numerator": 0,
+        "denominator": 200,
+        "shortfall": 200
+      }
+    },
+    "new_eligible_groups_under_frozen_whitelist": 0,
+    "new_eligible_samples_from_source_strategy": 0,
+    "existing_selection_recounted_as_new": false,
+    "hypothetical_best_case_not_claimed": {
+      "if_both_dev_rows_later_promoted": {
+        "additional_Ki": 2,
+        "Ki_numerator": 4,
+        "Ki_shortfall_remaining": 196,
+        "Kd_shortfall_remaining": 200
+      },
+      "note": "Illustrative upper bound only; neither dev row meets frozen eligibility."
+    },
+    "unconfirmed_quantities": {
+      "row_label_unknown_count": 1,
+      "experimental_stereochemistry_unconfirmed_rows": 2,
+      "primary_2012_fulltext_confirmed_rows": 0,
+      "primary_2012_fulltext_unavailable_rows": 2,
+      "opposite_enantiomer_experimentally_proven": false,
+      "new_out_of_whitelist_samples_acquired": 0,
+      "outside_source_possible_counts": "UNKNOWN_NOT_ACQUIRED",
+      "additional_access_full_text_obtained_count": 0,
+      "repeated_previous_failed_urls": false
+    }
+  },
+  "p1_contract_change_proposal": {
+    "status": "PROPOSAL_ONLY_NOT_APPROVED",
+    "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_contract_change_proposal.md",
+    "sha256": "ae6b1bf502b9b944257e7551ad6deec9f6fe4abb3efad3f5e9c955ab4e4a658e",
+    "contract_change_applied": false,
+    "whitelist_changed": false
+  },
+  "source_hash_checks": {
+    "frozen_json_sources": {
+      "baseline": {
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5/w1/step11_stage2_5_w1_g4_affinity_audit.json",
+        "sha256": "8e2923cee8e202514e5e1cbf03ce2b197b0ea76d201d6955932044f9c5c7f58e",
+        "bytes": 224262
+      },
+      "chembl": {
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w1/step11_stage2_5_1_w1_chembl_g4_audit.json",
+        "sha256": "35fc008929bdca908f73ed8df47821de11e1ebe2c2d58c1f234ce6acfb85a91b",
+        "bytes": 372399
+      },
+      "recovery": {
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_2/w1/step11_stage2_5_2_w1_g4_recovery_audit.json",
+        "sha256": "ca62461fb6d06040541e277a64b60f9a48af0a8ffccd4d36e6ef12582c5733df",
+        "bytes": 214440
+      },
+      "stage253": {
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/step11_stage2_5_3_w1_p0_p1_audit.json",
+        "sha256": "2b1c3dc643875cb85b4f0b65e027640f04486ca22c308c3bfb88ef4552e6b693",
+        "bytes": 171415
+      },
+      "stage254": {
+        "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_4/w1/step11_stage2_5_4_w1_p1_source_verification_audit.json",
+        "sha256": "497fd96da074ffc131caca2710134b13b020de0f1cd4545b69c4fc90b7362a89",
+        "bytes": 177991
+      }
+    },
+    "frozen_file_hashes": {
+      "benchmarks/docking_search_v2/step11_stage2_5_3_w1_p0_p1_audit.py": "88e4ed8fdce6465b3b7ef327a47427d8a7fd5ccc62f775fd338bab2a2fbbfcd1",
+      "benchmarks/docking_search_v2/step11_stage2_5_4_w1_p1_source_verification_audit.py": "30c084078fb854dc97700aaba727eeb2abe1e3458fccdd39cad408592cc212d5",
+      "tests/unit/test_step11_stage2_5_3_w1_p0_p1_audit.py": "5a5868a562ed9df8ec544eea17bddafb640e1796ec06b2def49fc7435190a1dd"
+    },
+    "new_access_attempt_manifest": {
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w1/sources/access_attempts.tsv",
+      "sha256": "bbbcb97f26ee1c85729c6241bd43264a744a85b6606b64b57cb702109cf4833e"
+    },
+    "new_access_attempt_bodies": [
+      {
+        "artifact_id": "paper2012_landing_full",
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w1/sources/paper2012_landing_full.body",
+        "sha256": "d8f132a5c32dd95c501fccc9e837f376f53bd18d1644faacc9dd8fe74cd9afe2",
+        "bytes": 5438
+      },
+      {
+        "artifact_id": "paper2012_landing_abs",
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w1/sources/paper2012_landing_abs.body",
+        "sha256": "43e7500eb639ea4c80617a2cd3bbd4778fcac3cf154b8be142cc5fe2643a4837",
+        "bytes": 5434
+      },
+      {
+        "artifact_id": "paper2012_supplementary",
+        "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w1/sources/paper2012_supplementary.body",
+        "sha256": "ce7be1704724f971b77dd8fdd53090594b803d235b455ffcdd41f35d6289b2dc",
+        "bytes": 5438
+      }
+    ],
+    "script_sha256": "7c83e3718c925a7cc1c0da01800b3f732550345a1f143df65a9dad76a6d18632",
+    "evidence_json_self_hash_note": "JSON self-hash cannot be embedded; output_files lists CSV/MD/proposal hashes. Test verifies script_sha256 and all listed output file hashes."
+  },
+  "verification_commands": [
+    "python3 benchmarks/docking_search_v2/step11_stage2_5_5_w1_p0_p1_followup_audit.py",
+    "python3 -m pytest -q tests/unit/test_step11_stage2_5_5_w1_p0_p1_followup_audit.py",
+    "python3 -m ruff check benchmarks/docking_search_v2/step11_stage2_5_5_w1_p0_p1_followup_audit.py tests/unit/test_step11_stage2_5_5_w1_p0_p1_followup_audit.py",
+    "python3 -m pytest -q tests/unit/test_step11_stage2_5_3_w1_p0_p1_audit.py"
+  ],
+  "limitations": [
+    "2012 T&F article full text/supplement remains inaccessible (403 Cloudflare); primary experimental statement unavailable.",
+    "410527 compound number 1d/(8) remains UNKNOWN; 410529 2a/L-257 supported only by abstract + patent.",
+    "Provided InChIKey unspecified stereo is not proof of opposite R; S structure evidence does not prove original solution stereo.",
+    "Outside-whitelist source licenses/terms/registrations not verified beyond Stage 2.5.4 desk checks; 0 records acquired; possible counts UNKNOWN.",
+    "Best-case hypothetical 4/200 Ki if both dev rows were promoted is still far below 200 and is not claimed.",
+    "No new work on frozen scheduler/other branches; contract proposal is not approval."
+  ],
+  "output_files": {
+    "json": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json",
+      "sha256": null
+    },
+    "md": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.md",
+      "sha256": "e40552c4932e3629d487ccb7d708cf3462f205a7b566371f62f3cbe4f79b77a0"
+    },
+    "two_row_csv": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_two_row_evidence.csv",
+      "sha256": "ba0c434768bf45d3da86c27784f57d2154df954aa021a521d823b9db1ff834a5"
+    },
+    "access_csv": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_additional_access_attempts.csv",
+      "sha256": "0b93910ff8e8a491eeceebbc8c9282f2771414ee28ec3972c2656badc2b9063d"
+    },
+    "source_strategy_csv": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_source_strategy.csv",
+      "sha256": "f16a4aa60c03d1ea5601ab72cdefc0ff82fe0d1efeadf77a926980e9798560e5"
+    },
+    "denominator_ledger_csv": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/p1_denominator_ledger.csv",
+      "sha256": "f591bd98df55758646c69ab2a0763e2b8ffb751ac208f10c0598310177629cf2"
+    },
+    "contract_proposal_md": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_contract_change_proposal.md",
+      "sha256": "ae6b1bf502b9b944257e7551ad6deec9f6fe4abb3efad3f5e9c955ab4e4a658e"
+    }
+  },
+  "script_sha256": "7c83e3718c925a7cc1c0da01800b3f732550345a1f143df65a9dad76a6d18632"
+}
