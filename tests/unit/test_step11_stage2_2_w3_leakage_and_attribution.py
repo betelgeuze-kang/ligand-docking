@@ -3208,3 +3208,14 @@ def test_stage2_2_1_non_prior_g4_self_sibling_external_separation(m):
     assert sep["span_b_intra_1801_sibling_only_count"] == 1
     assert sep["span_b_external_non1801_count"] == 1
     assert sep["span_b_external_non1801_pdb_ids"] == ["P_EXT"]
+
+
+@pytest.mark.parametrize("missing", [{}, {"2": ""}, {"2": "  "}])
+def test_partial_manifest_sequence_coverage_fails_closed(missing):
+    mod = _load_module()
+    with pytest.raises(ValueError, match="Unresolved manifest sequence for 1ABC: 2"):
+        mod.build_candidate_sequence_universe(
+            {"entries": {"1ABC": {}}},
+            {"entries_by_pdb": {"1ABC": {"sequences": [1, 2]}}},
+            {"1": "ACDE", **missing},
+        )
