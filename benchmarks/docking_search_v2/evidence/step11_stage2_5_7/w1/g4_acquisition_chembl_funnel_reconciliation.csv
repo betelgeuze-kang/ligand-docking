@@ -1,0 +1,17 @@
+step_id,stage,step_description,count,unit,expected_count,identity_check,source_evidence
+F01,chembl_screening,frozen ChEMBL_37 activity screening rows,2064,activities,2064,screening_2064 CSV row count == 2064,step11_stage2_5_1_w1_chembl_activity_screening_2064.csv; Step 2.5.6 denominator ledger
+F02,chembl_screening,excluded by strict numeric filter,1658,activities,1658,2064 - 406 == 1658; bucket sum == 1658,chembl_2064_exclusion_and_disposition.csv; screening_2064 passes_strict_filter=false
+F02a,chembl_screening,excluded_ic50 (IC50/EC50 substitution prohibited),660,activities,660,exclusive bucket 4,chembl_2064_exclusion_and_disposition.csv
+F02b,chembl_screening,excluded_kinetic_rate (kon/koff/kinetics),907,activities,907,exclusive bucket 2,chembl_2064_exclusion_and_disposition.csv
+F02c,chembl_screening,excluded_thermodynamic,84,activities,84,exclusive bucket 5,chembl_2064_exclusion_and_disposition.csv
+F02d,chembl_screening,excluded_kd_non_strict_relation,4,activities,4,exclusive bucket 3,chembl_2064_exclusion_and_disposition.csv
+F02e,chembl_screening,excluded_uppercase_KD_missing_unit,3,activities,3,exclusive bucket 6,chembl_2064_exclusion_and_disposition.csv
+F03,strict_numeric_filter,accepted direct numeric Kd (= nM),406,activities,406,screening_406 rows == 406; pass IDs == screening_2064 pass IDs,step11_stage2_5_1_w1_chembl_screening_406.csv
+F04,strict_3d_audit,strict-3D-valid ChEMBL records,37,records,37,screening_406 strict_3d_valid=true IDs == strict_valid_records IDs (37),step11_stage2_5_1_w1_chembl_strict_valid_records.csv
+F05,strict_3d_audit,strict-3D-invalid ChEMBL records,369,records,369,406 - 37 == 369; invalid partition exclusive,step11_stage2_5_1_w1_chembl_screening_406.csv; accepted_406_downstream_disposition.csv
+F06,dedup_and_conflicts,unique dedup groups from 37 valid records,18,groups,18,37 record-group memberships -> 18 unique keys; 15 kept + 3 conflict_dropped,step11_stage2_5_1_w1_chembl_dedup_groups.csv
+F07,dedup_and_conflicts,kept dedup groups (all leakage/license-ineligible),15,groups,15,18 - 3 == 15; kept IDs == leakage ledger group IDs,step11_stage2_5_1_w1_chembl_g4_audit.json leakage_audit_for_chembl_groups.groups
+F08,dedup_and_conflicts,conflict groups dropped at log10_nM_std > 0.5,3,groups,3,18 - 15 == 3; statuses conflict_dropped,step11_stage2_5_1_w1_chembl_dedup_groups.csv; conflicts list
+F09,leakage_audit,leakage-clean ChEMBL groups,0,groups,0,all 15 kept groups flagged; clean_group_ids == [],step11_stage2_5_1_w1_chembl_g4_audit.json leakage_audit_for_chembl_groups
+F10,contract_eligibility,contract-license-eligible ChEMBL groups,0,groups,0,ChEMBL CC BY-SA 3.0 not in frozen whitelist,step11_stage1_g4_g6_contract.json; Stage 2.5.1 audit
+F11,contract_eligibility,contract Tier-A-eligible new ChEMBL groups,0,groups,0,license + leakage blockers remain,Stage 2.5.1 audit; Stage 2.5.6 denominator ledger
