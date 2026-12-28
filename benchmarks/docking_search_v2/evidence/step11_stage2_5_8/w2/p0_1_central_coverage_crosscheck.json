@@ -1,0 +1,201 @@
+{
+  "schema_id": "betelgeuze.step11_stage2_5_8_w2_p0_1_central_crosscheck/1.0.0",
+  "source_logical_name": "followup-s257/review-8OoEQQ0f/coverage.csv",
+  "source_sha256": "ec06aaa88b60a58e251183820a40b925b1c8990f10b607dbb7753d4761144002",
+  "used_as_aggregation_source": false,
+  "purpose": "cross-check only; all counts are derived from the frozen Stage 2.5.7 ledger",
+  "pair_count_compared": 8,
+  "all_match": true,
+  "differences": [],
+  "pair_comparisons": [
+    {
+      "pair_id": "M56_A01",
+      "match": true,
+      "fields_compared": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "NO_DOMAIN_HIT",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "gate",
+        "match",
+        "total",
+        "unrepresented",
+        "w2_named_counts"
+      ],
+      "central_total": 2,
+      "our_total": 2,
+      "central_legacy_named_counts": 2,
+      "our_legacy_named_counts": 2,
+      "central_unrepresented_legacy": 0,
+      "our_restored_weak_count": 0
+    },
+    {
+      "pair_id": "M56_A02",
+      "match": true,
+      "fields_compared": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "NO_DOMAIN_HIT",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "gate",
+        "match",
+        "total",
+        "unrepresented",
+        "w2_named_counts"
+      ],
+      "central_total": 16,
+      "our_total": 16,
+      "central_legacy_named_counts": 16,
+      "our_legacy_named_counts": 16,
+      "central_unrepresented_legacy": 0,
+      "our_restored_weak_count": 0
+    },
+    {
+      "pair_id": "M56_A03",
+      "match": true,
+      "fields_compared": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "NO_DOMAIN_HIT",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "gate",
+        "match",
+        "total",
+        "unrepresented",
+        "w2_named_counts"
+      ],
+      "central_total": 50,
+      "our_total": 50,
+      "central_legacy_named_counts": 32,
+      "our_legacy_named_counts": 32,
+      "central_unrepresented_legacy": 18,
+      "our_restored_weak_count": 18
+    },
+    {
+      "pair_id": "M56_N01",
+      "match": true,
+      "fields_compared": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "NO_DOMAIN_HIT",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "gate",
+        "match",
+        "total",
+        "unrepresented",
+        "w2_named_counts"
+      ],
+      "central_total": 1,
+      "our_total": 1,
+      "central_legacy_named_counts": 1,
+      "our_legacy_named_counts": 1,
+      "central_unrepresented_legacy": 0,
+      "our_restored_weak_count": 0
+    },
+    {
+      "pair_id": "M56_N02",
+      "match": true,
+      "fields_compared": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "NO_DOMAIN_HIT",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "gate",
+        "match",
+        "total",
+        "unrepresented",
+        "w2_named_counts"
+      ],
+      "central_total": 1,
+      "our_total": 1,
+      "central_legacy_named_counts": 1,
+      "our_legacy_named_counts": 1,
+      "central_unrepresented_legacy": 0,
+      "our_restored_weak_count": 0
+    },
+    {
+      "pair_id": "M56_P01",
+      "match": true,
+      "fields_compared": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "NO_DOMAIN_HIT",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "gate",
+        "match",
+        "total",
+        "unrepresented",
+        "w2_named_counts"
+      ],
+      "central_total": 9,
+      "our_total": 9,
+      "central_legacy_named_counts": 9,
+      "our_legacy_named_counts": 9,
+      "central_unrepresented_legacy": 0,
+      "our_restored_weak_count": 0
+    },
+    {
+      "pair_id": "M56_P02",
+      "match": true,
+      "fields_compared": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "NO_DOMAIN_HIT",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "gate",
+        "match",
+        "total",
+        "unrepresented",
+        "w2_named_counts"
+      ],
+      "central_total": 8,
+      "our_total": 8,
+      "central_legacy_named_counts": 8,
+      "our_legacy_named_counts": 8,
+      "central_unrepresented_legacy": 0,
+      "our_restored_weak_count": 0
+    },
+    {
+      "pair_id": "M56_P03",
+      "match": true,
+      "fields_compared": [
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "NO_DOMAIN_HIT",
+        "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "gate",
+        "match",
+        "total",
+        "unrepresented",
+        "w2_named_counts"
+      ],
+      "central_total": 1,
+      "our_total": 1,
+      "central_legacy_named_counts": 1,
+      "our_legacy_named_counts": 1,
+      "central_unrepresented_legacy": 0,
+      "our_restored_weak_count": 0
+    }
+  ],
+  "mapping_notes": {
+    "central_w2_named_counts": "central legacy named counts sum all categories except WEAK_DOMAIN_NO_POCKET_SUPPORT",
+    "central_unrepresented": "central legacy unrepresented count equals our restored WEAK_DOMAIN_NO_POCKET_SUPPORT count; our corrected coverage has unrepresented_positions=0"
+  },
+  "status": "CROSSCHECK_MATCH"
+}
