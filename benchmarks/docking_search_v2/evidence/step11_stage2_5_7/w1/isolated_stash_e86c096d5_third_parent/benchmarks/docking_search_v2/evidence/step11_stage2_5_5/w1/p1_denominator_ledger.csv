@@ -1,0 +1,53 @@
+section,metric,numerator,denominator,value,drop_reason,notes
+official_eval,baseline_official_Ki,2,200,2,shortfall_198_of_200,Frozen Stage 2.5 official baseline Ki count; not changed by this audit.
+official_eval,baseline_official_Kd,0,200,0,shortfall_200_of_200,Frozen Stage 2.5 official baseline Kd count; not changed by this audit.
+official_eval,new_formal_eval_increment_Ki,0,,0,none_eligible,No new eligible Tier-A Ki sample in Stage 2.5.5.
+official_eval,new_formal_eval_increment_Kd,0,,0,none_eligible,No new eligible Tier-A Kd sample in Stage 2.5.5.
+official_eval,total_formal_eval_Ki_after_audit,2,200,2,shortfall_198_of_200,Unchanged 2/200; G4 remains BLOCKED.
+official_eval,total_formal_eval_Kd_after_audit,0,200,0,shortfall_200_of_200,Unchanged 0/200; G4 remains BLOCKED.
+bindingdb_recovery_funnel,direct_rows_input,,,93088,not_all_rows_are_strict_tier_a,"Stage 2.5.2 recovery input scope (93,088 direct rows); funnel below."
+bindingdb_recovery_funnel,tier_a_numeric_rdkit_valid_rows,,,9967,rdkit_invalid_rows_dropped_32,Raw numeric Tier-A rows=9999; RDKit invalid=32.
+bindingdb_recovery_funnel,strict_synth_records,,,581,not_all_records_map_to_3d,Synthetic records sent to strict 3D audit.
+bindingdb_recovery_funnel,strict_valid_records,,,553,strict_invalid_records_28,Strict-3D valid records among candidate rows; 548 valid rows/540 PDBs/329 IKs.
+bindingdb_recovery_funnel,strict_valid_rows,,,548,duplicate_or_nonunique_rows,Unique strict-valid rows entering dedup.
+bindingdb_recovery_funnel,dedup_kept_groups,,,381,conflicts_14_and_duplicates,Unique groups=395; conflict groups=14.
+bindingdb_recovery_funnel,clean_groups,,,6,baseline_overlap_4_and_new_conflict_2,Clean 6 = 4 already in baseline + 2 new DEV_ONLY rows.
+bindingdb_recovery_funnel,new_clean_groups_new_rows,,,2,both_conflict_dev_only_not_promoted,410527 and 410529 are new clean groups only diagnostically; disposition DEV_ONLY_NOT_PROMOTED.
+bindingdb_recovery_funnel,new_formal_eval_eligible_groups,,,0,source_invariant_conflict_and_no_formal_promotion,New eligible formal-eval samples = 0.
+bindingdb_recovery_funnel,existing_clean_groups_recounted_as_new,,,0,existing_selection_not_counted_as_new,4 baseline-overlap clean groups are not recounted; all 6 clean groups are from the existing snapshot.
+strict_invalid_reasons,ligand_comp_not_present_in_cif,,,18,drop_ligand_comp_not_present_in_cif,"Occurrence count, not mutually exclusive row count; invalid records=28."
+strict_invalid_reasons,ligand_element_composition_mismatch,,,16,drop_ligand_element_composition_mismatch,"Occurrence count, not mutually exclusive row count; invalid records=28."
+strict_invalid_reasons,no_ligand_contacting_chain_sequence_match,,,24,drop_no_ligand_contacting_chain_sequence_match,"Occurrence count, not mutually exclusive row count; invalid records=28."
+strict_invalid_reasons,no_target_sequence_match_in_cif,,,51,drop_no_target_sequence_match_in_cif,"Occurrence count, not mutually exclusive row count; invalid records=28."
+leakage_flags_nonexclusive,full_chain_identity_ge_0.30,,,244,leakage_flag_full_chain_identity,381 kept groups; flags are non-exclusive counts.
+leakage_flags_nonexclusive,binding_site_identity_ge_0.40,,,370,leakage_flag_binding_site_identity,Contact-set identity >=0.40; non-exclusive group flag count.
+leakage_flags_nonexclusive,ligand_exact_inchikey_overlap,,,63,leakage_flag_ligand_identity,Exact InChIKey overlap flag; non-exclusive.
+leakage_flags_nonexclusive,ligand_exact_canonical_smiles_overlap,,,59,leakage_flag_ligand_smiles,Exact canonical SMILES overlap flag; non-exclusive.
+leakage_flags_nonexclusive,ligand_tanimoto_ge_0.85,,,81,leakage_flag_ligand_similarity,ECFP4 Tanimoto >=0.85 flag; non-exclusive.
+leakage_flags_nonexclusive,pdb_id_overlap_raw_cell,,,38,leakage_flag_pdb_overlap,PDB ID overlap in raw BindingDB cell; non-exclusive.
+leakage_flags_nonexclusive,binding_site_contact_set_missing_for_some_target_seq,,,6,leakage_flag_missing_contact_set,Contact-set missing for some target sequence; non-exclusive.
+leakage_flags_nonexclusive,lit_pcba_ligand_exact_canonical_smiles_overlap,,,80,leakage_flag_lit_exact_smiles,LIT-PCBA exact canonical SMILES overlap; non-exclusive.
+leakage_flags_nonexclusive,lit_pcba_ligand_tanimoto_ge_0.85,,,89,leakage_flag_lit_tanimoto,LIT-PCBA Tanimoto >=0.85; non-exclusive.
+p1_two_row_evidence,total_rows,,,2,no_row_dropped,Both Stage 2.5.2 dev rows audited; neither promoted.
+p1_two_row_evidence,provided_key_unspecified_rows,,2,2,unspecified_not_opposite,UHFFFAOYSA-N lacks stereo; not proof of opposite R.
+p1_two_row_evidence,key_conflict_rows,,2,2,key_conflict_dev_only,Provided unspecified key conflicts with S structure key for both rows.
+p1_two_row_evidence,structure_s_confirmed_rows,,2,2,3d_3d_ccd_confirmed,S configuration corroborated across 3D/CCD/PubChem/RDKit layers.
+p1_two_row_evidence,label_match_rows,,2,1,only_410529_abstract_patent_supported,410529 label status MATCH (abstract + patent); primary fulltext not accessible.
+p1_two_row_evidence,label_unknown_rows,,2,1,410527_label_unknown,410527 label 1d/(8) remains UNKNOWN; 2009 numbering not mixed with 2012.
+p1_two_row_evidence,experimental_stereochemistry_unconfirmed_rows,,2,2,2012_fulltext_supplement_unavailable,Original experimental stereo statements not obtained.
+p1_two_row_evidence,dev_only_not_promoted_rows,,2,2,dev_only_no_formal_increment,Both rows DEV_ONLY_NOT_PROMOTED; formal increment 0.
+p1_two_row_evidence,g4_eligible_rows,,2,0,no_eligible_rows,G4 remains BLOCKED.
+chembl_rejected_diagnostic,raw_activities,,,2064,rejected_license_cc_by_sa_and_leakage,Diagnostic only; not contract-eligible.
+chembl_rejected_diagnostic,raw_assays,,,48,rejected_license_cc_by_sa_and_leakage,B assays from frozen funnel.
+chembl_rejected_diagnostic,strict_kd_numeric_records,,,406,rejected_license_and_leakage,Strict numeric Kd diagnostic 406; Ki accepted 0; IC50 substitution 0.
+chembl_rejected_diagnostic,strict_3d_valid_records,,,37,license_rejected_and_leakage,Strict valid PDBs=18; valid IKs=18.
+chembl_rejected_diagnostic,dedup_kept_groups,,,15,all_15_binding_site_flagged_and_license_rejected,Unique groups=18; conflicts=3.
+chembl_rejected_diagnostic,leakage_clean_groups,,,0,zero_clean_groups,All kept groups flagged by binding-site identity >=0.40; CC BY-SA 3.0 rejected.
+chembl_rejected_diagnostic,license_eligible_new_groups,,,0,license_rejected,No contract change applied.
+chembl_strict_funnel_diagnostic,all_activity_reason_occurrences_no_target_sequence_match,,,918,activity_vs_hit_denominator_separate,All activities occurrence count; do not equate with invalid-only summary occurrences.
+chembl_strict_funnel_diagnostic,valid_record_reason_occurrences_no_target_sequence_match,,,907,valid_record_denominator,Valid records 37; invalid 369; all activity occurrences separate.
+additional_access,stage254_existing_access_log_entries,,,38,prior_failed_urls_not_repeated,Reused as history only; new URLs distinct.
+additional_access,new_access_attempts,,,3,all_403_cloudflare,Three new untried T&F routes; existing failed URLs not repeated.
+additional_access,new_access_full_text_obtained,,3,0,http_403_blocked,No full text/supplement/author manuscript obtained; unknown preserved.
+additional_access,repeated_previously_failed_urls,,,0,none,Existing failed downloads were not retried.
+p0_path_regression,frozen_stage253_absolute_paths_preserved,,,1,historical_provenance_retained,Current-checkout checks use repo-relative + SHA; old evidence untouched.
