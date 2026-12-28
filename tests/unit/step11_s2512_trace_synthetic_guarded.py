@@ -158,7 +158,15 @@ def test_complete_chain_from_root_through_output():
         conformer_index=3, seed=7 + 3 * 7919,
     )
     t.register_candidate("pose", dict(conformer_index=3, worker_id=1, step_id=1))
-    pose = {"candidate_id": "pose", "score": -1.0}
+    pose = {
+        "candidate_id": "pose",
+        "score": -1.0,
+        "pose_score": 1.0,
+        "predicted_pKd": 5.0,
+        "vs_rank_score": 1.0,
+        "confidence_tier": "low",
+        "applicability_warning": "synthetic test only",
+    }
     t.record_evaluated([pose], [pose])
     t.record_r4([pose])
     t.record_final_outputs([pose], [pose])
@@ -169,6 +177,19 @@ def test_complete_chain_from_root_through_output():
         None, "input", "c3_input", "c3_w1_s0", "c3_w1_s1", "c3_w1_s1_cluster",
         *["c3_w1_s1_polish"] * 4,
     ]
+
+
+def test_r4_without_valid_results_is_unknown_and_never_accepted():
+    t = trace(10)
+    t.register_candidate("bad", dict(conformer_index=0, worker_id=1, step_id=1))
+    t.record_r4([{"candidate_id": "bad", "score": -1.0}])
+    result = t.finalize(r4_requested=True)
+    assert result["coverage"]["r4_application"] == "UNKNOWN"
+    r4_events = [
+        event for event in result["events"] if event["stage"] == "r4_application"
+    ]
+    assert r4_events
+    assert all(event["accepted"] is False for event in r4_events)
 
 
 def test_selection_snapshot_precedes_in_place_post_relaxation():

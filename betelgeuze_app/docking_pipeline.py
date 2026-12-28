@@ -551,7 +551,6 @@ class _DockingTrace:
         r4_call_metadata: Mapping[str, Any] | None = None,
         r4_call_records: Sequence[Mapping[str, Any]] | None = None,
     ) -> None:
-        self.r4_recorded = True
         successful_ids = None
         if r4_call_metadata is not None:
             successful_ids = set(
@@ -575,6 +574,8 @@ class _DockingTrace:
                     or candidate_id in successful_ids
                 )
             )
+            if accepted:
+                self.r4_recorded = True
             source = self.candidate_sources.get(candidate_id, {})
             conformer_index = source.get("conformer_index")
             seed = (

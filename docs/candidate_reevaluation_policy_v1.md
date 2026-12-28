@@ -23,12 +23,21 @@ parameter is `None`.
   and duplicate IDs are never recorded as attempted calls. Requested and
   actual pool sizes are reported separately; a request larger than the
   evaluated set records `requested_input_shortfall`.
+- Candidate IDs must be non-empty strings without leading/trailing
+  whitespace or control characters; such IDs are rejected before R4 scoring.
 
 ## Baseline, R4, and combined sets
 
 - Baseline set: the first `top_k` entries of the existing evaluated order,
   exactly as before. This is the comparison reference, including any
   invalid entries that the existing pipeline already placed there.
+- Every pool summary reports the same full baseline reference in
+  `baseline_selected_ids`; a selected pool smaller than that reference does
+  not truncate the comparison baseline. Such a pool records
+  `selected_pool_smaller_than_baseline_top_k` in `incomplete_reasons` and
+  `combined_ranking_complete=false`, and the pipeline preserves the original
+  baseline selection. The R4 and combined candidate sets remain restricted
+  to the selected pool; out-of-pool candidates are never scored or selected.
 - R4 score: finite `rescorer_r4["vs_rank_score"]`
   (`= -predicted_pKd`, lower is better). Missing, non-finite, or error
   results are not usable and are recorded in the ledger.
@@ -70,6 +79,10 @@ smaller `candidate_id`. Baseline order is never rewritten.
   error markers are stringified and preserved rather than silently dropped.
 - A non-finite/missing `base_score` remains recorded, is excluded from the
   combined policy, and is never converted to `NaN`/infinite JSON.
+- Coverage records every valid candidate with a missing or non-finite
+  `base_score` in `base_score_missing_valid_ids`; the compatibility field
+  `base_score_error_valid_ids` mirrors that set, while each ledger row retains
+  whether the base score was absent or non-finite.
 - If fewer than `top_k` candidates are eligible, the selected set is
   shorter and `*_shortfall` records the deficit; no invalid/unscored
   candidate is promoted to fill the gap.
@@ -90,6 +103,8 @@ re-evaluation leaves the original selection in force and records the
 failure reason. When R4 is traced, each `r4_application` event carries the
 matched call record; a failed or incomplete candidate re-evaluation is left
 without accepted R4 events and its R4 coverage is `UNKNOWN`, never "captured".
+`record_r4` marks the stage as recorded only after validating at least one
+actual R4 result; invalid, failed, or missing results remain `UNKNOWN`.
 
 The policy is defined before any new candidate-re-evaluation tests are
 written. Default-OFF behavior is verified independently.

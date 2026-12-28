@@ -375,6 +375,141 @@ def test_missing_base_score_excludes_candidate_from_combined_only() -> None:
     ledger = {row["candidate_id"]: row for row in pool["ledger"]}
     assert ledger["c1"]["base_error"] == "base_score_missing_or_non_numeric"
     assert ledger["c1"]["combined_rank"] is None
+    coverage = pool["r4_coverage"]
+    assert coverage["base_score_missing_valid_ids"] == ["c1"]
+    assert coverage["base_score_error_valid_ids"] == ["c1"]
+    assert coverage["base_data_shortage"] is True
+
+
+def test_pool_shortfall_preserves_full_baseline_and_marks_incomplete() -> None:
+    records = [
+        _candidate(f"c{index}", index, r4_score=float(index))
+        for index in range(1, 13)
+    ]
+    records[0]["r4_error"] = "synthetic error"
+    payload = cr.reevaluate_candidate_pools(
+        records,
+        pools=[5],
+        top_k=10,
+    )
+    pool = payload["pools"][0]
+    expected_baseline = [f"c{index}" for index in range(1, 11)]
+    assert payload["baseline_reference_ids"] == expected_baseline
+    assert pool["baseline_selected_ids"] == expected_baseline
+    assert pool["pool_size"] == 5
+    assert pool["combined_ranking_complete"] is False
+    assert "r4_coverage_partial" in pool["incomplete_reasons"]
+    assert "selected_pool_smaller_than_baseline_top_k" in pool["incomplete_reasons"]
+    assert len(pool["ledger"]) == 5
+
+
+def test_pl_009_count20_topk10_pool5_shortfall() -> None:
+    records = [
+        _candidate(f"c{index:02d}", index + 1, r4_score=float(index + 1))
+        for index in range(20)
+    ]
+    payload = cr.reevaluate_candidate_pools(
+        records,
+        pools=[5, "all"],
+        top_k=10,
+    )
+    baseline = [f"c{index:02d}" for index in range(10)]
+    assert payload["baseline_reference_ids"] == baseline
+    pool5, pool_all = payload["pools"]
+    assert pool5["pool_mode"] == 5
+    assert pool5["pool_size"] == 5
+    assert pool5["baseline_selected_ids"] == baseline
+    assert pool5["combined_selected_ids"] == baseline[:5]
+    assert pool5["r4_selected_ids"] == baseline[:5]
+    assert pool5["r4_coverage"]["status"] == "complete"
+    assert pool5["incomplete_reasons"] == [
+        "selected_pool_smaller_than_baseline_top_k"
+    ]
+    assert pool5["combined_ranking_complete"] is False
+    assert pool_all["pool_mode"] == "all"
+    assert pool_all["pool_size"] == 20
+    assert pool_all["baseline_selected_ids"] == baseline
+    assert pool_all["combined_selected_ids"] == baseline
+    assert pool_all["incomplete_reasons"] == []
+    assert pool_all["combined_ranking_complete"] is True
+
+
+def test_pl_021_pool_lt_baseline_plus_error() -> None:
+    records = [
+        _candidate(f"c{index:02d}", index + 1, r4_score=float(index + 1))
+        for index in range(10)
+    ]
+    records[2] = _candidate(
+        "c02",
+        3,
+        r4_error="synthetic inside-pool error",
+    )
+    payload = cr.reevaluate_candidate_pools(
+        records,
+        pools=[5],
+        top_k=10,
+    )
+    baseline = [f"c{index:02d}" for index in range(10)]
+    pool = payload["pools"][0]
+    assert payload["baseline_reference_ids"] == baseline
+    assert pool["pool_size"] == 5
+    assert pool["baseline_selected_ids"] == baseline
+    assert pool["r4_coverage"]["status"] == "partial"
+    assert pool["r4_selected_ids"] == ["c00", "c01", "c03", "c04"]
+    assert pool["combined_selected_ids"] == ["c00", "c01", "c03", "c04"]
+    assert pool["incomplete_reasons"] == [
+        "r4_coverage_partial",
+        "selected_pool_smaller_than_baseline_top_k",
+    ]
+    assert pool["combined_ranking_complete"] is False
+
+
+def test_five_candidates_short_pool_keep_five_item_baseline() -> None:
+    records = [
+        _candidate(f"c{index}", index, r4_score=float(index))
+        for index in range(1, 6)
+    ]
+    payload = cr.reevaluate_candidate_pools(records, pools=[3], top_k=5)
+    pool = payload["pools"][0]
+    baseline = [f"c{index}" for index in range(1, 6)]
+    assert pool["baseline_selected_ids"] == baseline
+    assert baseline == payload["baseline_reference_ids"]
+    assert pool["pool_size"] == 3
+    assert pool["combined_ranking_complete"] is False
+    assert "selected_pool_smaller_than_baseline_top_k" in pool["incomplete_reasons"]
+
+
+@pytest.mark.parametrize(
+    "candidate_id,message",
+    [
+        (" c1", "leading or trailing whitespace"),
+        ("c1 ", "leading or trailing whitespace"),
+        ("c1\x01", "control characters"),
+        ("c1\x7f", "control characters"),
+    ],
+)
+def test_candidate_id_whitespace_and_control_characters_rejected(
+    candidate_id: str,
+    message: str,
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        cr.reevaluate_candidate_pools(
+            [_candidate(candidate_id, 1, r4_score=1.0)],
+            pools=[1],
+            top_k=1,
+        )
+
+
+def test_nonfinite_base_score_is_listed_in_both_coverage_sets() -> None:
+    records = [
+        _candidate("c1", 1, r4_score=1.0, score=float("nan")),
+        _candidate("c2", 2, r4_score=2.0),
+    ]
+    payload = cr.reevaluate_candidate_pools(records, pools=[2], top_k=1)
+    coverage = payload["pools"][0]["r4_coverage"]
+    assert coverage["base_score_missing_valid_ids"] == ["c1"]
+    assert coverage["base_score_error_valid_ids"] == ["c1"]
+    assert coverage["base_data_shortage"] is True
 
 
 def test_compact_payload_drops_ledger_without_mutating_full_payload() -> None:
@@ -834,6 +969,7 @@ def test_pipeline_pool_smaller_than_top_k_preserves_baseline_count(
         top_k=5,
         ils_n_polish=32,
         candidate_reevaluation_pool=3,
+        trace=True,
     )
     assert result["status"] == "ok", result.get("error")
     assert len(calls) == 3
@@ -849,6 +985,23 @@ def test_pipeline_pool_smaller_than_top_k_preserves_baseline_count(
     assert len(baseline) == 5
     assert [pose["candidate_id"] for pose in result["ranking"]] == baseline
     assert full["selected_candidate_ids"] == baseline
+    pool = full["pools"][0]
+    assert pool["baseline_selected_ids"] == baseline
+    assert pool["combined_ranking_complete"] is False
+    assert "selected_pool_smaller_than_baseline_top_k" in pool["incomplete_reasons"]
+    trace = json.loads(
+        (tmp_path / "small_pool" / "docking_trace.json").read_text("utf-8")
+    )
+    reselection = [
+        event
+        for event in trace["events"]
+        if event["stage"] == "candidate_reselection"
+    ]
+    assert {
+        event["candidate_id"]
+        for event in reselection
+        if event["metadata"]["baseline_selected"]
+    } == set(baseline)
 
 
 def test_score_r4_candidate_pool_rejects_invalid_inputs_before_runtime_load(

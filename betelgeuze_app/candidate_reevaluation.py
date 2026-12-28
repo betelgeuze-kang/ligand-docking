@@ -75,6 +75,12 @@ def _candidate_row(record: Mapping[str, Any], order: int) -> dict[str, Any]:
     candidate_id = record.get("candidate_id")
     if not isinstance(candidate_id, str) or not candidate_id:
         raise ValueError("each candidate requires a non-empty string candidate_id")
+    if candidate_id != candidate_id.strip():
+        raise ValueError(
+            "candidate_id must not contain leading or trailing whitespace"
+        )
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in candidate_id):
+        raise ValueError("candidate_id must not contain control characters")
     raw_base = record.get("base_score", record.get("score", _MISSING))
     base_score = _finite(raw_base)
     if base_score is None:
@@ -169,13 +175,6 @@ def _r4_coverage(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         row["candidate_id"]
         for row in valid_rows
         if row["base_score"] is None
-        and row.get("base_error") == "base_score_missing_or_non_numeric"
-    ]
-    base_errors = [
-        row["candidate_id"]
-        for row in valid_rows
-        if row["base_score"] is None
-        and row.get("base_error") != "base_score_missing_or_non_numeric"
     ]
     return {
         "status": status,
@@ -185,10 +184,10 @@ def _r4_coverage(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "missing_r4_valid_ids": missing,
         "error_r4_valid_ids": errors,
         "base_score_missing_valid_ids": base_missing,
-        "base_score_error_valid_ids": base_errors,
+        "base_score_error_valid_ids": list(base_missing),
         "invalid_candidate_count": len(rows) - len(valid_rows),
         "data_shortage": len(valid_rows) > len(scored),
-        "base_data_shortage": bool(base_missing or base_errors),
+        "base_data_shortage": bool(base_missing),
     }
 
 
@@ -249,14 +248,13 @@ def _pool_result(
         row["candidate_id"]: index + 1
         for index, (_, row, _) in enumerate(combined_rows)
     }
-    baseline_rows = rows[: min(top_k, len(rows))]
     r4_selected = r4_rows[: min(top_k, len(r4_rows))]
     combined_selected = [
         row
         for _, row, _ in combined_rows[: min(top_k, len(combined_rows))]
     ]
-    baseline_ids = _selected_ids(baseline_rows)
-    baseline_reference = set(baseline_reference_ids)
+    baseline_ids = list(baseline_reference_ids)
+    baseline_reference = set(baseline_ids)
     r4_ids = _selected_ids(r4_selected)
     combined_ids = _selected_ids(combined_selected)
     coverage = _r4_coverage(rows)
@@ -265,6 +263,8 @@ def _pool_result(
         incomplete_reasons.append(f"r4_coverage_{coverage['status']}")
     if coverage["base_score_missing_valid_ids"]:
         incomplete_reasons.append("valid_candidate_missing_finite_base_score")
+    if len(rows) < len(baseline_ids):
+        incomplete_reasons.append("selected_pool_smaller_than_baseline_top_k")
     combined_ranking_complete = not incomplete_reasons
 
     ledger = []
