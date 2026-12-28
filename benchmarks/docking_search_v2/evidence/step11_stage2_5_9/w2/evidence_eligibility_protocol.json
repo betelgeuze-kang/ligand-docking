@@ -1,0 +1,309 @@
+{
+  "schema_id": "step11_stage2_5_9_w2_evidence_eligibility_protocol_v1",
+  "stage": "2.5.9",
+  "worker": "W2",
+  "task_id": "p0_external_expected_label_audit_a02_n01",
+  "project": "step11 docking_search_v2 Stage 2.5.9 W2",
+  "branch": "codex/step11-s25-w2-pockets-followup",
+  "start_head": "2aae6473d1946b2a54558c3c481135b2454960b3",
+  "protocol_frozen_at_utc": "2026-12-28T07:59:24Z",
+  "preregistration_status": "FROZEN_BEFORE_EXTERNAL_EVIDENCE_RETRIEVAL",
+  "scope": {
+    "purpose": "Audit the frozen expected labels of M56_A02 and M56_N01 using W3-independent external public evidence only; do not redefine expected labels from existing geometry calculations.",
+    "frozen_panel_preserved": {
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pairs": 8,
+      "positions": 88,
+      "pair_ids": [
+        "M56_A01",
+        "M56_A02",
+        "M56_A03",
+        "M56_N01",
+        "M56_N02",
+        "M56_P01",
+        "M56_P02",
+        "M56_P03"
+      ],
+      "audited_pairs": ["M56_A02", "M56_N01"],
+      "expected_primary_call": {
+        "M56_A02": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+        "M56_N01": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP"
+      },
+      "labels_and_denominators_must_remain_byte_and_value_unchanged": true,
+      "official_k": 101,
+      "g4_status": "BLOCKED",
+      "g6_status": "BLOCKED",
+      "r41_status": "BLOCKED"
+    },
+    "frozen_inputs": {
+      "m56_preregistration_commit": "4da9645015788d526658416db2e7c92f1bfa4626",
+      "m56_submission_commit": "fa609dae888336e0934662c78157ac05c1221c32",
+      "prior_w3_commit": "5c047bdc45ea5e5f7c5b705f5582ab9a90381bbe",
+      "m56_evidence_dir": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w2",
+      "files_sha256": {
+        "pre_registration.json": "f39f96e3f4d1469cdadef1972dfb40cd3348682799bf554bae1f1b82a15e10c0",
+        "pair_results.tsv": "7727fd84ab8f9b6cc26a5608a56286f34211bb3f80d69cf1698b47b15754c3f8",
+        "all_position_ledger.tsv": "dbaf0586a9ff7d145af360329ffeb171ae33de71dfcfb64207a998d09869f0c0",
+        "panel_summary.json": "dc48eda7cd8366105599b3f05c3bda69d22354e9b22621a64d4b7feb9c6a819e"
+      }
+    },
+    "excluded_inputs_as_truth": {
+      "w2_or_w3_geometry_outputs": "forbidden as truth evidence for expected labels",
+      "frozen_expected_label_or_selection_rationale": "claim context under audit only; not independent proof",
+      "w3_label_audit_conclusion": "not used as independent evidence; recorded only for provenance/contrast",
+      "own_geometry_recomputation": "forbidden for this audit; no pocket/contact/RMSD recomputation or label redefinition"
+    }
+  },
+  "external_source_eligibility": {
+    "eligible_public_source_classes": {
+      "primary_peer_reviewed_article": {
+        "description": "Original peer-reviewed research article, accepted manuscript, or publisher/PMC full text, including publicly accessible supplementary information and corrections/errata.",
+        "can_be_decisive": true,
+        "preferred": true
+      },
+      "official_pdb_record": {
+        "description": "wwPDB/RCSB/PDBe/PDBj entry record, primary citation metadata, experimental metadata, entity/polymer/ligand mapping, assembly, binding-site or contact annotation, and official validation report.",
+        "can_be_decisive": true,
+        "preferred": true,
+        "limitation": "Deposition annotations are author-provided; absence of a site annotation is not proof of ambiguity."
+      },
+      "public_primary_database_record": {
+        "description": "UniProt, ChEMBL, PubChem, Europe PMC/NCBI/Crossref record that directly links an assay/compound or exact identifier to a primary source.",
+        "can_be_decisive": false,
+        "limitation": "Decisive only when it exposes an underlying primary experimental article, assay result, or official PDB deposition record."
+      },
+      "preprint_conference_thesis_patent": {
+        "description": "Clearly labeled public preprint, conference abstract, thesis, or official patent publication.",
+        "can_be_decisive": false,
+        "weight": "corroboration or explicit uncertainty only; must state non-peer-reviewed/patent status"
+      },
+      "review_or_secondary_commentary": {
+        "description": "Review article, database summary, news, or secondary commentary.",
+        "can_be_decisive": false,
+        "weight": "background only; follow primary citation where possible"
+      }
+    },
+    "ineligible_or_non_evidentiary": [
+      "private or restricted data, credentials, reviewer comments, or non-public manuscripts",
+      "sources obtained by paywall bypass, Sci-Hub-like mirrors, stolen credentials, or access-control circumvention",
+      "W2/W3 prior computed geometry, own geometry recomputation, automated summaries, blogs, or vendor marketing",
+      "URLs/identifiers without provenance or retrievable public evidence",
+      "unverified AI-generated summaries or memory-only claims"
+    ],
+    "public_identifier_policy": {
+      "allowed_identifier_types": ["PMID", "DOI", "PDB_ID", "UniProt_accession", "CCD_ID", "NCT_or_public_dataset_id"],
+      "lookup_only_public_identifiers": true,
+      "no_login_or_paywall_bypass": true,
+      "request_cadence": "polite, at most 1 request per second per host; retry only transient public errors",
+      "private_data_external_transfer_forbidden": true,
+      "network_scope": "public bibliographic/PDB/database HTTP(S) endpoints only"
+    },
+    "access_legality_and_authenticity": {
+      "must_record_url_and_final_url": true,
+      "must_record_http_status_and_access_level": true,
+      "must_record_retrieval_timestamp_utc": true,
+      "must_record_sha256_of_fetched_content_or_snapshot": true,
+      "must_distinguish_full_text_vs_abstract_vs_metadata": true,
+      "inaccessible_or_paywalled_sources_are_recorded_not_bypassed": true,
+      "quotes_limited_to_short_verifiable_excerpts": true
+    }
+  },
+  "evidence_directness_scale": {
+    "DIRECT_EXACT": "Explicit primary-source statement, figure/table, or official record tying the exact PDB structure, exact ligand/CCD, exact protein/domain, and claimed role/site/property.",
+    "DIRECT_PROTEIN_LIGAND": "Explicit primary experimental evidence for the exact protein/ligand pair or exact PDB structures without every chain/site detail stated in one passage.",
+    "INFERRED_SINGLE_STEP": "A short explicit inference chain from named primary facts (e.g. PDB CCD synonym maps GNE-6226 to A1DNN); inference steps must be written out.",
+    "INDIRECT": "Same protein family, analog compound, homolog structure, or secondary source only; not sufficient for a decisive verdict.",
+    "NONE": "No eligible evidence found or only background/context."
+  },
+  "claim_matrix": {
+    "M56_A02": {
+      "expected_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "query_pdb": "33GZ",
+      "reference_pdb": "33HA",
+      "query_ligand_ccd": "A1KNR",
+      "reference_ligand_ccd": "A1KNS",
+      "target": "human DHX8 (UniProt Q14562)",
+      "claims": [
+        {
+          "claim_id": "A02-C1",
+          "claim": "33GZ is a public experimental structure of human DHX8 with compound 15 / CCD A1KNR (and ADP), and 33HA is a public experimental structure of human DHX8 with compound 26 / CCD A1KNS (and ADP); the two ligand CCD identities map to the reported compounds.",
+          "decisive": true
+        },
+        {
+          "claim_id": "A02-C2",
+          "claim": "The external primary experimental record establishes the actual DHX8 binding site(s)/pocket(s) of compounds 15 and 26 (including whether ATP/RNA-competitive or site-specific, and whether sites are equivalent or distinct).",
+          "decisive": true
+        },
+        {
+          "claim_id": "A02-C3",
+          "claim": "Independent evidence establishes whether matching the ligand-binding position between 33GZ and 33HA is genuinely ambiguous/unresolved among multiple alternative physical sites (the substantive claim encoded by the frozen expected label).",
+          "decisive": true
+        },
+        {
+          "claim_id": "A02-C4",
+          "claim": "Chain/assembly and copy mapping: PDB records and/or primary literature identify the four protein chains A-D, the ligand copies per chain, and whether those copies are crystallographic equivalent copies or distinct functional sites.",
+          "decisive": false
+        },
+        {
+          "claim_id": "A02-C5",
+          "claim": "The primary literature reports the structures or compounds as designed/found binders of DHX8 and any explicit statement about ligand site ambiguity, selectivity, or structural assignment.",
+          "decisive": false
+        }
+      ]
+    },
+    "M56_N01": {
+      "expected_primary_label": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "query_pdb": "36EO",
+      "reference_pdb": "12FO",
+      "query_ligand_ccd": "A1DNN",
+      "reference_ligand_ccd": "GCP",
+      "target": "human KRAS G12V (UniProt P01116)",
+      "claims": [
+        {
+          "claim_id": "N01-C1",
+          "claim": "36EO is a public experimental structure of KRAS G12V bound to GNE-6226/A1DNN, and 12FO is a public experimental structure of KRAS G12V bound to GMPPCP/GCP (and any co-bound ligands such as AMG 410/A1DI4); the protein domain and exact ligand identities are unambiguous.",
+          "decisive": true
+        },
+        {
+          "claim_id": "N01-C2",
+          "claim": "Primary literature or official structural annotation establishes the binding pocket/site of A1DNN/GNE-6226 on KRAS (e.g. switch-II/allosteric site and specific residues).",
+          "decisive": true
+        },
+        {
+          "claim_id": "N01-C3",
+          "claim": "Primary literature or official structural annotation establishes that GCP/GMPPCP occupies the guanine-nucleotide pocket of KRAS and its relationship to the A1DNN site.",
+          "decisive": true
+        },
+        {
+          "claim_id": "N01-C4",
+          "claim": "Independent evidence establishes that the two selected ligand sites (A1DNN vs GCP) are biochemically/structurally distinct or non-overlapping pockets, rather than the same pocket.",
+          "decisive": true
+        },
+        {
+          "claim_id": "N01-C5",
+          "claim": "Chain/ligand role mapping and co-bound ligand inventory (e.g. GDP/Mg in 36EO; A1DI4/AMG 410 and Mg/SO4 in 12FO) are recorded; any alternative ligand pairing or chain-specific mapping relevant to expected-label interpretation is identified.",
+          "decisive": false
+        },
+        {
+          "claim_id": "N01-C6",
+          "claim": "Primary literature reports the explicit biological role of GNE-6226 and AMG 410 (e.g. pan-KRAS inhibitor, active/inactive-state binding) and whether literature claims are consistent with the selected GCP comparison.",
+          "decisive": false
+        }
+      ]
+    }
+  },
+  "comparison_and_verdict_rules": {
+    "claim_status_values": [
+      "SUPPORTED_DIRECT",
+      "SUPPORTED_INFERRED",
+      "CONFLICTING_EVIDENCE",
+      "INSUFFICIENT_EVIDENCE",
+      "INACCESSIBLE_RECORDED",
+      "NOT_APPLICABLE"
+    ],
+    "claim_support_requires": "at least one eligible primary_peer_reviewed_article or official_pdb_record with directness DIRECT_EXACT/DIRECT_PROTEIN_LIGAND, or INFERRED_SINGLE_STEP with the inference explicitly recorded; secondary/review/preprint/database records alone cannot support a decisive claim.",
+    "conflict_rule": "If two eligible primary sources directly conflict, or a direct primary source conflicts with another direct official record, status is CONFLICTING_EVIDENCE and pair verdict cannot be SUPPORTED or CONTRADICTED; record both verbatim and leave UNKNOWN/UNRESOLVED.",
+    "pair_verdict_values": [
+      "EXPECTED_LABEL_SUPPORTED_BY_EXTERNAL_EVIDENCE",
+      "EXPECTED_LABEL_CONTRADICTED_BY_EXTERNAL_EVIDENCE",
+      "CONFLICTING_EXTERNAL_EVIDENCE_UNKNOWN",
+      "INSUFFICIENT_EXTERNAL_EVIDENCE_UNKNOWN"
+    ],
+    "pair_verdict_procedure": [
+      "1. Validate and record frozen input hashes, commits, 8-pair/88-position denominator, and M56_A02/M56_N01 expected labels without mutation.",
+      "2. Retrieve public external sources under this protocol; assign source_id, access level, identifiers, URL, timestamp, hash, and eligibility.",
+      "3. Map each eligible source passage/table/figure/annotation to one or more claim_ids; record directness, ligand/chain/role, exact locator, and whether it supports, conflicts, or is neutral.",
+      "4. For each decisive claim assign a claim status using claim_support_requires and conflict_rule. Missing/ inaccessible/indirect-only evidence is INSUFFICIENT_EVIDENCE or INACCESSIBLE_RECORDED, not SUPPORT.",
+      "5. Assign pair verdict only if every decisive claim has a status; if any decisive claim is INSUFFICIENT_EVIDENCE/INACCESSIBLE_RECORDED then pair verdict is INSUFFICIENT_EXTERNAL_EVIDENCE_UNKNOWN; if any is CONFLICTING_EVIDENCE then CONFLICTING_EXTERNAL_EVIDENCE_UNKNOWN.",
+      "6. A pair verdict of SUPPORTED requires all decisive claims SUPPORTED and no decisive CONFLICT. CONTRADICTED requires at least one decisive claim directly conflicted by eligible primary evidence and no competing direct SUPPORT on that claim; if support and conflict are both direct, use CONFLICTING_EXTERNAL_EVIDENCE_UNKNOWN.",
+      "7. The audit may state proposals/recommendations only; it never edits the frozen expected labels, M56/M55 evidence, rules, panel, thresholds, or official criteria."
+    ],
+    "expected_claims_not_counted_as_truth": "The frozen expected label is the audit object, not evidence for itself. W3 prior geometry output and own coordinate geometry are excluded from external truth."
+  },
+  "success_abstention_and_failure_denominators": {
+    "audit_unit_primary": "frozen structural pair (M56_A02, M56_N01); claims/evidence rows are subordinate",
+    "audit_pairs_denominator": 2,
+    "claim_rows_denominator": 11,
+    "decisive_claim_rows_denominator": 7,
+    "source_access_denominator": "all public source URLs/identifiers actually queried must be logged with access status; unqueried sources are not failures and not evidence",
+    "success_criteria": {
+      "protocol_freeze": "eligibility protocol committed before first external evidence retrieval",
+      "input_integrity": "frozen commit/file hashes and 8-pair/88-position labels unchanged",
+      "evidence_traceability": "every evidence row has source_id, public identifier, URL, retrieval timestamp, access level, SHA-256 or saved excerpt hash, locator, claim_id, directness, and support/conflict status",
+      "coverage": "all 11 claims addressed for both pairs; 7 decisive claims each receive an explicit SUPPORTED/CONFLICT/INSUFFICIENT result",
+      "reproducibility": "deterministic offline rebuild from committed evidence snapshots plus CLI verify; zero-torch/no-network tests pass",
+      "honesty": "inaccessible sources and missing full text are reported explicitly; insufficient evidence yields UNKNOWN rather than a fabricated label"
+    },
+    "abstention_conditions": [
+      "any frozen input hash/commit/denominator/label mismatch",
+      "missing or duplicate source_id, claim_id, ligand/chain mapping, URL/provenance, or snapshot hash",
+      "decisive claim remains unsupported after eligible public search; verdict must be INSUFFICIENT_EXTERNAL_EVIDENCE_UNKNOWN",
+      "direct evidence conflict on a decisive claim; verdict must be CONFLICTING_EXTERNAL_EVIDENCE_UNKNOWN",
+      "paywall/access restriction prevents verification and no equivalent eligible public primary source exists; record INACCESSIBLE_RECORDED, no bypass"
+    ],
+    "failure_reporting": {
+      "unresolved_claims": "must remain UNRECORDED/INSUFFICIENT_EVIDENCE/UNKNOWN with reason and attempted public sources",
+      "no_silent_conversion": "abstract-only, PDB metadata-only, review-only, or geometry-only basis cannot be promoted to DECISIVE SUPPORT",
+      "output_boundary": "no modification to frozen labels, 8 pairs, 88 positions, official K=101, G4/G6/R4.1 BLOCKED status"
+    }
+  },
+  "planned_public_search_scope_before_retrieval": {
+    "primary_identifiers_from_frozen_metadata": {
+      "33GZ": {"doi": "10.1021/acs.jmedchem.6c02973", "pmid": "43146875"},
+      "33HA": {"doi": "10.1021/acs.jmedchem.6c02973", "pmid": "43146875"},
+      "36EO": {"doi": "10.1021/acs.jmedchem.6c02035", "pmid": "43125370"},
+      "12FO": {"doi": "10.1158/0008-5472.CAN-26-3067", "pmid": "43109609"}
+    },
+    "public_lookup_channels": [
+      "NCBI PubMed / Europe PMC / PMC records and open-access full text or author manuscript",
+      "DOI resolver / Crossref / publisher public article and supplementary information pages",
+      "RCSB PDB / wwPDB / PDBe public entry records, mmCIF metadata and validation reports",
+      "UniProt / ChEMBL / PubChem public entries linked to the exact public IDs when needed for ligand identity or assay context"
+    ],
+    "planned_search_terms": [
+      "exact PMID/DOI and titles from the frozen metadata",
+      "exact PDB IDs 33GZ, 33HA, 36EO, 12FO",
+      "compound 15, compound 26, DHX8, RNA-competitive",
+      "GNE-6226, A1DNN, AMG 410, A1DNN/A1DI4, GMPPCP, GCP, KRAS G12V, switch-II pocket"
+    ],
+    "source_stopping_rule": "Search until each of the 11 claims has either an eligible direct primary source or documented exhaustion of reachable public sources (abstract/paywall/inaccessible recorded); do not bypass access controls."
+  },
+  "output_contract": {
+    "evidence_files": [
+      "evidence_eligibility_protocol.json",
+      "evidence_eligibility_protocol.md",
+      "source_registry.tsv",
+      "claim_evidence.tsv",
+      "external_evidence_audit.json",
+      "REPORT.ko.md",
+      "sha256_manifest.json"
+    ],
+    "required_pair_fields": [
+      "pair_id",
+      "query_pdb",
+      "reference_pdb",
+      "query_ligand_ccd",
+      "reference_ligand_ccd",
+      "expected_label",
+      "pair_verdict",
+      "decisive_claim_statuses",
+      "nondecisive_claim_statuses",
+      "unresolved_claims",
+      "source_ids"
+    ],
+    "required_claim_fields": [
+      "claim_id",
+      "pair_id",
+      "claim",
+      "decisive",
+      "claim_status",
+      "directness",
+      "supporting_source_ids",
+      "conflicting_source_ids",
+      "evidence_locators",
+      "inference_steps",
+      "unresolved_reason"
+    ],
+    "label_invariance_statement": "The audit reports proposals and external-evidence status only; frozen labels, 8 pairs, 88 positions, M56 M55/legacy denominators, official K=101 and G4/G6/R4.1 blocks are unchanged."
+  }
+}
