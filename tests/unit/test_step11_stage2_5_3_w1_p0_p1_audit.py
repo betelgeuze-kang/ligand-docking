@@ -1,8 +1,9 @@
 import csv
+import hashlib
 import importlib.util
 import json
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 import pytest
 
@@ -13,6 +14,98 @@ EVIDENCE_JSON = EVIDENCE_DIR / "step11_stage2_5_3_w1_p0_p1_audit.json"
 LOCAL_FULL_RECORDS = Path(
     "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_1/w1/audit/chembl_strict_3d_full_records.json"
 )
+EVIDENCE_RELATIVE_DIR = PurePosixPath(
+    "benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1"
+)
+
+
+def sha256_path(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _repo_relative_parts(value: str | Path) -> tuple[str, ...]:
+    path = PurePosixPath(str(value).replace("\\", "/"))
+    if path.is_absolute() or not path.parts or ".." in path.parts:
+        raise AssertionError(f"unsafe or empty repository-relative path: {value!r}")
+    return path.parts
+
+
+def resolve_repo_artifact(
+    recorded_path: str | Path,
+    expected_relative: str | Path,
+    expected_sha256: str | None = None,
+    *,
+    repo_root: Path = REPO,
+) -> Path:
+    """Resolve a historical source path against the current checkout.
+
+    The recorded path is provenance only: it must end with the trusted full
+    repository-relative path, never merely a basename. The trusted file is
+    then read from the current repository root, confined to that root, and
+    hashed. If the historical path still exists, its bytes must agree too.
+    """
+    expected_parts = _repo_relative_parts(expected_relative)
+    recorded_posix = PurePosixPath(str(recorded_path).replace("\\", "/"))
+    if ".." in recorded_posix.parts or not recorded_posix.parts:
+        raise AssertionError(f"unsafe recorded provenance path: {recorded_path!r}")
+    if (
+        len(recorded_posix.parts) < len(expected_parts)
+        or recorded_posix.parts[-len(expected_parts) :] != expected_parts
+    ):
+        raise AssertionError(
+            "recorded provenance path does not point to the expected full "
+            f"repository-relative artifact: {recorded_path!r} vs {expected_relative!r}"
+        )
+    base = repo_root.resolve()
+    current = (base / Path(*expected_parts)).resolve()
+    if current == base or base not in current.parents:
+        raise AssertionError(
+            f"resolved artifact escapes repository root: {current} not under {base}"
+        )
+    if not current.is_file():
+        raise AssertionError(f"expected repository artifact is missing: {current}")
+    actual_sha256 = sha256_path(current)
+    if expected_sha256 is not None and actual_sha256 != expected_sha256:
+        raise AssertionError(
+            f"artifact SHA-256 mismatch for {current}: "
+            f"{actual_sha256} != {expected_sha256}"
+        )
+    recorded = Path(str(recorded_path))
+    if recorded.is_absolute() and recorded.exists():
+        recorded_resolved = recorded.resolve()
+        if not recorded_resolved.is_file():
+            raise AssertionError(f"recorded provenance path is not a file: {recorded}")
+        if sha256_path(recorded_resolved) != actual_sha256:
+            raise AssertionError(
+                f"recorded provenance file content differs: {recorded_resolved}"
+            )
+    return current
+
+
+def resolve_evidence_output(
+    recorded_path: str | Path, *, repo_root: Path = REPO
+) -> Path:
+    recorded_posix = PurePosixPath(str(recorded_path).replace("\\", "/"))
+    if ".." in recorded_posix.parts or not recorded_posix.name:
+        raise AssertionError(f"unsafe evidence output path: {recorded_path!r}")
+    parent_parts = recorded_posix.parent.parts
+    if (
+        len(parent_parts) < len(EVIDENCE_RELATIVE_DIR.parts)
+        or parent_parts[-len(EVIDENCE_RELATIVE_DIR.parts) :]
+        != EVIDENCE_RELATIVE_DIR.parts
+    ):
+        raise AssertionError(
+            "recorded evidence output does not point to the expected "
+            f"repository-relative directory: {recorded_path!r}"
+        )
+    expected_relative = EVIDENCE_RELATIVE_DIR / recorded_posix.name
+    return resolve_repo_artifact(
+        recorded_path, expected_relative, repo_root=repo_root
+    )
 
 
 def load_module(name="step11_stage2_5_3_w1_audit_mod"):
@@ -459,7 +552,7 @@ def test_committed_evidence_contract_and_csv_consistency(audit):
     for key, path_str in audit["evidence_outputs"].items():
         if key == "md":
             continue
-        path = Path(path_str)
+        path = resolve_evidence_output(path_str)
         assert path.exists(), key
         assert path.stat().st_size < 2 * 1024 * 1024, key
     # Verify source digests recorded for repo evidence.
@@ -469,8 +562,12 @@ def test_committed_evidence_contract_and_csv_consistency(audit):
         ("chembl_json", "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w1/step11_stage2_5_1_w1_chembl_g4_audit.json"),
     ):
         source = audit["p1_audit"]["source_hash_and_frozen_inputs"][key]
-        assert Path(source["path"]) == REPO / expected_path
         assert source["sha256"]
+        resolved = resolve_repo_artifact(
+            source["path"], expected_path, source["sha256"]
+        )
+        assert resolved == (REPO / expected_path).resolve()
+        assert resolved.is_file()
     # CSV ledger must agree with JSON ledger.
     ledger = audit["p1_audit"]["p1_activity_reason_ledger"]
     with (EVIDENCE_DIR / "p1_activity_reason_ledger.csv").open(encoding="utf-8") as handle:
@@ -531,3 +628,108 @@ def test_p1_activity_reason_ledger_csv_denominators(audit):
     assert nonvalid["valid_activities"] == {"0": 27, "1": 9, "2": 1}
     assert sum(ledger["valid_hit_count_distribution"].values()) == 37
     assert ledger["valid_hit_count_distribution"] == {"1": 37}
+
+
+def _write_artifact(root: Path, relative: str, content: bytes = b"trusted\n") -> Path:
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(content)
+    return path
+
+
+def test_path_resolver_passes_for_relocated_checkout_with_provenance(tmp_path):
+    relative = "benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/source.json"
+    current_root = tmp_path / "relocated" / "repo"
+    artifact = _write_artifact(current_root, relative)
+    expected_sha = sha256_path(artifact)
+    historical_root = tmp_path / "historical" / "root"
+    _write_artifact(historical_root, relative)
+    recorded = historical_root / relative
+
+    resolved = resolve_repo_artifact(
+        recorded, relative, expected_sha, repo_root=current_root
+    )
+
+    assert resolved == artifact.resolve()
+    assert resolved.is_file()
+
+
+def test_path_resolver_rejects_same_filename_in_other_directory(tmp_path):
+    relative = "benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/source.json"
+    current_root = tmp_path / "repo"
+    artifact = _write_artifact(current_root, relative)
+    wrong_directory = (
+        "/legacy/root/benchmarks/docking_search_v2/evidence/other_dir/source.json"
+    )
+    with pytest.raises(AssertionError, match="full repository-relative"):
+        resolve_repo_artifact(
+            wrong_directory, relative, sha256_path(artifact), repo_root=current_root
+        )
+    with pytest.raises(AssertionError, match="expected repository-relative directory"):
+        resolve_evidence_output(wrong_directory, repo_root=current_root)
+
+
+def test_path_resolver_rejects_changed_current_or_historical_content(tmp_path):
+    relative = "benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/source.json"
+    current_root = tmp_path / "repo"
+    artifact = _write_artifact(current_root, relative, b"expected\n")
+    expected_sha = sha256_path(artifact)
+
+    artifact.write_bytes(b"modified\n")
+    with pytest.raises(AssertionError, match="SHA-256 mismatch"):
+        resolve_repo_artifact(
+            f"/legacy/root/{relative}", relative, expected_sha, repo_root=current_root
+        )
+
+    artifact.write_bytes(b"expected\n")
+    historical_root = tmp_path / "historical" / "root"
+    _write_artifact(historical_root, relative, b"different historical bytes\n")
+    with pytest.raises(AssertionError, match="provenance file content differs"):
+        resolve_repo_artifact(
+            historical_root / relative,
+            relative,
+            expected_sha,
+            repo_root=current_root,
+        )
+
+
+def test_path_resolver_rejects_missing_artifact(tmp_path):
+    relative = "benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/missing.json"
+    current_root = tmp_path / "repo"
+    (current_root / relative).parent.mkdir(parents=True, exist_ok=True)
+    with pytest.raises(AssertionError, match="missing"):
+        resolve_repo_artifact(
+            f"/legacy/root/{relative}", relative, "0" * 64, repo_root=current_root
+        )
+    with pytest.raises(AssertionError, match="missing"):
+        resolve_evidence_output(f"/legacy/root/{relative}", repo_root=current_root)
+
+
+def test_path_resolver_rejects_escape_and_symlink_outside_repo(tmp_path):
+    current_root = tmp_path / "repo"
+    relative = "benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/source.json"
+    artifact = _write_artifact(current_root, relative)
+    with pytest.raises(AssertionError, match="unsafe or empty"):
+        resolve_repo_artifact(
+            f"/legacy/root/{relative}",
+            "benchmarks/../../outside.json",
+            repo_root=current_root,
+        )
+    with pytest.raises(AssertionError, match="unsafe recorded provenance"):
+        resolve_repo_artifact(
+            "/legacy/root/benchmarks/../outside.json",
+            relative,
+            sha256_path(artifact),
+            repo_root=current_root,
+        )
+    outside = tmp_path / "outside.json"
+    outside.write_bytes(artifact.read_bytes())
+    artifact.unlink()
+    artifact.symlink_to(outside)
+    with pytest.raises(AssertionError, match="escapes repository root"):
+        resolve_repo_artifact(
+            f"/legacy/root/{relative}",
+            relative,
+            sha256_path(outside),
+            repo_root=current_root,
+        )
