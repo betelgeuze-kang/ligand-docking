@@ -722,13 +722,54 @@ struct BasinEntry {
     step_id: usize,
 }
 
+#[derive(Clone, Debug)]
+struct TraceEvent {
+    worker_id: usize,
+    step_id: usize,
+    parent_id: Option<String>,
+    candidate_id: String,
+    event_type: &'static str,
+    stage: &'static str,
+    rng_state: u64,
+    grid_energy: Option<f64>,
+    score: Option<f64>,
+    rank: Option<usize>,
+    accepted: Option<bool>,
+    archive_action: Option<&'static str>,
+    archive_size: Option<usize>,
+    eviction: Option<Eviction>,
+    rejection_reason: Option<String>,
+    coords: Vec<[f64; 3]>,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Eviction {
+    worker_id: usize,
+    step_id: usize,
+    reason: &'static str,
+}
+
+impl Eviction {
+    fn from_entry(entry: &BasinEntry, reason: &'static str) -> Self {
+        Self {
+            worker_id: entry.worker_id,
+            step_id: entry.step_id,
+            reason,
+        }
+    }
+
+    fn candidate_id(self) -> String {
+        format!("w{}_s{}", self.worker_id, self.step_id)
+    }
+}
+
 fn insert_archive(
     archive: &mut Vec<BasinEntry>,
     entry: BasinEntry,
     heavy_indices: &[usize],
     rmsd_cutoff: f64,
     max_entries: usize,
-) {
+) -> (&'static str, Option<Eviction>) {
     // Check if within rmsd_cutoff of an existing basin
     let mut nearest_idx: Option<usize> = None;
     let mut nearest_rmsd = f64::INFINITY;
@@ -741,12 +782,15 @@ fn insert_archive(
     }
     if let Some(idx) = nearest_idx {
         if entry.grid_energy < archive[idx].grid_energy {
+            let victim = Eviction::from_entry(&archive[idx], "lower_energy_in_same_cluster");
             archive[idx] = entry;
+            return ("replace_cluster", Some(victim));
         }
-        return;
+        return ("rejected_rmsd", None);
     }
     if archive.len() < max_entries {
         archive.push(entry);
+        return ("inserted", None);
     } else {
         // Replace worst entry if better
         let mut worst_idx = 0usize;
@@ -756,8 +800,11 @@ fn insert_archive(
             }
         }
         if entry.grid_energy < archive[worst_idx].grid_energy {
+            let victim = Eviction::from_entry(&archive[worst_idx], "worst_energy_at_capacity");
             archive[worst_idx] = entry;
+            return ("replace_worst", Some(victim));
         }
+        return ("rejected_capacity", None);
     }
 }
 
@@ -1318,6 +1365,34 @@ fn polish_basins_batch_parallel(
     Ok(out.into_py(py))
 }
 
+fn trace_event_pydict<'py>(py: Python<'py>, event: &TraceEvent) -> PyResult<&'py PyDict> {
+    let d = PyDict::new(py);
+    d.set_item("worker_id", event.worker_id)?;
+    d.set_item("step_id", event.step_id)?;
+    d.set_item("parent_id", &event.parent_id)?;
+    d.set_item("candidate_id", &event.candidate_id)?;
+    d.set_item("event_type", event.event_type)?;
+    d.set_item("stage", event.stage)?;
+    d.set_item("rng_state", event.rng_state)?;
+    d.set_item("grid_energy", event.grid_energy)?;
+    d.set_item("score", event.score)?;
+    d.set_item("rank", event.rank)?;
+    d.set_item("accepted", event.accepted)?;
+    d.set_item("archive_action", event.archive_action)?;
+    d.set_item("archive_size", event.archive_size)?;
+    d.set_item("evicted_candidate_id", event.eviction.map(Eviction::candidate_id))?;
+    d.set_item("eviction_reason", event.eviction.map(|v| v.reason))?;
+    d.set_item("rejection_reason", &event.rejection_reason)?;
+    let mut flat = Vec::with_capacity(event.coords.len() * 3);
+    for point in &event.coords {
+        flat.extend_from_slice(point);
+    }
+    let coords: &PyArray2<f64> =
+        PyArray1::from_vec(py, flat).reshape([event.coords.len(), 3])?;
+    d.set_item("coordinates", coords)?;
+    Ok(d)
+}
+
 #[pyfunction]
 #[pyo3(signature = (
     scorer_ctx,
@@ -1338,7 +1413,9 @@ fn polish_basins_batch_parallel(
     polish_bfgs_iters=120,
     guided_seeds=None,
     grid_precision=None,
-    receptor_grid_cache=None
+    receptor_grid_cache=None,
+    trace=false,
+    trace_max_events=10000
 ))]
 #[allow(clippy::too_many_arguments)]
 fn run_rust_ils_docking<'py>(
@@ -1361,6 +1438,8 @@ fn run_rust_ils_docking<'py>(
     guided_seeds: Option<&PyAny>,
     grid_precision: Option<&str>,
     receptor_grid_cache: Option<&NativeReceptorGridCache>,
+    trace: bool,
+    trace_max_events: usize,
 ) -> PyResult<&'py PyDict> {
     let arr = ref_coords.as_array();
     if arr.ndim() != 2 || arr.shape()[0] != scorer_ctx.n_lig_total || arr.shape()[1] != 3 {
@@ -1433,6 +1512,12 @@ fn run_rust_ils_docking<'py>(
     };
     let effective_n_polish = n_polish.max(1);
     let local_archive_cap = 20usize;
+    let trace_limit = trace_max_events.max(1);
+    let per_worker_trace_cap = if trace {
+        trace_limit.div_ceil(effective_exhaustiveness)
+    } else {
+        0
+    };
     let fast_internal = FastInternalTable::build(scorer_ctx, resolved_precision);
     let guided_seed_states: Vec<TorsionState> = guided_seed_specs
         .iter()
@@ -1455,6 +1540,10 @@ fn run_rust_ils_docking<'py>(
         grid_n_types,
         total_mc_evals,
         polished_poses,
+        trace_events,
+        trace_truncated,
+        merged_count,
+        mc_after_worker,
     ) = py.allow_threads(|| -> Result<_, String> {
         // Stage 1: Resolve cached receptor 3D affinity grid or build on demand (Rayon parallel)
         let t_grid = Instant::now();
@@ -1474,7 +1563,7 @@ fn run_rust_ils_docking<'py>(
 
         // Stage 2: Multithreaded deterministic ILS (MC + BFGS on 3D grid + fast 1D-table E_int + E_box)
         let t_ils = Instant::now();
-        let worker_results: Vec<(Vec<BasinEntry>, usize)> = pool.install(|| {
+        let worker_results: Vec<(Vec<BasinEntry>, usize, Vec<TraceEvent>, bool)> = pool.install(|| {
             (0..effective_exhaustiveness)
                 .into_par_iter()
                 .map(|wid| {
@@ -1483,6 +1572,8 @@ fn run_rust_ils_docking<'py>(
                     let mut ws = BfgsWorkspace::new(6 + n_rot, tree.n_atoms);
                     let mut archive: Vec<BasinEntry> = Vec::with_capacity(local_archive_cap);
                     let mut eval_count = 0usize;
+                    let mut worker_trace: Vec<TraceEvent> = Vec::new();
+                    let mut worker_trace_truncated = false;
 
                     let eval_grid =
                         |st: &TorsionState,
@@ -1507,6 +1598,7 @@ fn run_rust_ils_docking<'py>(
                             e_inter + e_int + e_box
                         };
 
+                    let initial_rng_state = rng.state;
                     let init_state = if wid < guided_seed_count {
                         guided_seed_states[wid].clone()
                     } else {
@@ -1529,7 +1621,7 @@ fn run_rust_ils_docking<'py>(
                     );
                     eval_count += ev0;
                     tree.forward_kinematics(&curr_state, &mut scratch);
-                    insert_archive(
+                    let (initial_archive_action, eviction) = insert_archive(
                         &mut archive,
                         BasinEntry {
                             state: curr_state.clone(),
@@ -1542,8 +1634,40 @@ fn run_rust_ils_docking<'py>(
                         cluster_rmsd,
                         local_archive_cap,
                     );
+                    if trace {
+                        let initial_event = TraceEvent {
+                            worker_id: wid,
+                            step_id: 0,
+                            parent_id: None,
+                            candidate_id: format!("w{}_s0", wid),
+                            event_type: "candidate",
+                            stage: "search_initial",
+                            rng_state: initial_rng_state,
+                            grid_energy: Some(curr_e),
+                            score: None,
+                            rank: None,
+                            accepted: Some(true),
+                            archive_action: Some(initial_archive_action),
+                            eviction,
+                            archive_size: Some(archive.len()),
+                            rejection_reason: match initial_archive_action {
+                                "rejected_rmsd" => Some("archive_rmsd".to_string()),
+                                "rejected_capacity" => Some("archive_capacity".to_string()),
+                                _ => None,
+                            },
+                            coords: scratch.coords.clone(),
+                        };
+                        if worker_trace.len() < per_worker_trace_cap {
+                            worker_trace.push(initial_event);
+                        } else {
+                            worker_trace_truncated = true;
+                        }
+                    }
+                    let mut current_step = 0usize;
 
                     for step in 1..=effective_mc_steps {
+                        let step_rng_state = rng.state;
+                        let parent_step = current_step;
                         let trial = mutate_state(
                             &curr_state,
                             &mut rng,
@@ -1572,14 +1696,22 @@ fn run_rust_ils_docking<'py>(
                         if accept {
                             curr_state = opt_state.clone();
                             curr_e = opt_e;
+                            current_step = step;
                         }
 
                         // Archive every promising local minimum found
                         let should_try_archive = archive.len() < local_archive_cap
                             || opt_e < archive.iter().map(|e| e.grid_energy).fold(f64::NEG_INFINITY, f64::max);
-                        if should_try_archive {
+                        let retain_trial = trace && worker_trace.len() < per_worker_trace_cap;
+                        let opt_coords = if retain_trial {
                             tree.forward_kinematics(&opt_state, &mut scratch);
-                            insert_archive(
+                            Some(scratch.coords.clone())
+                        } else {
+                            None
+                        };
+                        let (archive_action, eviction) = if should_try_archive {
+                            tree.forward_kinematics(&opt_state, &mut scratch);
+                            let (action, victim) = insert_archive(
                                 &mut archive,
                                 BasinEntry {
                                     state: opt_state,
@@ -1592,9 +1724,43 @@ fn run_rust_ils_docking<'py>(
                                 cluster_rmsd,
                                 local_archive_cap,
                             );
+                            (Some(action), victim)
+                        } else {
+                            (Some("skipped_not_promising"), None)
+                        };
+                        if retain_trial {
+                            let trial_event = TraceEvent {
+                                worker_id: wid,
+                                step_id: step,
+                                parent_id: Some(format!("w{}_s{}", wid, parent_step)),
+                                candidate_id: format!("w{}_s{}", wid, step),
+                                event_type: "candidate",
+                                stage: "search_mc",
+                                rng_state: step_rng_state,
+                                grid_energy: Some(opt_e),
+                                score: None,
+                                rank: None,
+                                accepted: Some(accept),
+                                archive_action,
+                                eviction,
+                                archive_size: Some(archive.len()),
+                                rejection_reason: if !accept {
+                                    Some("metropolis_reject".to_string())
+                                } else {
+                                    match archive_action {
+                                        Some("rejected_rmsd") => Some("archive_rmsd".to_string()),
+                                        Some("rejected_capacity") => Some("archive_capacity".to_string()),
+                                        _ => None,
+                                    }
+                                },
+                                coords: opt_coords.unwrap_or_default(),
+                            };
+                            worker_trace.push(trial_event);
+                        } else if trace {
+                            worker_trace_truncated = true;
                         }
                     }
-                    (archive, eval_count)
+                    (archive, eval_count, worker_trace, worker_trace_truncated)
                 })
                 .collect()
         });
@@ -1603,10 +1769,22 @@ fn run_rust_ils_docking<'py>(
         // Deterministic merge & 1.0 A heavy-atom RMSD clustering across all workers
         let mut merged: Vec<BasinEntry> = Vec::new();
         let mut total_mc_evals = 0usize;
-        for (arch, evs) in worker_results {
+        let mut trace_events_global: Vec<TraceEvent> = Vec::new();
+        let mut trace_truncated_global = false;
+        for (arch, evs, worker_trace, worker_truncated) in worker_results {
             total_mc_evals += evs;
             merged.extend(arch);
+            if trace {
+                trace_events_global.extend(worker_trace);
+                trace_truncated_global |= worker_truncated;
+            }
         }
+        // Each worker emits exactly one initial event before its MC trials.
+        let mc_after_worker = if trace {
+            trace_events_global.len() - effective_exhaustiveness
+        } else {
+            0
+        };
         merged.sort_by(|a, b| {
             a.grid_energy
                 .total_cmp(&b.grid_energy)
@@ -1638,6 +1816,38 @@ fn run_rust_ils_docking<'py>(
                 if !already {
                     selected_basins.push(entry.clone());
                 }
+            }
+        }
+        if trace {
+            let selected_keys: Vec<(usize, usize)> = selected_basins
+                .iter()
+                .map(|entry| (entry.worker_id, entry.step_id))
+                .collect();
+            for (rank0, entry) in merged.iter().enumerate() {
+                let selected = selected_keys.contains(&(entry.worker_id, entry.step_id));
+                let parent_id = format!("w{}_s{}", entry.worker_id, entry.step_id);
+                trace_events_global.push(TraceEvent {
+                    worker_id: entry.worker_id,
+                    step_id: entry.step_id,
+                    parent_id: Some(parent_id),
+                    candidate_id: format!("w{}_s{}_cluster", entry.worker_id, entry.step_id),
+                    event_type: "cluster",
+                    stage: "search_cluster",
+                    rng_state: 0,
+                    grid_energy: Some(entry.grid_energy),
+                    score: None,
+                    rank: Some(rank0 + 1),
+                    accepted: Some(selected),
+                    archive_action: None,
+                    eviction: None,
+                    archive_size: None,
+                    rejection_reason: if selected {
+                        None
+                    } else {
+                        Some("not_selected_after_rmsd_clustering".to_string())
+                    },
+                    coords: entry.coords.clone(),
+                });
             }
         }
 
@@ -1694,6 +1904,32 @@ fn run_rust_ils_docking<'py>(
                 .then_with(|| a.worker_id.cmp(&b.worker_id))
                 .then_with(|| a.step_id.cmp(&b.step_id))
         });
+        if trace {
+            for (rank0, pose) in polished.iter().enumerate() {
+                trace_events_global.push(TraceEvent {
+                    worker_id: pose.worker_id,
+                    step_id: pose.step_id,
+                    parent_id: Some(format!("w{}_s{}_cluster", pose.worker_id, pose.step_id)),
+                    candidate_id: format!("w{}_s{}_polish", pose.worker_id, pose.step_id),
+                    event_type: "polish",
+                    stage: "search_polish",
+                    rng_state: 0,
+                    grid_energy: Some(pose.grid_energy),
+                    score: Some(pose.breakdown.total_score),
+                    rank: Some(rank0 + 1),
+                    accepted: Some(true),
+                    archive_action: None,
+                    eviction: None,
+                    archive_size: None,
+                    rejection_reason: None,
+                    coords: pose.coords.clone(),
+                });
+            }
+            if trace_events_global.len() > trace_limit {
+                trace_events_global.truncate(trace_limit);
+                trace_truncated_global = true;
+            }
+        }
 
         Ok((
             grid_build_ms,
@@ -1704,6 +1940,10 @@ fn run_rust_ils_docking<'py>(
             grid.n_lig_types,
             total_mc_evals,
             polished,
+            trace_events_global,
+            trace_truncated_global,
+            merged.len(),
+            mc_after_worker,
         ))
     })
     .map_err(PyValueError::new_err)?;
@@ -1725,6 +1965,21 @@ fn run_rust_ils_docking<'py>(
     if guided_seed_count > 0 {
         out.set_item("guided_seed_count", guided_seed_count)?;
         out.set_item("guided_seed_worker_ids", guided_seed_worker_ids)?;
+    }
+    if trace {
+        let py_trace = PyList::empty(py);
+        for event in &trace_events {
+            py_trace.append(trace_event_pydict(py, event)?)?;
+        }
+        // (generated, after per-worker limit), before global native truncation.
+        let counts = PyDict::new(py);
+        counts.set_item("search_initial", (effective_exhaustiveness, effective_exhaustiveness))?;
+        counts.set_item("search_mc", (effective_exhaustiveness * effective_mc_steps, mc_after_worker))?;
+        counts.set_item("search_cluster", (merged_count, merged_count))?;
+        counts.set_item("search_polish", (polished_poses.len(), polished_poses.len()))?;
+        out.set_item("trace_stage_counts", counts)?;
+        out.set_item("trace", py_trace)?;
+        out.set_item("trace_truncated", trace_truncated)?;
     }
 
     let py_poses = PyList::empty(py);
@@ -2784,6 +3039,46 @@ mod tests {
                 }
             }
             assert_eq!(a.2, b.2);
+        }
+    }
+}
+
+#[cfg(test)]
+mod stage_trace_tests {
+    use super::*;
+
+    fn entry(step_id: usize, x: f64, grid_energy: f64) -> BasinEntry {
+        BasinEntry {
+            state: TorsionState {
+                translation: [0.0; 3],
+                quaternion: [1.0, 0.0, 0.0, 0.0],
+                torsions: vec![],
+            },
+            coords: vec![[x, 0.0, 0.0]],
+            grid_energy,
+            worker_id: 4,
+            step_id,
+        }
+    }
+
+    #[test]
+    fn stage_trace_eviction_identifies_previous_archive_member() {
+        let mut archive = vec![entry(0, 0.0, 1.0), entry(1, 5.0, 3.0)];
+        let (action, victim) = insert_archive(&mut archive, entry(7, 0.1, 0.5), &[0], 1.0, 2);
+        assert_eq!(action, "replace_cluster");
+        let victim = victim.unwrap();
+        assert_eq!(victim.candidate_id(), "w4_s0");
+        assert_eq!(victim.reason, "lower_energy_in_same_cluster");
+        let (action, victim) = insert_archive(&mut archive, entry(9, 9.0, 0.1), &[0], 1.0, 2);
+        assert_eq!(action, "replace_worst");
+        let victim = victim.unwrap();
+        assert_eq!(victim.candidate_id(), "w4_s1");
+        assert_eq!(victim.reason, "worst_energy_at_capacity");
+        assert_eq!((archive[0].step_id, archive[1].step_id), (7, 9));
+        for (x, expected) in [(0.1, "rejected_rmsd"), (15.0, "rejected_capacity")] {
+            let (action, victim) = insert_archive(&mut archive, entry(10, x, 5.0), &[0], 1.0, 2);
+            assert_eq!(action, expected);
+            assert!(victim.is_none());
         }
     }
 }

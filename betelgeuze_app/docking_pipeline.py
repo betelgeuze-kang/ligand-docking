@@ -26,6 +26,7 @@ charges, not a calibrated binding free energy or affinity estimate.
 
 from __future__ import annotations
 
+from collections import Counter
 from hashlib import sha256
 import copy
 import csv
@@ -121,6 +122,8 @@ R4_RESCORER_FIELDS = (
     "confidence_tier",
     "applicability_warning",
 )
+DOCKING_TRACE_SCHEMA_ID = "betelgeuze.docking_stage_trace/1.0.0"
+DEFAULT_TRACE_MAX_EVENTS = 5000
 VS_STREAMING_ARTIFACT_SCHEMA = "betelgeuze.vs_streaming_batch/1.0.0"
 VS_HITS_CSV_FILENAME = "vs_hits.csv"
 ENRICHMENT_READY_JSON_FILENAME = "enrichment_ready.json"
@@ -143,6 +146,498 @@ def _r4_rescorer_error(reason: str) -> DockingPipelineError:
         "fail-closed; no silent r35 fallback",
         error_code="rescorer_unavailable",
     )
+
+
+def _trace_number(value: Any) -> float | None:
+    if value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _trace_coordinates(value: Any) -> list[list[float]] | None:
+    if value is None:
+        return None
+    try:
+        array = to_numpy(value, dtype=np.float64)
+        if hasattr(array, "detach"):
+            array = array.detach().cpu().numpy()
+        array = np.asarray(array, dtype=np.float64)
+    except Exception:
+        return None
+    if array.ndim != 2 or array.shape[1] != 3:
+        return None
+    return [[float(v) for v in row] for row in array]
+
+
+def _trace_validity(value: Any) -> dict[str, Any] | None:
+    if not isinstance(value, Mapping):
+        return None
+    blockers = value.get("blockers")
+    if isinstance(blockers, (list, tuple)):
+        blocker_list = [str(item) for item in blockers]
+    elif blockers is None:
+        blocker_list = []
+    else:
+        blocker_list = [str(blockers)]
+    return {
+        "valid": bool(value.get("valid")),
+        "complete": bool(value.get("complete")),
+        "claim_safe": False,
+        "blockers": blocker_list,
+    }
+
+
+def _trace_event(
+    *,
+    stage: str,
+    event_type: str,
+    candidate_id: str | None = None,
+    parent_id: str | None = None,
+    worker_id: int | None = None,
+    step_id: int | None = None,
+    conformer_index: int | None = None,
+    seed: int | None = None,
+    rng_state: int | None = None,
+    score: float | None = None,
+    grid_energy: float | None = None,
+    rank: int | None = None,
+    accepted: bool | None = None,
+    validity: dict[str, Any] | None = None,
+    rejection_reason: str | None = None,
+    archive_action: str | None = None,
+    archive_size: int | None = None,
+    evicted_candidate_id: str | None = None,
+    eviction_reason: str | None = None,
+    coordinates: list[list[float]] | None = None,
+    metadata: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    return {
+        "stage": stage,
+        "event_type": event_type,
+        "candidate_id": candidate_id,
+        "parent_id": parent_id,
+        "worker_id": worker_id,
+        "step_id": step_id,
+        "conformer_index": conformer_index,
+        "seed": seed,
+        "rng_state": rng_state,
+        "score": score,
+        "grid_energy": grid_energy,
+        "rank": rank,
+        "accepted": accepted,
+        "validity": validity,
+        "rejection_reason": rejection_reason,
+        "archive_action": archive_action,
+        "archive_size": archive_size,
+        "evicted_candidate_id": evicted_candidate_id,
+        "eviction_reason": eviction_reason,
+        "coordinates": coordinates,
+        "metadata": dict(metadata) if metadata else {},
+    }
+
+
+_NATIVE_TRACE_STAGES = ("search_initial", "search_mc", "search_cluster", "search_polish")
+
+
+class _DockingTrace:
+    """Optional bounded stage trace; disabled traces never enter this class."""
+
+    def __init__(
+        self,
+        run_id: str,
+        *,
+        search_backend: str,
+        max_events: int,
+        seed_base: int,
+    ) -> None:
+        self.run_id = run_id
+        self.search_backend = str(search_backend)
+        self.max_events = max(1, int(max_events))
+        self.seed_base = int(seed_base)
+        self.engine_events: list[dict[str, Any]] = []
+        self.pipeline_events: list[dict[str, Any]] = []
+        self.candidate_sources: dict[str, dict[str, Any]] = {}
+        self.seeds: list[int] = []
+        self.search_metadata: dict[str, Any] = {}
+        self.fast_path = False
+        self.r4_recorded = False
+        self.engine_truncated = False
+        self.worker_losses: Counter[str] = Counter()
+        self.native_losses: Counter[str] = Counter()
+        self.truncated = False
+        self._next_seq = 0
+        self.limitations: list[str] = []
+
+    def add_stage(self, **kwargs: Any) -> None:
+        if kwargs["stage"] == "input":
+            kwargs["candidate_id"] = "input"
+        elif kwargs["stage"] == "search_input":
+            kwargs["candidate_id"] = f"c{kwargs.get('conformer_index', 0)}_input"
+            kwargs["parent_id"] = "input"
+        event = _trace_event(**kwargs)
+        self._next_seq += 1
+        event["__seq"] = self._next_seq
+        self.pipeline_events.append(event)
+
+    def add_input_event(
+        self,
+        *,
+        receptor_path: Path,
+        ligand_path: Path | None,
+        pocket: Mapping[str, Any],
+        scorer_version: str,
+        refine: bool,
+        top_k: int,
+        max_conformers: int,
+        coordinates: Any,
+    ) -> None:
+        self.add_stage(
+            stage="input",
+            event_type="input",
+            seed=self.seed_base,
+            coordinates=_trace_coordinates(coordinates),
+            metadata={
+                "receptor_path": str(receptor_path),
+                "ligand_path": str(ligand_path) if ligand_path is not None else None,
+                "pocket_center": [float(v) for v in pocket.get("center", [])],
+                "pocket_size": [float(v) for v in pocket.get("size", [])],
+                "scorer_version": str(scorer_version),
+                "search_backend": self.search_backend,
+                "refine": bool(refine),
+                "top_k": int(top_k),
+                "max_conformers": int(max_conformers),
+                "trace_max_events": int(self.max_events),
+                "seed_base": int(self.seed_base),
+            },
+        )
+
+    def register_candidate(self, candidate_id: str, pose: Mapping[str, Any]) -> None:
+        self.candidate_sources[str(candidate_id)] = {
+            "conformer_index": int(pose.get("conformer_index", 0)),
+            "worker_id": int(pose.get("worker_id", 0)),
+            "step_id": int(pose.get("step_id", 0)),
+            "search_id": (
+                f"c{int(pose.get('conformer_index', 0))}_"
+                f"w{int(pose.get('worker_id', 0))}_"
+                f"s{int(pose.get('step_id', 0))}_polish"
+            ),
+        }
+
+    def record_native_trace(
+        self, result: Mapping[str, Any], *, conformer_index: int, seed: int
+    ) -> None:
+        raw = result.get("trace")
+        counts = result.get("trace_stage_counts")
+        error = DockingPipelineError(
+            "trace_unavailable: missing or inconsistent native trace counts or events; "
+            "rebuild the native extension",
+            error_code="trace_unavailable",
+        )
+        if not isinstance(raw, (list, tuple)) or not isinstance(counts, Mapping):
+            raise error
+        received: Counter[str] = Counter()
+        for event in raw:
+            if not isinstance(event, Mapping) or event.get("stage") not in _NATIVE_TRACE_STAGES:
+                raise error
+            if event.get("archive_action") in ("replace_cluster", "replace_worst"):
+                if not event.get("evicted_candidate_id") or not event.get("eviction_reason"):
+                    raise error
+            received[event["stage"]] += 1
+        workers: Counter[str] = Counter()
+        native: Counter[str] = Counter()
+        for stage in _NATIVE_TRACE_STAGES:
+            pair = counts.get(stage)
+            if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+                raise error
+            generated, after_worker = pair
+            if (type(generated) is not int or type(after_worker) is not int
+                    or not generated >= after_worker >= received[stage]):
+                raise error
+            workers[stage] = generated - after_worker
+            native[stage] = after_worker - received[stage]
+        truncated = bool(sum(workers.values()) + sum(native.values()))
+        if result.get("trace_truncated") is not truncated:
+            raise error
+        self.fast_path = True
+        self.worker_losses.update(workers)
+        self.native_losses.update(native)
+        self.engine_truncated |= truncated
+        for event in raw:
+            self.add_engine_event(event, conformer_index=conformer_index, seed=seed)
+
+    def add_engine_event(
+        self,
+        event: Mapping[str, Any],
+        *,
+        conformer_index: int,
+        seed: int,
+    ) -> None:
+        prefix = f"c{int(conformer_index)}_"
+
+        def prefixed(value: Any) -> str | None:
+            if value is None:
+                return None
+            return prefix + str(value)
+
+        item = _trace_event(
+            stage=str(event.get("stage", "search_unknown")),
+            event_type=str(event.get("event_type", "search_event")),
+            candidate_id=prefixed(event.get("candidate_id")),
+            parent_id=(
+                prefix + "input" if event.get("stage") == "search_initial"
+                else prefixed(event.get("parent_id"))
+            ),
+            evicted_candidate_id=prefixed(event.get("evicted_candidate_id")),
+            eviction_reason=event.get("eviction_reason"),
+            worker_id=event.get("worker_id"),
+            step_id=event.get("step_id"),
+            conformer_index=int(conformer_index),
+            seed=int(seed),
+            rng_state=event.get("rng_state"),
+            score=_trace_number(event.get("score")),
+            grid_energy=_trace_number(event.get("grid_energy")),
+            rank=event.get("rank"),
+            accepted=event.get("accepted"),
+            rejection_reason=event.get("rejection_reason"),
+            archive_action=event.get("archive_action"),
+            archive_size=event.get("archive_size"),
+            coordinates=_trace_coordinates(event.get("coordinates")),
+            metadata={"coordinate_state": "search_event_snapshot"},
+        )
+        self._next_seq += 1
+        item["__seq"] = self._next_seq
+        self.engine_events.append(item)
+
+    def record_evaluated(
+        self,
+        evaluated: Sequence[Mapping[str, Any]],
+        evaluated_top: Sequence[Mapping[str, Any]],
+    ) -> None:
+        top_ids = {id(item) for item in evaluated_top}
+        for rank, item in enumerate(evaluated, start=1):
+            candidate_id = str(item.get("candidate_id", ""))
+            source = self.candidate_sources.get(candidate_id, {})
+            conformer_index = source.get("conformer_index")
+            seed = (
+                self.seed_base + int(conformer_index) * 7919
+                if isinstance(conformer_index, int)
+                else None
+            )
+            parent_id = source.get("search_id")
+            validity = _trace_validity(item.get("validity"))
+            coordinates = _trace_coordinates(item.get("coordinates"))
+            stage_values: dict[str, Any] = {
+                "candidate_id": candidate_id,
+                "parent_id": parent_id,
+                "worker_id": source.get("worker_id"),
+                "step_id": source.get("step_id"),
+                "conformer_index": conformer_index,
+                "seed": seed,
+                "score": _trace_number(item.get("score")),
+                "grid_energy": _trace_number(item.get("search_score")),
+                "rank": int(rank),
+                "validity": validity,
+                "coordinates": coordinates,
+            }
+            self.add_stage(
+                stage="candidate_evaluation",
+                event_type="candidate",
+                accepted=None,
+                rejection_reason=None,
+                metadata={
+                    "search_rank": item.get("search_rank"),
+                    "refined": bool(item.get("refined", False)),
+                },
+                **stage_values,
+            )
+            accepted = id(item) in top_ids
+            self.add_stage(
+                stage="top_k_cut",
+                event_type="selection",
+                accepted=bool(accepted),
+                rejection_reason=None if accepted else "outside_top_k",
+                metadata={
+                    "evaluated_rank": int(rank),
+                    "top_k_kept": int(len(evaluated_top)),
+                },
+                **stage_values,
+            )
+
+    def record_r4(self, evaluated_top: Sequence[Mapping[str, Any]]) -> None:
+        self.r4_recorded = True
+        for rank, item in enumerate(evaluated_top, start=1):
+            candidate_id = str(item.get("candidate_id", ""))
+            source = self.candidate_sources.get(candidate_id, {})
+            conformer_index = source.get("conformer_index")
+            seed = (
+                self.seed_base + int(conformer_index) * 7919
+                if isinstance(conformer_index, int)
+                else None
+            )
+            r4_values = {
+                name: item.get(name) for name in R4_RESCORER_FIELDS
+            }
+            self.add_stage(
+                stage="r4_application",
+                event_type="rescore",
+                candidate_id=candidate_id,
+                parent_id=source.get("search_id"),
+                worker_id=source.get("worker_id"),
+                step_id=source.get("step_id"),
+                conformer_index=conformer_index,
+                seed=seed,
+                score=_trace_number(item.get("score")),
+                grid_energy=_trace_number(item.get("search_score")),
+                rank=int(rank),
+                accepted=True,
+                validity=_trace_validity(item.get("validity")),
+                coordinates=_trace_coordinates(item.get("coordinates")),
+                metadata={
+                    "r4": {key: value for key, value in r4_values.items()},
+                },
+            )
+
+    def record_final_outputs(
+        self,
+        evaluated_top: Sequence[Mapping[str, Any]],
+        ranking: Sequence[Mapping[str, Any]],
+    ) -> None:
+        by_id = {id(item): item for item in evaluated_top}
+        for rank, entry in enumerate(ranking, start=1):
+            candidate_id = str(entry.get("candidate_id", ""))
+            source = self.candidate_sources.get(candidate_id, {})
+            item = by_id.get(id(entry))
+            if item is None:
+                item = next(
+                    (
+                        candidate
+                        for candidate in evaluated_top
+                        if str(candidate.get("candidate_id", "")) == candidate_id
+                    ),
+                    {},
+                )
+            conformer_index = source.get("conformer_index")
+            seed = (
+                self.seed_base + int(conformer_index) * 7919
+                if isinstance(conformer_index, int)
+                else None
+            )
+            self.add_stage(
+                stage="final_output",
+                event_type="output",
+                candidate_id=candidate_id,
+                parent_id=source.get("search_id"),
+                worker_id=source.get("worker_id"),
+                step_id=source.get("step_id"),
+                conformer_index=conformer_index,
+                seed=seed,
+                score=_trace_number(entry.get("score")),
+                grid_energy=_trace_number(item.get("search_score")),
+                rank=int(rank),
+                accepted=True,
+                validity=_trace_validity(entry.get("validity")),
+                coordinates=_trace_coordinates(item.get("coordinates")),
+                metadata={"output_rank": int(rank)},
+            )
+
+    def finalize(
+        self,
+        *,
+        r4_requested: bool,
+    ) -> dict[str, Any]:
+        events = sorted(
+            [*self.engine_events, *self.pipeline_events],
+            key=lambda item: int(item.get("__seq", 0)),
+        )
+        before_python = Counter(event["stage"] for event in events)
+        events = [dict(event) for event in events]
+        for event in events:
+            event.pop("__seq", None)
+        if len(events) > self.max_events:
+            if self.max_events == 1:
+                events = events[:1]
+            else:
+                events = events[:1] + events[-(self.max_events - 1):]
+            self.truncated = True
+        for index, event in enumerate(events):
+            event["event_index"] = index
+
+        retained = Counter(event["stage"] for event in events)
+        retained_ids = {e["candidate_id"] for e in events if e["candidate_id"]}
+        for event in events:
+            for key in ("parent_id", "evicted_candidate_id"):
+                ref = event[key]
+                event[key + "_retained"] = ref in retained_ids if ref else None
+
+        # Alias counts overlap raw stages. Sum only raw stages for total events.
+        stages = ("input", "search_input", *_NATIVE_TRACE_STAGES,
+                  "candidate_evaluation", "top_k_cut", "r4_application", "final_output")
+        groups = {key: (key,) for key in stages}
+        groups["search_archive"] = ("search_initial", "search_mc")
+        groups["search_clustering"] = ("search_cluster",)
+        coverage: dict[str, str] = {}
+        stage_counts = {}
+        for key, members in groups.items():
+            kept = sum(retained[k] for k in members)
+            received = sum(before_python[k] for k in members)
+            worker_loss = sum(self.worker_losses[k] for k in members)
+            native_loss = sum(self.native_losses[k] for k in members)
+            generated = received + worker_loss + native_loss
+            supported = not key.startswith("search_") or self.fast_path
+            if key == "r4_application":
+                supported = self.r4_recorded
+            if key == "r4_application" and not r4_requested:
+                status = "not_requested"
+            elif not supported:
+                status = "UNKNOWN"
+            elif not kept:
+                status = "missing"
+            else:
+                status = "captured" if kept == generated else "partial"
+            coverage[key] = status
+            stage_counts[key] = {
+                "instrumented": supported,
+                "generated": generated if status != "UNKNOWN" else None,
+                "dropped_worker": worker_loss,
+                "dropped_native": native_loss,
+                "before_python_limit": received,
+                "dropped_python": received - kept,
+                "retained": kept,
+                "dropped": generated - kept if status != "UNKNOWN" else None,
+                "status": status,
+            }
+        limitations = list(self.limitations)
+        if not self.fast_path:
+            limitations.append(
+                "Legacy CPU search internals were not instrumented; "
+                "search_archive/search_clustering/search_polish are UNKNOWN."
+            )
+        return {
+            "schema_id": DOCKING_TRACE_SCHEMA_ID,
+            "run_id": self.run_id,
+            "enabled": True,
+            "search_backend": self.search_backend,
+            "search_path": (
+                "fast_rust_ils" if self.fast_path else "legacy_cpu"
+            ),
+            "seed_base": self.seed_base,
+            "conformer_seeds": list(self.seeds),
+            "search": dict(self.search_metadata),
+            "max_events": int(self.max_events),
+            "event_count": len(events),
+            "truncated": bool(self.truncated or self.engine_truncated),
+            "engine_truncated": bool(self.engine_truncated),
+            "coverage": coverage,
+            "stage_counts": stage_counts,
+            "generated_event_count": sum(before_python.values())
+            + sum(self.worker_losses.values()) + sum(self.native_losses.values()),
+            "limitations": limitations,
+            "events": events,
+        }
 
 
 def _r4_rescorer_weights_path(module: Any) -> Path | None:
@@ -4906,6 +5401,8 @@ def run_docking_pipeline(
     search_backend: Literal["rust_ils", "hip_ils"] = DEFAULT_SEARCH_BACKEND,
     receptor_grid_cache: Any | None = None,
     flex_residues: Sequence[str] | None = None,
+    trace: bool = False,
+    trace_max_events: int = DEFAULT_TRACE_MAX_EVENTS,
 ) -> dict[str, Any]:
     """Run the full docking pipeline on real inputs and write artifacts.
 
@@ -4914,6 +5411,8 @@ def run_docking_pipeline(
     prediction), a mapping ``{"center": [x, y, z], "size": [sx, sy, sz]}`` in
     Angstrom, or a path to a UTF-8 JSON file containing such a mapping.  Errors
     are reported as ``status="failed"`` with a receipt rather than raised.
+    With ``trace=True``, a bounded ``docking_trace.json`` is written with
+    explicit stage coverage; disabled tracing leaves default outputs untouched.
     """
 
     started = time.perf_counter()
@@ -4938,6 +5437,8 @@ def run_docking_pipeline(
     resolved_rescorer_model: str | None = None
     rescorer_r4_summary: dict[str, Any] | None = None
     rescorer_r4_csv_path: str | None = None
+    trace_payload: dict[str, Any] | None = None
+    trace_path: Path | None = None
     try:
         out_path.mkdir(parents=True, exist_ok=True)
         if receptor_file.is_file():
@@ -4948,6 +5449,14 @@ def run_docking_pipeline(
             raise ValueError("top_k must be a positive integer")
         if not isinstance(refine, bool):
             raise ValueError("refine must be a bool")
+        if not isinstance(trace, bool):
+            raise ValueError("trace must be a bool")
+        if (
+            not isinstance(trace_max_events, int)
+            or isinstance(trace_max_events, bool)
+            or trace_max_events < 1
+        ):
+            raise ValueError("trace_max_events must be a positive integer")
         if (
             not isinstance(max_conformers, int)
             or isinstance(max_conformers, bool)
@@ -5038,8 +5547,18 @@ def run_docking_pipeline(
                     "no CPU fallback",
                     error_code="hip_ils_unavailable",
                 )
+        if trace and search_backend == "hip_ils":
+            raise DockingPipelineError(
+                "trace_unavailable: trace currently supports only CPU "
+                "Rust ILS; fail-closed for search_backend='hip_ils'",
+                error_code="trace_unavailable",
+            )
         resolved_grid_precision = str(grid_precision)
         if enumerate_stereoisomers:
+            if trace:
+                raise ValueError(
+                    "trace is not supported with enumerate_stereoisomers=True"
+                )
             return _run_stereoisomer_docking_pipeline(
                 receptor_file,
                 ligand_file,
@@ -5163,6 +5682,27 @@ def run_docking_pipeline(
             pocket, orig_ligand_coordinates, orig_ligand_elements
         )
         timings["pocket"] = time.perf_counter() - phase
+        trace_state = (
+            _DockingTrace(
+                run_id,
+                search_backend=search_backend,
+                max_events=trace_max_events,
+                seed_base=SEARCH_SEED,
+            )
+            if trace
+            else None
+        )
+        if trace_state is not None:
+            trace_state.add_input_event(
+                receptor_path=receptor_file,
+                ligand_path=ligand_file,
+                pocket=pocket_definition,
+                scorer_version=scorer_version,
+                refine=refine,
+                top_k=top_k,
+                max_conformers=max_conformers,
+                coordinates=orig_ligand_coordinates,
+            )
 
         phase = time.perf_counter()
         receptor, ligand, charge_metadata = prepare_scoring_systems(
@@ -5573,7 +6113,17 @@ def run_docking_pipeline(
             native_supports_grid_cache = _callable_accepts_keyword(
                 _native_v2.run_rust_ils_docking, "receptor_grid_cache"
             )
+            native_supports_trace = trace_state is not None and _callable_accepts_keyword(
+                _native_v2.run_rust_ils_docking, "trace"
+            )
             if search_backend == "rust_ils":
+                if trace_state is not None and not native_supports_trace:
+                    raise DockingPipelineError(
+                        "trace_unavailable: installed native "
+                        "run_rust_ils_docking does not support trace; "
+                        "rebuild the native extension or set trace=False",
+                        error_code="trace_unavailable",
+                    )
                 if grid_precision != "f64" and not native_supports_grid_precision:
                     raise DockingPipelineError(
                         "grid_precision_unsupported: installed native "
@@ -5646,8 +6196,9 @@ def run_docking_pipeline(
                 ref_np = np.ascontiguousarray(
                     to_numpy(c_tensor, dtype=np.float64), dtype=np.float64
                 )
+                conformer_seed = int(SEARCH_SEED) + c_idx * 7919
                 common_native_kwargs = {
-                    "master_seed": int(SEARCH_SEED) + c_idx * 7919,
+                    "master_seed": conformer_seed,
                     "exhaustiveness": conf_exh,
                     "mc_steps": int(ils_mc_steps),
                     "grid_spacing": float(ils_grid_spacing),
@@ -5658,6 +6209,23 @@ def run_docking_pipeline(
                     "mc_bfgs_iters": 30,
                     "polish_bfgs_iters": 120 if refine else 1,
                 }
+                if trace_state is not None:
+                    trace_state.seeds.append(conformer_seed)
+                    trace_state.add_stage(
+                        stage="search_input",
+                        event_type="search",
+                        conformer_index=c_idx,
+                        seed=conformer_seed,
+                        parent_id="input",
+                        coordinates=_trace_coordinates(ref_np),
+                        metadata={
+                            "backend": str(search_backend),
+                            "exhaustiveness": int(conf_exh),
+                            "mc_steps": int(ils_mc_steps),
+                            "n_polish": int(ils_n_polish),
+                            "cluster_rmsd": 1.0,
+                        },
+                    )
                 if search_backend == "hip_ils":
                     assert hip_runner is not None
                     hip_kwargs: dict[str, Any] = {
@@ -5704,6 +6272,11 @@ def run_docking_pipeline(
                             [float(value) for value in seed]
                             for seed in guided_payload["seeds"]
                         ]
+                    if trace_state is not None:
+                        native_kwargs["trace"] = True
+                        native_kwargs["trace_max_events"] = int(
+                            trace_state.max_events
+                        )
                     ils_res = _native_v2.run_rust_ils_docking(
                         scorer_v2_session._native,
                         ref_np,
@@ -5774,9 +6347,37 @@ def run_docking_pipeline(
                         ),
                     )
                 last_ils_meta = dict(ils_res)
+                if trace_state is not None and search_backend == "rust_ils":
+                    trace_state.record_native_trace(
+                        ils_res, conformer_index=c_idx, seed=conformer_seed
+                    )
                 for pose in ils_res.get("poses", []):
                     pose["conformer_index"] = c_idx
                     all_rust_poses.append(pose)
+
+            if trace_state is not None and trace_state.fast_path:
+                trace_state.search_metadata = {
+                    "engine": "rust_ils",
+                    "backend": "rust_torsion_tree_3d_grid_ils",
+                    "master_seed_base": int(SEARCH_SEED),
+                    "conformer_count": int(n_conf),
+                    "conformer_seeds": list(trace_state.seeds),
+                    "exhaustiveness_requested": int(ils_exhaustiveness),
+                    "mc_steps_per_worker": int(
+                        last_ils_meta.get("mc_steps_per_worker", 0) or 0
+                    ),
+                    "n_polish": int(ils_n_polish),
+                    "cluster_rmsd": 1.0,
+                    "grid_spacing": float(ils_grid_spacing),
+                    "grid_margin": 3.0,
+                    "grid_precision": str(resolved_grid_precision),
+                    "grid_dims": list(last_ils_meta.get("grid_dims", []) or []),
+                    "grid_n_lig_types": int(
+                        last_ils_meta.get("grid_n_lig_types", 0) or 0
+                    ),
+                    "thread_count": int(eff_threads),
+                    "total_mc_evals": int(total_mc_evals),
+                }
 
             # Merge multi-conformer pools deterministically & keep top ils_n_polish unique basins
             all_rust_poses.sort(
@@ -5963,6 +6564,10 @@ def run_docking_pipeline(
                             pose.get("geometry_validation", {}) or {}
                         ),
                     }
+                if trace_state is not None:
+                    trace_state.register_candidate(
+                        evaluated_item["candidate_id"], pose
+                    )
                 evaluated.append(evaluated_item)
             timings["p0_validity"] = time.perf_counter() - phase
             timings["evaluate"] = timings["p0_validity"]
@@ -6139,6 +6744,10 @@ def run_docking_pipeline(
                 evaluated.sort(key=_evaluated_sort_key)
             all_evaluated_count = len(evaluated)
             evaluated_top = evaluated[: min(top_k, len(evaluated))]
+            if trace_state is not None:
+                # The slice shares pose dictionaries with evaluated. Snapshot
+                # selection before relaxation rewrites coordinates and validity.
+                trace_state.record_evaluated(evaluated, evaluated_top)
             if post_relax:
                 from betelgeuze_engine_v2.docking.post_relax import (
                     run_post_relax_top_k,
@@ -6257,6 +6866,23 @@ def run_docking_pipeline(
                 entry["rank"] = rank
                 entry["score_units"] = SCORER_SCORE_UNITS
                 ranking.append(entry)
+
+            if trace_state is not None:
+                if rescorer_r4_summary is not None:
+                    trace_state.record_r4(evaluated_top)
+                trace_state.record_final_outputs(evaluated_top, ranking)
+                if trace_state.fast_path:
+                    trace_state.limitations.append(
+                        "Rust ILS search events are sampled before/after "
+                        "archive, cluster, and polish stages; they are not a "
+                        "continuous trajectory. Coordinates are per-event "
+                        "snapshots, not all internal intermediate coordinates."
+                    )
+                trace_payload = trace_state.finalize(
+                    r4_requested=resolved_rescorer_model == "r4"
+                )
+                trace_path = out_path / "docking_trace.json"
+                _write_json(trace_path, trace_payload)
 
             phase = time.perf_counter()
             pose_payload = {
@@ -6640,6 +7266,11 @@ def run_docking_pipeline(
                         if rescorer_r4_csv_path is not None
                         else {}
                     ),
+                    **(
+                        {"docking_trace": "docking_trace.json"}
+                        if trace_path is not None
+                        else {}
+                    ),
                 },
             }
             _write_json(out_path / "top_poses.json", pose_payload)
@@ -6688,6 +7319,11 @@ def run_docking_pipeline(
                 "top_poses_json_path": str(out_path / "top_poses.json"),
                 "top_poses_pdb_path": str(out_path / "top_poses.pdb"),
                 "top_poses_sdf_path": sdf_path,
+                **(
+                    {"docking_trace_path": str(trace_path)}
+                    if trace_path is not None
+                    else {}
+                ),
                 **(
                     {
                         "rescorer_r4_summary_csv_path": (
@@ -7152,6 +7788,7 @@ def run_docking_pipeline(
         timings["evaluate"] = time.perf_counter() - phase
 
         evaluated.sort(key=_evaluated_sort_key)
+        trace_all_evaluated = list(evaluated) if trace_state is not None else None
         evaluated = evaluated[: min(top_k, len(evaluated))]
         ranking: list[dict[str, Any]] = []
         for rank, item in enumerate(evaluated, start=1):
@@ -7159,6 +7796,25 @@ def run_docking_pipeline(
             entry["rank"] = rank
             entry["score_units"] = SCORER_SCORE_UNITS
             ranking.append(entry)
+
+        if trace_state is not None:
+            trace_state.record_evaluated(trace_all_evaluated or evaluated, evaluated)
+            trace_state.record_final_outputs(evaluated, ranking)
+            trace_state.limitations.append(
+                "Trace was requested on the legacy search path. "
+                "Search archive, clustering, and polish internals are not "
+                "instrumented there; those stages remain UNKNOWN."
+            )
+            if resolved_rescorer_model == "r4":
+                trace_state.limitations.append(
+                    "R4 was requested on the legacy path but no R4 "
+                    "application was observable; r4_application is UNKNOWN."
+                )
+            trace_payload = trace_state.finalize(
+                r4_requested=resolved_rescorer_model == "r4"
+            )
+            trace_path = out_path / "docking_trace.json"
+            _write_json(trace_path, trace_payload)
 
         phase = time.perf_counter()
         pose_payload = {
@@ -7400,6 +8056,11 @@ def run_docking_pipeline(
                 "top_poses_json": "top_poses.json",
                 "top_poses_pdb": "top_poses.pdb",
                 "top_poses_sdf": "top_poses.sdf",
+                **(
+                    {"docking_trace": "docking_trace.json"}
+                    if trace_path is not None
+                    else {}
+                ),
             },
         }
         _write_json(out_path / "top_poses.json", pose_payload)
@@ -7438,6 +8099,11 @@ def run_docking_pipeline(
             "top_poses_json_path": str(out_path / "top_poses.json"),
             "top_poses_pdb_path": str(out_path / "top_poses.pdb"),
             "top_poses_sdf_path": sdf_path,
+            **(
+                {"docking_trace_path": str(trace_path)}
+                if trace_path is not None
+                else {}
+            ),
             "receipt_path": str(out_path / "receipt.json"),
             "receipt": receipt,
         }
@@ -7865,6 +8531,7 @@ def _finalize_hip_ils_batch_case(
         entry["rank"] = rank
         entry["score_units"] = SCORER_SCORE_UNITS
         ranking.append(entry)
+
     pose_payload = {
         "run_id": run_id,
         "claim_safe": False,
