@@ -1,0 +1,406 @@
+{
+ "schema_id": "betelgeuze.step11_stage2_5_5_w2_ambiguity_failure_analysis/1.0.0",
+ "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+ "source_evidence_dir": "benchmarks/docking_search_v2/evidence/step11_stage2_5_4/w2",
+ "source_pre_registration_commit": "596293125b88d5c46addaefa9190f5da27f7fdc7",
+ "source_submission_commit": "efa60c2cb9629246a4b1e3166315144e0d83d77e",
+ "source_file_hashes": {
+  "pre_registration.json": "ca1eb9d9f43adf6c1a50a8971eb9d56ac8903fe3f9ee3de7de10bc3c09c3edf2",
+  "pair_results.tsv": "d7b869fb55d261fb2ca84e68b0d12f6a9373233a213f7012543a21626e4ccde5",
+  "position_results.tsv": "e46964caa3ba056255e4b9265d216ccab248a82941ea02bf19a94edcc7066cdc",
+  "panel_summary.json": "5894153e1ec96f9f45126b6bbf4b9106f3aa55946ddfd60e194963e71835e5ff"
+ },
+ "frozen_thresholds": {
+  "contact_cutoff_angstrom": 5.0,
+  "pocket_radius_angstrom": 3.0,
+  "domain_min_aligned_residues": 50,
+  "domain_min_identity": 0.3,
+  "max_ca_rmsd_angstrom": 4.0,
+  "min_ca_within_5A_fraction": 0.6,
+  "min_aligned_fraction": 0.5,
+  "overlap_supported": 0.5,
+  "overlap_partial": 0.2
+ },
+ "thresholds_changed": false,
+ "legacy_results_preserved": true,
+ "pairs": {
+  "A_01": {
+   "query_pdb": "1HK1",
+   "reference_pdb": "1HK4",
+   "query_target_ligand_ccd": "T44",
+   "reference_target_ligand_ccd": "T44",
+   "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+   "expected_call_basis": "",
+   "observed_primary_label": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+   "observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+   "observed_status": "OK_MULTI_POSITION_STABLE",
+   "gate_pass": false,
+   "site_combinations_total": 4,
+   "site_combinations_evaluated": 4,
+   "selected_site_combination_count": 4,
+   "selected_site_calls": [
+    "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+    "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+    "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+    "WEAK_DOMAIN_NO_POCKET_SUPPORT"
+   ],
+   "all_position_call_counts": {
+    "WEAK_DOMAIN_NO_POCKET_SUPPORT": 4
+   },
+   "candidate_position_details": [
+    {
+     "pair_position_id": "A_01:Q1xR1",
+     "query_site_key": "1HK1|0|A|B|T44|3001||blank",
+     "reference_site_key": "1HK4|0|A|I|T44|1008||blank",
+     "selected_for_primary": true,
+     "position_status": "OK_EVALUATED",
+     "position_primary_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+     "primary_pocket_overlap": 0.07262569832402235,
+     "ca_rmsd_angstrom": 4.329142684706022,
+     "n_resolved_ca_pairs": 553,
+     "alignment_fraction_resolved": 0.9787610619469026,
+     "fraction_ca_within_5A": 0.7739602169981917,
+     "domain_structurally_supported": false,
+     "query_contact_count": 20,
+     "reference_contact_count": 15,
+     "query_contact_residues": "150:TYR;195:LYS;196:GLN;199:LYS;211:PHE;214:TRP;215:ALA;218:ARG;219:LEU;222:ARG;223:PHE;238:LEU;242:HIS;257:ARG;260:LEU;287:SER;290:ILE;291:ALA;292:GLU;293:VAL",
+     "reference_contact_residues": "184:GLU;187:ASP;188:GLU;190:LYS;191:ALA;195:LYS;425:GLU;429:ASN;432:LYS;433:VAL;436:LYS;451:ASP;452:TYR;455:VAL;456:VAL",
+     "n_both_contact": 1,
+     "unresolved_reason": null
+    },
+    {
+     "pair_position_id": "A_01:Q2xR1",
+     "query_site_key": "1HK1|0|A|C|T44|3002||blank",
+     "reference_site_key": "1HK4|0|A|I|T44|1008||blank",
+     "selected_for_primary": true,
+     "position_status": "OK_EVALUATED",
+     "position_primary_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+     "primary_pocket_overlap": 0.01639344262295082,
+     "ca_rmsd_angstrom": 4.329142684706022,
+     "n_resolved_ca_pairs": 553,
+     "alignment_fraction_resolved": 0.9787610619469026,
+     "fraction_ca_within_5A": 0.7739602169981917,
+     "domain_structurally_supported": false,
+     "query_contact_count": 14,
+     "reference_contact_count": 15,
+     "query_contact_residues": "387:LEU;390:GLN;391:ASN;394:LEU;403:PHE;406:ALA;407:LEU;410:ARG;411:TYR;414:LYS;430:LEU;453:LEU;488:PHE;489:SER",
+     "reference_contact_residues": "184:GLU;187:ASP;188:GLU;190:LYS;191:ALA;195:LYS;425:GLU;429:ASN;432:LYS;433:VAL;436:LYS;451:ASP;452:TYR;455:VAL;456:VAL",
+     "n_both_contact": 0,
+     "unresolved_reason": null
+    },
+    {
+     "pair_position_id": "A_01:Q3xR1",
+     "query_site_key": "1HK1|0|A|D|T44|3003||blank",
+     "reference_site_key": "1HK4|0|A|I|T44|1008||blank",
+     "selected_for_primary": true,
+     "position_status": "OK_EVALUATED",
+     "position_primary_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+     "primary_pocket_overlap": 0.0,
+     "ca_rmsd_angstrom": 4.329142684706022,
+     "n_resolved_ca_pairs": 553,
+     "alignment_fraction_resolved": 0.9787610619469026,
+     "fraction_ca_within_5A": 0.7739602169981917,
+     "domain_structurally_supported": false,
+     "query_contact_count": 18,
+     "reference_contact_count": 15,
+     "query_contact_residues": "505:GLU;506:THR;507:PHE;508:THR;509:PHE;510:HIS;513:ILE;516:LEU;521:ARG;524:LYS;525:LYS;527:THR;528:ALA;548:MET;551:PHE;552:ALA;555:VAL;568:PHE",
+     "reference_contact_residues": "184:GLU;187:ASP;188:GLU;190:LYS;191:ALA;195:LYS;425:GLU;429:ASN;432:LYS;433:VAL;436:LYS;451:ASP;452:TYR;455:VAL;456:VAL",
+     "n_both_contact": 0,
+     "unresolved_reason": null
+    },
+    {
+     "pair_position_id": "A_01:Q4xR1",
+     "query_site_key": "1HK1|0|A|E|T44|3004||blank",
+     "reference_site_key": "1HK4|0|A|I|T44|1008||blank",
+     "selected_for_primary": true,
+     "position_status": "OK_EVALUATED",
+     "position_primary_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+     "primary_pocket_overlap": 0.0,
+     "ca_rmsd_angstrom": 4.329142684706022,
+     "n_resolved_ca_pairs": 553,
+     "alignment_fraction_resolved": 0.9787610619469026,
+     "fraction_ca_within_5A": 0.7739602169981917,
+     "domain_structurally_supported": false,
+     "query_contact_count": 10,
+     "reference_contact_count": 15,
+     "query_contact_residues": "502:PHE;507:PHE;528:ALA;529:LEU;531:GLU;532:LEU;535:HIS;547:VAL;548:MET;551:PHE",
+     "reference_contact_residues": "184:GLU;187:ASP;188:GLU;190:LYS;191:ALA;195:LYS;425:GLU;429:ASN;432:LYS;433:VAL;436:LYS;451:ASP;452:TYR;455:VAL;456:VAL",
+     "n_both_contact": 0,
+     "unresolved_reason": null
+    }
+   ],
+   "frozen_metrics_summary": {
+    "selected_call_counts": {
+     "WEAK_DOMAIN_NO_POCKET_SUPPORT": 4
+    },
+    "min_ca_rmsd_angstrom": 4.329142684706022,
+    "max_ca_rmsd_angstrom": 4.329142684706022,
+    "selected_max_primary_pocket_overlap": 0.07262569832402235,
+    "selected_min_primary_pocket_overlap": 0.0,
+    "any_position_domain_structurally_supported": false,
+    "n_resolved_ca_pairs_unique": [
+     553
+    ],
+    "alignment_fraction_resolved_unique": [
+     0.9787610619469026
+    ]
+   },
+   "rule_condition_evaluation": {
+    "all_expected_site_combinations_present": true,
+    "selected_calls_uniform": true,
+    "selected_calls_distinct": [
+     "WEAK_DOMAIN_NO_POCKET_SUPPORT"
+    ],
+    "has_supported_selected_call": false,
+    "observed_status_is_UNKNOWN_AMBIGUOUS": false,
+    "observed_status": "OK_MULTI_POSITION_STABLE",
+    "observed_primary_label": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+    "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+    "success_rule_id": "exact_expected_call"
+   },
+   "recomputed_gate_pass": false,
+   "failure_mechanisms": [
+    "4 position combinations evaluated (4 selected); selected calls=['WEAK_DOMAIN_NO_POCKET_SUPPORT', 'WEAK_DOMAIN_NO_POCKET_SUPPORT', 'WEAK_DOMAIN_NO_POCKET_SUPPORT', 'WEAK_DOMAIN_NO_POCKET_SUPPORT'].",
+    "No selected SUPPORTED_DOMAIN_POCKET_OVERLAP call; multiposition_positive_support cannot pass (it requires all-selected SUPPORTED or an UNKNOWN ambiguity status with a supported call).",
+    "All selected calls are identical (WEAK_DOMAIN_NO_POCKET_SUPPORT), so site-level ambiguity was not observed; observed_status=OK_MULTI_POSITION_STABLE instead of expected UNKNOWN_AMBIGUOUS_LIGAND_POSITION.",
+    "CA RMSD min/max across positions=4.329143/4.329143 Å; > 4.0 Å domain-structure threshold, so domain_structurally_supported=False for 4/4 positions.",
+    "Selected primary pocket overlaps max=0.072626; below partial (0.20)/supported (0.50) support thresholds and domain structural support is false; classifier returns WEAK_DOMAIN_NO_POCKET_SUPPORT."
+   ],
+   "root_cause_split": {
+    "expectation_basis_issue": "Pre-registered ambiguity expectation assumed site-level disagreement without sufficient domain/pocket support; observed structural metrics are uniform and below domain structural thresholds, so the expected UNKNOWN_AMBIGUOUS_LIGAND_POSITION label is not supported.",
+    "classifier_or_engine_issue_identified": false,
+    "threshold_or_rewrite_change_made": false,
+    "existing_result_preserved": true
+   },
+   "unresolved_reason": null
+  },
+  "A_02": {
+   "query_pdb": "4Z69",
+   "reference_pdb": "4ZBQ",
+   "query_target_ligand_ccd": "DIF",
+   "reference_target_ligand_ccd": "DIF",
+   "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+   "expected_call_basis": "",
+   "observed_primary_label": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+   "observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+   "observed_status": "OK_MULTI_POSITION_STABLE",
+   "gate_pass": false,
+   "site_combinations_total": 8,
+   "site_combinations_evaluated": 8,
+   "selected_site_combination_count": 2,
+   "selected_site_calls": [
+    "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+    "WEAK_DOMAIN_NO_POCKET_SUPPORT"
+   ],
+   "all_position_call_counts": {
+    "WEAK_DOMAIN_NO_POCKET_SUPPORT": 8
+   },
+   "candidate_position_details": [
+    {
+     "pair_position_id": "A_02:Q1xR1",
+     "query_site_key": "4Z69|0|A|H|DIF|1006||blank",
+     "reference_site_key": "4ZBQ|0|A|B|DIF|601||blank",
+     "selected_for_primary": true,
+     "position_status": "OK_EVALUATED",
+     "position_primary_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+     "primary_pocket_overlap": 0.0,
+     "ca_rmsd_angstrom": 4.399508578547506,
+     "n_resolved_ca_pairs": 579,
+     "alignment_fraction_resolved": 0.9982758620689656,
+     "fraction_ca_within_5A": 0.7633851468048359,
+     "domain_structurally_supported": false,
+     "query_contact_count": 11,
+     "reference_contact_count": 18,
+     "query_contact_residues": "142:ILE;146:HIS;149:PHE;154:LEU;157:PHE;161:TYR;185:LEU;186:ARG;189:GLY;190:LYS;193:SER",
+     "reference_contact_residues": "383:PRO;386:LEU;387:VAL;390:ASN;391:CYS;402:PHE;406:LEU;409:ARG;410:TYR;429:LEU;432:VAL;433:GLY;437:CYS;448:SER;449:GLU;452:LEU;484:ARG;488:SER",
+     "n_both_contact": 0,
+     "unresolved_reason": null
+    },
+    {
+     "pair_position_id": "A_02:Q1xR2",
+     "query_site_key": "4Z69|0|A|H|DIF|1006||blank",
+     "reference_site_key": "4ZBQ|0|A|C|DIF|602||blank",
+     "selected_for_primary": true,
+     "position_status": "OK_EVALUATED",
+     "position_primary_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+     "primary_pocket_overlap": 0.0,
+     "ca_rmsd_angstrom": 4.399508578547506,
+     "n_resolved_ca_pairs": 579,
+     "alignment_fraction_resolved": 0.9982758620689656,
+     "fraction_ca_within_5A": 0.7633851468048359,
+     "domain_structurally_supported": false,
+     "query_contact_count": 11,
+     "reference_contact_count": 13,
+     "query_contact_residues": "142:ILE;146:HIS;149:PHE;154:LEU;157:PHE;161:TYR;185:LEU;186:ARG;189:GLY;190:LYS;193:SER",
+     "reference_contact_residues": "393:LEU;397:VAL;401:ASP;404:ASN;405:ALA;408:VAL;409:ARG;528:LEU;540:LYS;541:GLU;543:LEU;544:LYS;547:LEU",
+     "n_both_contact": 0,
+     "unresolved_reason": null
+    },
+    {
+     "pair_position_id": "A_02:Q2xR1",
+     "query_site_key": "4Z69|0|A|I|DIF|1007||blank",
+     "reference_site_key": "4ZBQ|0|A|B|DIF|601||blank",
+     "selected_for_primary": false,
+     "position_status": "OK_EVALUATED",
+     "position_primary_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+     "primary_pocket_overlap": 0.0,
+     "ca_rmsd_angstrom": 4.399508578547506,
+     "n_resolved_ca_pairs": 579,
+     "alignment_fraction_resolved": 0.9982758620689656,
+     "fraction_ca_within_5A": 0.7633851468048359,
+     "domain_structurally_supported": false,
+     "query_contact_count": 14,
+     "reference_contact_count": 18,
+     "query_contact_residues": "199:LYS;214:TRP;218:ARG;219:LEU;222:ARG;223:PHE;238:LEU;257:ARG;260:LEU;261:ALA;264:ILE;287:SER;290:ILE;291:ALA",
+     "reference_contact_residues": "383:PRO;386:LEU;387:VAL;390:ASN;391:CYS;402:PHE;406:LEU;409:ARG;410:TYR;429:LEU;432:VAL;433:GLY;437:CYS;448:SER;449:GLU;452:LEU;484:ARG;488:SER",
+     "n_both_contact": 0,
+     "unresolved_reason": null
+    },
+    {
+     "pair_position_id": "A_02:Q2xR2",
+     "query_site_key": "4Z69|0|A|I|DIF|1007||blank",
+     "reference_site_key": "4ZBQ|0|A|C|DIF|602||blank",
+     "selected_for_primary": false,
+     "position_status": "OK_EVALUATED",
+     "position_primary_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+     "primary_pocket_overlap": 0.0,
+     "ca_rmsd_angstrom": 4.399508578547506,
+     "n_resolved_ca_pairs": 579,
+     "alignment_fraction_resolved": 0.9982758620689656,
+     "fraction_ca_within_5A": 0.7633851468048359,
+     "domain_structurally_supported": false,
+     "query_contact_count": 14,
+     "reference_contact_count": 13,
+     "query_contact_residues": "199:LYS;214:TRP;218:ARG;219:LEU;222:ARG;223:PHE;238:LEU;257:ARG;260:LEU;261:ALA;264:ILE;287:SER;290:ILE;291:ALA",
+     "reference_contact_residues": "393:LEU;397:VAL;401:ASP;404:ASN;405:ALA;408:VAL;409:ARG;528:LEU;540:LYS;541:GLU;543:LEU;544:LYS;547:LEU",
+     "n_both_contact": 0,
+     "unresolved_reason": null
+    },
+    {
+     "pair_position_id": "A_02:Q3xR1",
+     "query_site_key": "4Z69|0|A|J|DIF|1008||blank",
+     "reference_site_key": "4ZBQ|0|A|B|DIF|601||blank",
+     "selected_for_primary": false,
+     "position_status": "OK_EVALUATED",
+     "position_primary_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+     "primary_pocket_overlap": 0.0,
+     "ca_rmsd_angstrom": 4.399508578547506,
+     "n_resolved_ca_pairs": 579,
+     "alignment_fraction_resolved": 0.9982758620689656,
+     "fraction_ca_within_5A": 0.7633851468048359,
+     "domain_structurally_supported": false,
+     "query_contact_count": 14,
+     "reference_contact_count": 18,
+     "query_contact_residues": "199:LYS;202:SER;203:LEU;206:PHE;207:GLY;210:ALA;211:PHE;214:TRP;242:HIS;344:VAL;347:LEU;480:SER;481:LEU;482:VAL",
+     "reference_contact_residues": "383:PRO;386:LEU;387:VAL;390:ASN;391:CYS;402:PHE;406:LEU;409:ARG;410:TYR;429:LEU;432:VAL;433:GLY;437:CYS;448:SER;449:GLU;452:LEU;484:ARG;488:SER",
+     "n_both_contact": 0,
+     "unresolved_reason": null
+    },
+    {
+     "pair_position_id": "A_02:Q3xR2",
+     "query_site_key": "4Z69|0|A|J|DIF|1008||blank",
+     "reference_site_key": "4ZBQ|0|A|C|DIF|602||blank",
+     "selected_for_primary": false,
+     "position_status": "OK_EVALUATED",
+     "position_primary_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+     "primary_pocket_overlap": 0.0,
+     "ca_rmsd_angstrom": 4.399508578547506,
+     "n_resolved_ca_pairs": 579,
+     "alignment_fraction_resolved": 0.9982758620689656,
+     "fraction_ca_within_5A": 0.7633851468048359,
+     "domain_structurally_supported": false,
+     "query_contact_count": 14,
+     "reference_contact_count": 13,
+     "query_contact_residues": "199:LYS;202:SER;203:LEU;206:PHE;207:GLY;210:ALA;211:PHE;214:TRP;242:HIS;344:VAL;347:LEU;480:SER;481:LEU;482:VAL",
+     "reference_contact_residues": "393:LEU;397:VAL;401:ASP;404:ASN;405:ALA;408:VAL;409:ARG;528:LEU;540:LYS;541:GLU;543:LEU;544:LYS;547:LEU",
+     "n_both_contact": 0,
+     "unresolved_reason": null
+    },
+    {
+     "pair_position_id": "A_02:Q4xR1",
+     "query_site_key": "4Z69|0|I|P|DIF|1006||blank",
+     "reference_site_key": "4ZBQ|0|A|B|DIF|601||blank",
+     "selected_for_primary": false,
+     "position_status": "OK_EVALUATED",
+     "position_primary_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+     "primary_pocket_overlap": 0.0,
+     "ca_rmsd_angstrom": 4.387200915142151,
+     "n_resolved_ca_pairs": 579,
+     "alignment_fraction_resolved": 0.9982758620689656,
+     "fraction_ca_within_5A": 0.7547495682210709,
+     "domain_structurally_supported": false,
+     "query_contact_count": 14,
+     "reference_contact_count": 18,
+     "query_contact_residues": "199:LYS;214:TRP;218:ARG;219:LEU;222:ARG;223:PHE;238:LEU;257:ARG;260:LEU;264:ILE;287:SER;290:ILE;291:ALA;293:VAL",
+     "reference_contact_residues": "383:PRO;386:LEU;387:VAL;390:ASN;391:CYS;402:PHE;406:LEU;409:ARG;410:TYR;429:LEU;432:VAL;433:GLY;437:CYS;448:SER;449:GLU;452:LEU;484:ARG;488:SER",
+     "n_both_contact": 0,
+     "unresolved_reason": null
+    },
+    {
+     "pair_position_id": "A_02:Q4xR2",
+     "query_site_key": "4Z69|0|I|P|DIF|1006||blank",
+     "reference_site_key": "4ZBQ|0|A|C|DIF|602||blank",
+     "selected_for_primary": false,
+     "position_status": "OK_EVALUATED",
+     "position_primary_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+     "primary_pocket_overlap": 0.0,
+     "ca_rmsd_angstrom": 4.387200915142151,
+     "n_resolved_ca_pairs": 579,
+     "alignment_fraction_resolved": 0.9982758620689656,
+     "fraction_ca_within_5A": 0.7547495682210709,
+     "domain_structurally_supported": false,
+     "query_contact_count": 14,
+     "reference_contact_count": 13,
+     "query_contact_residues": "199:LYS;214:TRP;218:ARG;219:LEU;222:ARG;223:PHE;238:LEU;257:ARG;260:LEU;264:ILE;287:SER;290:ILE;291:ALA;293:VAL",
+     "reference_contact_residues": "393:LEU;397:VAL;401:ASP;404:ASN;405:ALA;408:VAL;409:ARG;528:LEU;540:LYS;541:GLU;543:LEU;544:LYS;547:LEU",
+     "n_both_contact": 0,
+     "unresolved_reason": null
+    }
+   ],
+   "frozen_metrics_summary": {
+    "selected_call_counts": {
+     "WEAK_DOMAIN_NO_POCKET_SUPPORT": 2
+    },
+    "min_ca_rmsd_angstrom": 4.387200915142151,
+    "max_ca_rmsd_angstrom": 4.399508578547506,
+    "selected_max_primary_pocket_overlap": 0.0,
+    "selected_min_primary_pocket_overlap": 0.0,
+    "any_position_domain_structurally_supported": false,
+    "n_resolved_ca_pairs_unique": [
+     579
+    ],
+    "alignment_fraction_resolved_unique": [
+     0.9982758620689656
+    ]
+   },
+   "rule_condition_evaluation": {
+    "all_expected_site_combinations_present": true,
+    "selected_calls_uniform": true,
+    "selected_calls_distinct": [
+     "WEAK_DOMAIN_NO_POCKET_SUPPORT"
+    ],
+    "has_supported_selected_call": false,
+    "observed_status_is_UNKNOWN_AMBIGUOUS": false,
+    "observed_status": "OK_MULTI_POSITION_STABLE",
+    "observed_primary_label": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+    "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+    "success_rule_id": "exact_expected_call"
+   },
+   "recomputed_gate_pass": false,
+   "failure_mechanisms": [
+    "8 position combinations evaluated (2 selected); selected calls=['WEAK_DOMAIN_NO_POCKET_SUPPORT', 'WEAK_DOMAIN_NO_POCKET_SUPPORT'].",
+    "No selected SUPPORTED_DOMAIN_POCKET_OVERLAP call; multiposition_positive_support cannot pass (it requires all-selected SUPPORTED or an UNKNOWN ambiguity status with a supported call).",
+    "All selected calls are identical (WEAK_DOMAIN_NO_POCKET_SUPPORT), so site-level ambiguity was not observed; observed_status=OK_MULTI_POSITION_STABLE instead of expected UNKNOWN_AMBIGUOUS_LIGAND_POSITION.",
+    "CA RMSD min/max across positions=4.387201/4.399509 Å; > 4.0 Å domain-structure threshold, so domain_structurally_supported=False for 8/8 positions.",
+    "Selected primary pocket overlaps max=0.000000; below partial (0.20)/supported (0.50) support thresholds and domain structural support is false; classifier returns WEAK_DOMAIN_NO_POCKET_SUPPORT."
+   ],
+   "root_cause_split": {
+    "expectation_basis_issue": "Pre-registered ambiguity expectation assumed site-level disagreement without sufficient domain/pocket support; observed structural metrics are uniform and below domain structural thresholds, so the expected UNKNOWN_AMBIGUOUS_LIGAND_POSITION label is not supported.",
+    "classifier_or_engine_issue_identified": false,
+    "threshold_or_rewrite_change_made": false,
+    "existing_result_preserved": true
+   },
+   "unresolved_reason": null
+  }
+ }
+}

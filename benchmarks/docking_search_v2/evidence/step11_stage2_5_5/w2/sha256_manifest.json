@@ -1,0 +1,84 @@
+{
+ "schema_id": "betelgeuze.step11_stage2_5_5_w2_sha256_manifest/1.0.0",
+ "panel_id": "stage2_5_5_w2_independent_multiposition_v1",
+ "generated_at_utc": "2026-12-28T01:10:11Z",
+ "files": [
+  {
+   "path": "REPORT.ko.md",
+   "sha256": "cfe0e3900979a47f456776ed3d6d089b9a3acc704e8b75f44b167118540ad913",
+   "bytes": 43697
+  },
+  {
+   "path": "SELECTION_PROTOCOL.ko.md",
+   "sha256": "038fb6e11eb9d308bd422fb2bcbe098a687c3b93c55f2e331057546a6b43b33f",
+   "bytes": 14159
+  },
+  {
+   "path": "ambiguity_failure_analysis.json",
+   "sha256": "714f027b54034c5d15f5822e235a42c27c54a94fa6cccf6e759b8087356678b5",
+   "bytes": 19780
+  },
+  {
+   "path": "candidate_position_ledger.tsv",
+   "sha256": "9d17c1b30b3aaa7630635a7f7edd2c9ce7e35718aed1e74127b6943f30b8350a",
+   "bytes": 24935
+  },
+  {
+   "path": "independence_audit.json",
+   "sha256": "3cd06e081f29d4a86145040c2028e2a2246d483221bc987c581f9029eb254fe0",
+   "bytes": 70479
+  },
+  {
+   "path": "independence_audit.tsv",
+   "sha256": "088abd750584362bed2461fa0cf1061ca933a48774e0bc352fe5a0890b2a4a12",
+   "bytes": 12785
+  },
+  {
+   "path": "p0_tamper_counterexamples.tsv",
+   "sha256": "21724dc309a7aafd29d7a188a5d501c8d92b6dba24c28d82dac20d8a6aeadce1",
+   "bytes": 2013
+  },
+  {
+   "path": "p0_verification_run.log",
+   "sha256": "e7988ee34a42db2aab05b2d8e8ee583dc2019ec268ca16f701d0972578de6660",
+   "bytes": 6891
+  },
+  {
+   "path": "p0_verification_summary.json",
+   "sha256": "2f666a0e920b1292218760b295c3ee2617cf71fa68bde58467da1f54a0f148d0",
+   "bytes": 2131
+  },
+  {
+   "path": "pair_results.tsv",
+   "sha256": "2ad5a58d8408b2b7feb05f9482a25371596f5efe2ef3585b82fa858ff79ea602",
+   "bytes": 18446
+  },
+  {
+   "path": "panel_summary.json",
+   "sha256": "b1081b1946d22bd691408b811feb88d6711dffa02bd26b9448c3468fc061c357",
+   "bytes": 34904
+  },
+  {
+   "path": "position_results.tsv",
+   "sha256": "cd507691c0afb3b6ed5ae374fcc16ebc4964e71bfc6c2ae54fefd2ad70c1bc16",
+   "bytes": 95623
+  },
+  {
+   "path": "pre_registration.json",
+   "sha256": "0e5daf5238b325b59cf54f610d47606be7395f7ea1591aace096a5614880726a",
+   "bytes": 210822
+  },
+  {
+   "path": "w3_column_contract.json",
+   "sha256": "1e90e19ef8f7877a8affad60d1754d1a4da66f7dbf13d88810fe7cadb274bda7",
+   "bytes": 6662
+  },
+  {
+   "path": "w3_column_contract.md",
+   "sha256": "5c2a238d265928a15de27ce151a1ba26647b7f0155555b3f71fdad0fb6036c9b",
+   "bytes": 4749
+  }
+ ],
+ "file_count": 15,
+ "total_bytes": 568076
+}
