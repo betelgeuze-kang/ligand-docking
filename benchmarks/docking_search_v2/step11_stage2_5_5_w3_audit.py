@@ -35,6 +35,34 @@ LARGE_DIR = Path.home() / ".betelgeuze" / "benchmarks" / "step11_stage2_5_5" / "
 COMMITTED_EVIDENCE_DIR = EVIDENCE_DIR
 COMMITTED_EVIDENCE_JSON_S255 = EVIDENCE_DIR / "step11_stage2_5_5_w3_audit.json"
 COMMITTED_EVIDENCE_MD_S255 = EVIDENCE_DIR / "step11_stage2_5_5_w3_audit.md"
+COMMITTED_EVIDENCE_RELPATH = (
+    "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w3/"
+    "step11_stage2_5_5_w3_audit.json"
+)
+COMMITTED_EVIDENCE_MD_RELPATH = (
+    "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w3/"
+    "step11_stage2_5_5_w3_audit.md"
+)
+# The historical provenance stays frozen to the worktree that produced the
+# committed evidence.  Verification of a relocated copy must not compare the
+# copy root with this original path; instead it checks the relative repository
+# path and the physical file hashes independently.
+ORIGINAL_WORKTREE_PATH_S255 = "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w3"
+ORIGINAL_EVIDENCE_JSON_SHA256_S255 = (
+    "4d8c6a09b938677a0556587baf48f96d24ad76298450058b4b5366de3ccfee01"
+)
+ORIGINAL_EVIDENCE_MD_SHA256_S255 = (
+    "47dc534ff0d96e6f5b1322cacf37c71e3b9109f3b9d82dfe74e70d1e059774c0"
+)
+ORIGINAL_LARGE_ROOT_S255 = "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_5/w3"
+FROZEN_WORKTREE_METADATA_S255 = {
+    "base_commit": "f6d59002c2dc6b341de481e95820c6363e48feab",
+    "branch": "codex/step11-s25-w3-early",
+    "head_at_evidence_build": "f6d59002c2dc6b341de481e95820c6363e48feab",
+    "w2_locked_pre_registration_commit": "596293125b88d5c46addaefa9190f5da27f7fdc7",
+    "w2_locked_submission_commit": "efa60c2cb9629246a4b1e3166315144e0d83d77e",
+    "worktree_path": ORIGINAL_WORKTREE_PATH_S255,
+}
 LOCAL_W3_DETAIL_DIR = LARGE_DIR
 STAGE2_5_5_SCHEMA_ID = SCHEMA_ID
 W2_PREREG_COMMIT = "596293125b88d5c46addaefa9190f5da27f7fdc7"
@@ -2298,31 +2326,10 @@ BASE_COMMIT_S255 = "f6d59002c2dc6b341de481e95820c6363e48feab"
 
 
 def _worktree_metadata() -> dict[str, Any]:
-    branch = "codex/step11-s25-w3-early"
-    head = ""
-    try:
-        branch_run = subprocess.run(
-            ["git", "branch", "--show-current"], cwd=str(PROJECT_ROOT),
-            capture_output=True, text=True, check=False, timeout=5,
-        )
-        head_run = subprocess.run(
-            ["git", "rev-parse", "HEAD"], cwd=str(PROJECT_ROOT),
-            capture_output=True, text=True, check=False, timeout=5,
-        )
-        if branch_run.returncode == 0 and branch_run.stdout.strip():
-            branch = branch_run.stdout.strip()
-        if head_run.returncode == 0 and head_run.stdout.strip():
-            head = head_run.stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        pass
-    return {
-        "worktree_path": str(PROJECT_ROOT),
-        "branch": branch,
-        "base_commit": BASE_COMMIT_S255,
-        "head_at_evidence_build": head,
-        "w2_locked_pre_registration_commit": W2_PREREG_COMMIT,
-        "w2_locked_submission_commit": W2_SUBMISSION_COMMIT,
-    }
+    # Preserve the historical provenance verbatim.  The verifying copy may
+    # live at another root; that is checked separately through its relative
+    # path and physical file hashes.
+    return dict(FROZEN_WORKTREE_METADATA_S255)
 
 
 def write_evidence_artifacts(work_dir: Path | str | None = None) -> dict[str, Any]:
@@ -2775,7 +2782,15 @@ def verify_committed_evidence(
     path = Path(evidence_path)
     if not path.is_file():
         raise AuditError(f"missing committed evidence JSON: {path}")
-    evidence = json.loads(path.read_text(encoding="utf-8"))
+    raw_evidence_bytes = path.read_bytes()
+    resolved_root = PROJECT_ROOT.resolve()
+    resolved_path = path.resolve()
+    if not resolved_path.is_relative_to(resolved_root):
+        raise AuditError(f"evidence path escapes project root: {path}")
+    evidence_relative_path = resolved_path.relative_to(resolved_root).as_posix()
+    _require(evidence_relative_path == COMMITTED_EVIDENCE_RELPATH,
+             f"evidence relative path altered: {evidence_relative_path}")
+    evidence = parse_json_bytes(raw_evidence_bytes, "committed evidence JSON")
     _require(isinstance(evidence, Mapping), "evidence must be JSON object")
     ledger_rows = evidence.get("ledger_export")
     _require(isinstance(ledger_rows, list), "ledger_export missing")
@@ -2803,12 +2818,55 @@ def verify_committed_evidence(
                                                   "docking_allowed", "official_K_change_allowed")),
              "evidence claim flags altered")
     wm = evidence.get("worktree_metadata", {})
-    _require(wm.get("worktree_path") == str(PROJECT_ROOT), "worktree path metadata altered")
+    _require(isinstance(wm, Mapping), "worktree metadata missing")
+    _require(wm.get("worktree_path") == ORIGINAL_WORKTREE_PATH_S255,
+             "original worktree path provenance altered")
     _require(wm.get("branch") == "codex/step11-s25-w3-early", "branch metadata altered")
     _require(wm.get("base_commit") == BASE_COMMIT_S255, "base commit metadata altered")
+    _require(wm.get("head_at_evidence_build") == BASE_COMMIT_S255,
+             "evidence-build head provenance altered")
     _require(wm.get("w2_locked_pre_registration_commit") == W2_PREREG_COMMIT
              and wm.get("w2_locked_submission_commit") == W2_SUBMISSION_COMMIT,
              "locked W2 commit metadata altered")
+    _require(wm == FROZEN_WORKTREE_METADATA_S255,
+             "frozen original worktree provenance metadata altered")
+    committed_evidence_paths = evidence.get("committed_evidence_paths", {})
+    _require(isinstance(committed_evidence_paths, Mapping),
+             "committed evidence paths metadata missing")
+    _require(committed_evidence_paths.get("json")
+             == f"{ORIGINAL_WORKTREE_PATH_S255}/{COMMITTED_EVIDENCE_RELPATH}",
+             "original evidence JSON path provenance altered")
+    _require(committed_evidence_paths.get("markdown")
+             == f"{ORIGINAL_WORKTREE_PATH_S255}/{COMMITTED_EVIDENCE_MD_RELPATH}",
+             "original evidence markdown path provenance altered")
+
+    def _require_original_local_path(value: Any, name: str) -> Path:
+        candidate = Path(str(value))
+        _require(candidate.is_absolute(), f"{name}: local detail path must be absolute")
+        _require(".." not in candidate.parts, f"{name}: path traversal rejected")
+        try:
+            candidate.relative_to(Path(ORIGINAL_LARGE_ROOT_S255))
+        except ValueError as exc:
+            raise AuditError(f"{name}: local detail path escapes original large root") from exc
+        return candidate
+
+    for key in ("manifest_local", "ledger_tsv_local", "position_ledger_tsv_local",
+                "counterexample_ledger_tsv_local"):
+        _require_original_local_path(committed_evidence_paths.get(key),
+                                     f"committed_evidence_paths.{key}")
+    for container_name in ("manifest", "local_detail_manifest"):
+        container_obj = evidence.get(container_name, {})
+        if not isinstance(container_obj, Mapping):
+            continue
+        records = container_obj.get("files") if container_name == "local_detail_manifest" else (
+            container_obj.get("local_files"))
+        if isinstance(records, list):
+            for idx, record in enumerate(records):
+                if isinstance(record, Mapping):
+                    _require_original_local_path(
+                        record.get("path", ""),
+                        f"{container_name}[{idx}].path",
+                    )
     rr = evidence.get("review_response", {})
     _require(isinstance(rr, Mapping), "review_response missing")
     p0 = rr.get("p0_02_new17_independent_raw_recomputation", {})
@@ -2966,6 +3024,10 @@ def verify_committed_evidence(
     _require(canonical_sha256(manifest) == evidence.get("manifest_sha256"), "embedded manifest sha mismatch")
     local_files = manifest.get("local_files", [])
     _require(isinstance(local_files, list) and len(local_files) == 5, "manifest local file list altered")
+    local_detail_manifest = evidence.get("local_detail_manifest", {})
+    _require(isinstance(local_detail_manifest, Mapping)
+             and local_detail_manifest.get("files") == local_files,
+             "local detail manifest differs from embedded manifest")
     expected_role_hashes = {
         "unified_48_pair_ledger_tsv": hashlib.sha256(
             _tsv_text(LEDGER_COLUMNS, ledger_rows).encode("utf-8")).hexdigest(),
@@ -3040,10 +3102,14 @@ def verify_committed_evidence(
                  and synth_records[0].get("sha256") == hashlib.sha256(synth_bytes).hexdigest()
                  and int(synth_records[0].get("size", -1)) == len(synth_bytes),
                  "synthetic fixture manifest hash/size mismatch")
+    actual_evidence_sha256 = sha256_bytes(raw_evidence_bytes)
+    _require(actual_evidence_sha256 == ORIGINAL_EVIDENCE_JSON_SHA256_S255,
+             "evidence JSON physical file sha256 mismatch (file replacement detected)")
     checked_present: list[str] = []
     absent: list[str] = []
     for record in local_files:
-        fpath = Path(str(record.get("path", "")))
+        fpath = _require_original_local_path(record.get("path", ""),
+                                             f"manifest[{record.get('role')}].path")
         _strict_hex64(record.get("sha256"), f"manifest[{record.get('role')}].sha256")
         if fpath.is_file():
             _require(sha256_file(fpath) == record["sha256"],
@@ -3055,13 +3121,26 @@ def verify_committed_evidence(
             absent.append(str(fpath))
             if require_local_detail_files:
                 raise AuditError(f"required local detail file absent: {fpath}")
-    committed_md = Path(str(evidence.get("committed_evidence_paths", {}).get("markdown", COMMITTED_EVIDENCE_MD_S255)))
+    local_manifest_path_text = evidence.get("committed_evidence_paths", {}).get("manifest_local")
+    if local_manifest_path_text:
+        local_manifest_path = _require_original_local_path(
+            local_manifest_path_text, "committed_evidence_paths.manifest_local")
+        if local_manifest_path.is_file():
+            _require(sha256_file(local_manifest_path) == evidence.get("manifest_sha256"),
+                     "local detail manifest sha mismatch")
+    committed_md = PROJECT_ROOT / COMMITTED_EVIDENCE_MD_RELPATH
     if committed_md.is_file():
+        _require(sha256_file(committed_md) == ORIGINAL_EVIDENCE_MD_SHA256_S255,
+                 "committed markdown physical file sha256 mismatch (file replacement detected)")
         md_text = committed_md.read_text(encoding="utf-8")
         _require(evidence.get("status", "") in md_text, "committed MD missing status")
     return {
         "verified": True,
         "evidence_json": str(path),
+        "evidence_relative_path": evidence_relative_path,
+        "evidence_file_sha256": actual_evidence_sha256,
+        "origin_worktree_provenance_verified": True,
+        "verification_project_root": str(PROJECT_ROOT),
         "local_detail_files_verified": "verified_all" if checked_present and not absent else (
             "verified_present_subset" if checked_present else "skipped_ci_absent"),
         "local_detail_files_present": checked_present,

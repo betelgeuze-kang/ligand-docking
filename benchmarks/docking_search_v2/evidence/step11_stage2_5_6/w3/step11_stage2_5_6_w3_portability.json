@@ -1,0 +1,71 @@
+{
+  "defect_reproduction": {
+    "command": "python3 -m pytest -q tests/unit/test_step11_stage2_5_5_w3_audit.py::test_clean_committed_evidence_recomputes_and_passes tests/unit/test_step11_stage2_5_5_w3_audit.py::test_cli_check_returns_zero_on_clean_evidence",
+    "error": "step11_stage2_5_5_w3_audit.AuditError: worktree path metadata altered",
+    "exit_code": 1,
+    "failing_tests": [
+      "test_clean_committed_evidence_recomputes_and_passes",
+      "test_cli_check_returns_zero_on_clean_evidence"
+    ],
+    "failure_location": "benchmarks/docking_search_v2/step11_stage2_5_5_w3_audit.py:2806",
+    "result": "2 failed in 0.43s",
+    "root": "/tmp/s254-review-96SI2Dfq/combined-latest",
+    "root_cause": "Verifier required frozen worktree_metadata.worktree_path == str(PROJECT_ROOT), which fails when the repository is copied to another root."
+  },
+  "file_hashes": {
+    "frozen_evidence_json": "4d8c6a09b938677a0556587baf48f96d24ad76298450058b4b5366de3ccfee01",
+    "frozen_evidence_md": "47dc534ff0d96e6f5b1322cacf37c71e3b9109f3b9d82dfe74e70d1e059774c0",
+    "portability_script": "d221857a00320e64d9422e44cdec61b4b8b522f305d08160f094fabb530ce250",
+    "portability_test": "84c0eea168702e2f029aa2a16ab38d1f73d56d4da8914fcdd7d78c78f93c44e7"
+  },
+  "fix": {
+    "frozen_provenance": "worktree_metadata is frozen to original worktree path, branch, base commit, evidence-build head commit, and pinned W2 commit metadata.",
+    "local_detail_paths": "All committed local paths must be absolute, contain no .. traversal, and remain under the frozen original large-detail root.",
+    "metadata_reproducibility": "Evidence writer emits frozen historical worktree metadata; verifier checks both original metadata and copy-local hash/relative path independently.",
+    "path_escape_protection": "Paths outside PROJECT_ROOT, symlinks resolving outside, and .. traversal are rejected fail-closed.",
+    "physical_hashes": "Evidence JSON and Markdown copies are verified against pinned original file SHA-256; present local detail files are verified against manifest SHA-256 and size; traversal paths are rejected.",
+    "relocated_copy_check": "Evidence path resolved relative to current PROJECT_ROOT must equal benchmark/docking_search_v2/evidence/step11_stage2_5_5/w3/step11_stage2_5_5_w3_audit.json and must remain inside PROJECT_ROOT."
+  },
+  "non_sealing_guards": {
+    "G4_STATUS": "BLOCKED",
+    "G6_STATUS": "BLOCKED",
+    "STAGE2_TRAINING_AUTHORIZED": false,
+    "claim_flags": {
+      "docking_allowed": false,
+      "inference_allowed": false,
+      "new_criterion_application_authorized": false,
+      "official_K_change_allowed": false,
+      "sealing_allowed": false,
+      "training_allowed": false
+    },
+    "official_K": 101,
+    "vault_sealed": false
+  },
+  "original_evidence_json_sha256": "4d8c6a09b938677a0556587baf48f96d24ad76298450058b4b5366de3ccfee01",
+  "original_evidence_markdown_sha256": "47dc534ff0d96e6f5b1322cacf37c71e3b9109f3b9d82dfe74e70d1e059774c0",
+  "original_provenance_frozen": true,
+  "original_worktree_path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w3",
+  "previous_commit": "973a3c29f1b85c52800d28c3e7e16a560aa5635d",
+  "schema_id": "betelgeuze.step11_stage2_5_6.w3.portability/1.0.0",
+  "stage": "Stage 2.5.6 W3",
+  "status": "PORTABILITY_FIX_VERIFIED_REVIEW_ONLY",
+  "task": "W3 path-portability fix for frozen Stage 2.5.5 audit",
+  "verification": {
+    "command": "python3 -m pytest -q tests/unit/test_step11_stage2_5_6_w3_portability.py tests/unit/test_step11_stage2_5_5_w3_audit.py tests/unit/test_step11_stage2_5_5_w3_approval_integration.py",
+    "relocated_root_verification": "verified=true; raw_recomputation_verified=true; origin_worktree_provenance_verified=true; relative_path=benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w3/step11_stage2_5_5_w3_audit.json; evidence_file_sha256=4d8c6a09b938677a0556587baf48f96d24ad76298450058b4b5366de3ccfee01",
+    "result": "28 passed in 10.17s",
+    "ruff": "python3 -m ruff check benchmarks/docking_search_v2/step11_stage2_5_5_w3_audit.py tests/unit/test_step11_stage2_5_6_w3_portability.py -> All checks passed!"
+  },
+  "verified_fail_closed_cases": [
+    "original worktree path provenance mutation",
+    "evidence path outside project root",
+    "semantically identical evidence reserialization (physical file hash replacement)",
+    "committed manifest_local path traversal",
+    "local_detail_manifest/embedded manifest path traversal",
+    "replaced markdown file"
+  ],
+  "w2_locked_pins": {
+    "pre_registration_commit": "0f0bd68e70b773014c40ff54db65a6381bfcd534",
+    "submission_commit": "b88c064406327c8b1d4f8b048be3d5b64ab664b9"
+  }
+}
