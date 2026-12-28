@@ -940,3 +940,11 @@ class TestCommittedEvidence:
             assert Path(meta["path"]).name == filename
             assert path.stat().st_size == meta["bytes"]
             assert _sha256(path) == meta["sha256"]
+
+
+
+def test_shared_atoms_belong_to_each_alternate():
+    shared = [{"altloc": ".", "element": "C"}, {"altloc": "", "element": "C"}]
+    atoms = shared + [{"altloc": alt, "element": "O"} for alt in ("A", "B")]
+    assert audit.select_altloc_atoms(atoms, 3) == (shared + [atoms[2]], "altloc_A")
+    assert audit.select_altloc_atoms(atoms, 2) == (shared + [atoms[2]], "altloc_A")

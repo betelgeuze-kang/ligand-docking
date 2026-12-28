@@ -3884,6 +3884,12 @@ def verify_committed_evidence(
         fresh["stage_lineage"]["audit_2_5_8"]["audit_protocol_sha256"] = sha256_file(protocol_path)
         if stored_json != fresh:
             raise AuditError("stored audit JSON differs from deterministic independent recomputation")
+        with tempfile.TemporaryDirectory() as tmp:
+            rendered = Path(tmp)
+            write_evidence(fresh, rendered, protocol_path=protocol_path)
+            for name in (PANEL_TSV_NAME, LIGAND_TSV_NAME, COPY_TSV_NAME, REPORT_MD_NAME):
+                if (evidence_dir / name).read_bytes() != (rendered / name).read_bytes():
+                    raise AuditError(f"export differs from deterministic recomputation: {name}")
     return {
         "verified": True,
         "manifest": str(manifest_path),

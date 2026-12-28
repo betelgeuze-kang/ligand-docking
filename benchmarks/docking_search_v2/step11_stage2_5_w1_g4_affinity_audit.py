@@ -1097,6 +1097,7 @@ def strict_audit_hit_from_cif(
         ligand_instances: list[dict[str, Any]] = []
         positions_by_hash: dict[str, set[int]] = defaultdict(set)
         valid_instance_found = False
+        any_mapped = False
         any_matching_chain = False
         any_contact = False
         for inst_key in sorted(info["ligand_residues"]):
@@ -1159,7 +1160,7 @@ def strict_audit_hit_from_cif(
                     mapped = map_entity_contact_indices_to_target(ent_idxs, m)
                     if not mapped:
                         continue
-                    positions_by_hash[m["target_sequence_sha256"]].update(mapped)
+                    any_mapped = True
                     instance_matches.append(
                         {
                             "label_asym_id": label_asym,
@@ -1180,6 +1181,10 @@ def strict_audit_hit_from_cif(
             )
             if inst_valid:
                 valid_instance_found = True
+                for entry in instance_matches:
+                    if "match" in entry:
+                        key = entry["match"]["target_sequence_sha256"]
+                        positions_by_hash[key].update(entry["contact_positions"])
             ligand_instances.append(
                 {
                     "instance_key": list(inst_key),
@@ -1205,7 +1210,7 @@ def strict_audit_hit_from_cif(
             reason = "no_polymer_contact_within_5A"
         elif not any_matching_chain:
             reason = "no_ligand_contacting_chain_sequence_match"
-        elif not positions_by_hash:
+        elif not any_mapped:
             reason = "contact_positions_not_mappable_to_target"
         elif not valid_instance_found:
             reason = "ligand_instance_heavy_atom_count_or_contact_mismatch"

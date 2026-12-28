@@ -800,23 +800,23 @@ def parse_cif_for_ligands(path: Path, target_comp_ids: set[str]) -> dict[str, An
 
 
 def select_altloc_atoms(atoms: Sequence[Mapping[str, Any]], expected_heavy: int) -> tuple[list[Mapping[str, Any]], str]:
-    main = [a for a in atoms if a.get("altloc") in ("", ".", "?")]
+    main = [a for a in atoms if str(a.get("altloc") or "").strip() in ("", ".", "?")]
     by_alt: dict[str, list[Mapping[str, Any]]] = collections.defaultdict(list)
     for atom in atoms:
         alt = str(atom.get("altloc") or "").strip()
         if alt not in ("", ".", "?"):
             by_alt[alt].append(atom)
     candidates: list[tuple[str, list[Mapping[str, Any]]]] = []
-    if main:
+    if main and not by_alt:
         candidates.append(("main", main))
     for alt in sorted(by_alt):
-        candidates.append((f"altloc_{alt}", by_alt[alt]))
+        candidates.append((f"altloc_{alt}", main + by_alt[alt]))
     if not candidates:
         return [], "empty"
     for label, group in candidates:
         if len(group) == expected_heavy:
             return group, label
-    # Fall back to the first candidate (with main preferred) for accurate rejection.
+    # Fall back to the first candidate for accurate rejection.
     return candidates[0][1], candidates[0][0]
 
 

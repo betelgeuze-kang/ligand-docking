@@ -742,3 +742,26 @@ class TestPortableEvidencePaths:
             pytest.skip("symlinks are not available in this environment")
         with pytest.raises(ValueError, match="escapes trusted root"):
             _resolve_evidence_file(evidence["evidence_files"]["clean_groups_csv"], "clean_groups_csv", root=relocated)
+
+
+
+def test_incomplete_copy_cannot_add_contact_positions(tmp_path):
+    seq = "ACDEFGHIKLMNPQRSTVWY"
+    a, b = ("LIG", "A"), ("LIG", "B")
+    parsed = {
+        "ligand_residues": {
+            a: [{"x": x, "y": 0, "z": 0} for x in (0, 1)],
+            b: [{"x": 20, "y": 0, "z": 0}],
+        },
+        "ligand_heavy_atom_counts": {a: 2, b: 1},
+        "polymer_atoms": {"P": [(0, 0, 0, 0), (1, 20, 0, 0)]},
+        "entity_for_asym": {"P": "1"},
+        "entity_sequences": {"1": seq},
+        "chain_to_auth": {},
+    }
+    spec = {"comp_id": "LIG", "record_id": "r", "expected_heavy_atoms": 2,
+            "target_sequences_by_hash": {"t": seq}}
+    hit, = audit.strict_audit_hit_from_cif("1ABC", tmp_path, [spec], parsed)
+    assert hit["valid"]
+    assert hit["contact_positions_by_target_hash"] == {"t": [0]}
+    assert [x["valid"] for x in hit["ligand_instances"]] == [True, False]

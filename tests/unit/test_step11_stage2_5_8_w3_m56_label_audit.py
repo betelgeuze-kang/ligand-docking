@@ -602,3 +602,15 @@ def test_saved_branch_present_local_copy_missing_fails_closed(
             )
     finally:
         target.write_bytes(original)
+
+
+
+@pytest.mark.parametrize("name", [
+    audit.PANEL_TSV_NAME, audit.LIGAND_TSV_NAME, audit.COPY_TSV_NAME, audit.REPORT_MD_NAME,
+])
+def test_rehashed_export_must_match_recomputation(tmp_path, name):
+    evdir = _copy_evidence(tmp_path)
+    (evdir / name).write_bytes(b"unrelated")
+    _sync_manifest(evdir)
+    with pytest.raises(audit.AuditError, match="export differs"):
+        audit.verify_committed_evidence(evdir, audit.DEFAULT_RAW_DIR, check_recompute=True)
