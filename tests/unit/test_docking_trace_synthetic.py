@@ -153,3 +153,46 @@ def test_complete_chain_from_root_through_output():
         None, "input", "c3_input", "c3_w1_s0", "c3_w1_s1", "c3_w1_s1_cluster",
         *["c3_w1_s1_polish"] * 4,
     ]
+
+
+def test_selection_snapshot_precedes_in_place_post_relaxation():
+    # Guard the real call order without executing a docking run.
+    source = inspect.getsource(run_docking_pipeline)
+    selected = source.index("evaluated_top = evaluated[")
+    snapshot = source.index("trace_state.record_evaluated(", selected)
+    relax = source.index("run_post_relax_top_k(", selected)
+    output = source.index("trace_state.record_final_outputs(", selected)
+    assert selected < snapshot < relax < output
+
+    t = trace(10)
+    evaluated = [
+        {
+            "candidate_id": "selected",
+            "coordinates": [[1.0, 2.0, 3.0]],
+            "validity": {"valid": False, "blockers": ["clash"]},
+            "score": 2.0,
+        },
+        {"candidate_id": "excluded", "score": 3.0},
+    ]
+    evaluated_top = evaluated[:1]
+    t.record_evaluated(evaluated, evaluated_top)
+    pose = evaluated_top[0]
+    pose["coordinates"][0][0] = 4.0
+    pose["validity"]["valid"] = True
+    pose["validity"]["blockers"].clear()
+    pose["score"] = 1.0
+    ranking = [{k: v for k, v in pose.items() if k != "coordinates"}]
+    t.record_final_outputs(evaluated_top, ranking)
+
+    events = t.finalize(r4_requested=False)["events"]
+    _, candidate, cut, _, rejected, final = events
+    assert cut["accepted"] and not rejected["accepted"]
+    for event in (candidate, cut):
+        assert event["coordinates"] == [[1.0, 2.0, 3.0]]
+        assert not event["validity"]["valid"]
+        assert event["validity"]["blockers"] == ["clash"]
+        assert event["score"] == 2.0
+    assert final["coordinates"] == [[4.0, 2.0, 3.0]]
+    assert final["validity"]["valid"]
+    assert final["validity"]["blockers"] == []
+    assert final["score"] == 1.0

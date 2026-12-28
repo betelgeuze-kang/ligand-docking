@@ -6744,6 +6744,10 @@ def run_docking_pipeline(
                 evaluated.sort(key=_evaluated_sort_key)
             all_evaluated_count = len(evaluated)
             evaluated_top = evaluated[: min(top_k, len(evaluated))]
+            if trace_state is not None:
+                # The slice shares pose dictionaries with evaluated. Snapshot
+                # selection before relaxation rewrites coordinates and validity.
+                trace_state.record_evaluated(evaluated, evaluated_top)
             if post_relax:
                 from betelgeuze_engine_v2.docking.post_relax import (
                     run_post_relax_top_k,
@@ -6864,7 +6868,6 @@ def run_docking_pipeline(
                 ranking.append(entry)
 
             if trace_state is not None:
-                trace_state.record_evaluated(evaluated, evaluated_top)
                 if rescorer_r4_summary is not None:
                     trace_state.record_r4(evaluated_top)
                 trace_state.record_final_outputs(evaluated_top, ranking)
