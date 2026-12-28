@@ -1,0 +1,210 @@
+{
+  "schema_id": "betelgeuze.step11_stage2_5_8_w2_p0_3_preanalysis_protocol/1.0.0",
+  "task_id": "stage2_5_8_w2_p0_3_position_dependency_abstention_audit_v1",
+  "stage": "2.5.8",
+  "worker": "W2",
+  "status": "FROZEN_BEFORE_DERIVED_ANALYSIS",
+  "written_at_utc": "2026-12-28T06:06:00Z",
+  "scope_statement": {
+    "post_hoc": true,
+    "note": "M56 frozen results and the Stage 2.5.7 central review were already available when this protocol was written. This document freezes derived-analysis rules and denominators before running the P0-3 derived analysis; it is not a new pre-registration of the M56 data and is not a new official criterion.",
+    "no_threshold_tuning": true,
+    "no_site_or_combination_reselection": true,
+    "no_official_rule_replacement": true,
+    "existing_results_preserved": "M56 8 pairs / 88 selected positions, gate 6/8, label 4/8, joint 4/8; M55 17 pairs / 104 selected positions, archived results unchanged."
+  },
+  "frozen_inputs": {
+    "m56_pre_registration.json": "f39f96e3f4d1469cdadef1972dfb40cd3348682799bf554bae1f1b82a15e10c0",
+    "m56_pair_results.tsv": "7727fd84ab8f9b6cc26a5608a56286f34211bb3f80d69cf1698b47b15754c3f8",
+    "m56_position_results.tsv": "44a92eb7318fd467e265340cc865a8b6af06c76187f30268db1f2ddb5a5aa797",
+    "m56_candidate_position_ledger.tsv": "6c67f2940c67645ae3cebff8097729861940421dcff3045802ff78e2fc9beed5",
+    "m56_sha256_manifest.json": "963a75570c15f68be7b9e17ac58bccea7aa227287c18ed0dd9548e9709765c81",
+    "m55_pre_registration.json": "0e5daf5238b325b59cf54f610d47606be7395f7ea1591aace096a5614880726a",
+    "m55_pair_results.tsv": "2ad5a58d8408b2b7feb05f9482a25371596f5efe2ef3585b82fa858ff79ea602",
+    "m55_position_results.tsv": "cd507691c0afb3b6ed5ae374fcc16ebc4964e71bfc6c2ae54fefd2ad70c1bc16",
+    "m55_sha256_manifest.json": "752bae7cd58063234097e821993b2e94267ac1f858c9f4534a238fdd9595dd7d",
+    "raw_alignment_anchors": {
+      "M56_P01": {
+        "query.fasta": "512328cc9a1b34648c83e3a9d5d76c61ffa915c4d7cf69ef9cccb50bc8fe44ef",
+        "reference.fasta": "e2b73bda38407f39ff4761c043391c87613e6cd000ca80971b776129d5e134a2",
+        "original.tsv": "adf880746a2e9415466167c8fc6367561e97e80a9da6d51b72c8f68bd4cafc08",
+        "extended.tsv": "56a85cc3df394f799141f9bdd86647ee8e0f5b2170dd6115aea7a2a790a83d1c"
+      },
+      "M56_P02": {
+        "query.fasta": "a565c73324b04fb6d8aace61a0d7ed19dde80111e430932cadfc88b74be10b26",
+        "reference.fasta": "5242c408e0074862da42c76af8a1ed4466a971f51e7b1521dfbeac70d5a93f39",
+        "original.tsv": "db2e7afadb55920767c7d9f9952a1cb8fddc12e58b71ff276492c2db1914e2b7",
+        "extended.tsv": "3dd20b0452dbbff3e8fd91d2ac19996c02f8ce5c09689659fc481b3a7dac1403"
+      }
+    }
+  },
+  "fixed_denominators": {
+    "m56": {
+      "pair_records": 8,
+      "position_rows": 88,
+      "selected_for_primary_true": 88,
+      "selected_for_primary_false": 0,
+      "unique_pdb_pairs": 8,
+      "expected_label_counts": {
+        "UNKNOWN_AMBIGUOUS_LIGAND_POSITION": 3,
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 3,
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 1,
+        "NO_DOMAIN_HIT": 1
+      },
+      "success_rule_counts": {
+        "exact_expected_call": 6,
+        "multiposition_positive_support": 2
+      },
+      "focus_pairs": {
+        "M56_P01": {"query_site_count": 3, "reference_site_count": 3, "selected_position_rows": 9},
+        "M56_P02": {"query_site_count": 4, "reference_site_count": 2, "selected_position_rows": 8}
+      }
+    },
+    "m55": {
+      "pair_records": 17,
+      "position_rows": 134,
+      "selected_for_primary_true": 104,
+      "selected_for_primary_false": 30,
+      "unique_pdb_pairs": 13,
+      "expected_label_counts": {
+        "SUPPORTED_DOMAIN_POCKET_OVERLAP": 10,
+        "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 3,
+        "UNKNOWN_AMBIGUOUS_LIGAND_POSITION": 2,
+        "NO_DOMAIN_HIT": 2
+      },
+      "success_rule_counts": {
+        "exact_expected_call": 9,
+        "multiposition_positive_support": 8
+      }
+    },
+    "combined_controls": {
+      "pair_records": 25,
+      "expected_positive_pairs": 13,
+      "expected_nonpositive_pairs": 12,
+      "expected_nonpositive_split": {"expected_unknown_abstention": 5, "expected_definite_negative": 7},
+      "multiposition_positive_support_pairs": 10,
+      "exact_expected_call_pairs": 15,
+      "selected_position_rows": 192
+    }
+  },
+  "analysis_units_and_definitions": {
+    "pair_level_independent_unit": "structural pair/target group; gate_pass, label agreement and joint success are always reported on pair denominator, never on site-combination denominator",
+    "site_combination_unit": "Cartesian query-site x reference-site row; descriptive only and not treated as independent replicate",
+    "frozen_position_calls": [
+      "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "INDETERMINATE_WEAK_DOMAIN_POCKET",
+      "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+      "NO_DOMAIN_HIT",
+      "NONCONTACT_CANDIDATE_CHAIN",
+      "UNRESOLVED_DATA"
+    ],
+    "position_call_sets": {
+      "supported": ["SUPPORTED_DOMAIN_POCKET_OVERLAP"],
+      "partial": ["PARTIAL_DOMAIN_POCKET_OVERLAP"],
+      "weak_or_indeterminate": ["INDETERMINATE_WEAK_DOMAIN_POCKET", "WEAK_DOMAIN_NO_POCKET_SUPPORT", "UNRESOLVED_DATA"],
+      "aligned_no_pocket": ["DOMAIN_ALIGNED_NO_POCKET_OVERLAP"],
+      "no_domain_hit": ["NO_DOMAIN_HIT"],
+      "noncontact": ["NONCONTACT_CANDIDATE_CHAIN"]
+    },
+    "position_support_definition": "selected position primary_call == SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "position_support_denominator": "selected_for_primary == True position rows for the pair (M56: 88; M55: 104); unselected rows are retained in the audit inventory and excluded from pair support fraction",
+    "position_support_fraction": "n_supported_selected / n_selected_for_primary_position_rows",
+    "pair_observed_abstention_definition": "observed_primary_label starts with UNKNOWN_",
+    "expected_positive_definition": "expected_primary_call == SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "expected_nonpositive_definition": "expected_primary_call != SUPPORTED_DOMAIN_POCKET_OVERLAP",
+    "gate_success_definition": "frozen pair_results.gate_pass is true under the pre-registered success_rule_id",
+    "label_success_definition": "observed_primary_label == expected_primary_call",
+    "joint_success_definition": "gate_success AND label_success",
+    "position_uncertainty_definition": "position primary_call in weak_or_indeterminate or partial; definite negative calls are aligned_no_pocket/no_domain_hit/noncontact"
+  },
+  "dependency_metric_definitions": {
+    "naive_cartesian_combinations": "q_sites * r_sites",
+    "non_reused_one_to_one_site_pair_upper_bound": "min(q_sites, r_sites) under an unverified one-to-one site matching",
+    "pair_level_independent_upper_bound": 1,
+    "site_reuse": "each unique query site is reused across every reference site and each unique reference site is reused across every query site",
+    "row_and_column_marginals": "supported counts and fractions per unique query site and per unique reference site",
+    "support_axis_concentration": {
+      "query_site_share": "max over query sites of supported_cells(query_site) / total_supported_cells (0 if total_supported_cells == 0)",
+      "reference_site_share": "max over reference sites of supported_cells(reference_site) / total_supported_cells (0 if total_supported_cells == 0)",
+      "max_site_pairing_share": "max single-cell share of supported cells"
+    },
+    "leave_one_query_site_out": "remove all cells for one query site; report remaining calls, supported fraction, consensus label, whether frozen pair label flips",
+    "leave_one_reference_site_out": "remove all cells for one reference site; report remaining calls, supported fraction, consensus label, whether frozen pair label flips",
+    "leave_one_cell_out": "remove one cell at a time; report min/max supported fraction and list cells whose removal flips the frozen consensus label",
+    "consensus_label_rule_for_diagnostics": "all remaining calls SUPPORTED -> SUPPORTED; all remaining calls identical other call -> that call; remaining calls mixed -> UNKNOWN_AMBIGUOUS_LIGAND_POSITION; no remaining calls -> UNRESOLVED_DATA",
+    "cell_removal_counts": {
+      "cells_to_delete_for_uniform_any_call": "n_cells - max(count per distinct call)",
+      "cells_to_delete_for_uniform_supported": "n_non_supported_cells",
+      "cells_needing_support_for_all_supported": "n_non_supported_cells"
+    }
+  },
+  "control_policy_comparison": {
+    "purpose": "post-hoc sensitivity and false-positive/abstention cost comparison on existing frozen controls; none of R2-R5 is adopted as an official criterion",
+    "policies": {
+      "R0_frozen_gate_pass": "frozen pair_results.gate_pass",
+      "R1_frozen_label_supported": "observed_primary_label == SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "R2_unanimous_selected_supported": "all selected position calls are SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "R3_any_selected_supported": "at least one selected position call is SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "R4_strict_majority_selected_supported": "2 * n_supported_calls > n_selected_calls (ties are not positive)",
+      "R5_frozen_gate_and_label_supported": "gate_pass AND observed_primary_label == SUPPORTED_DOMAIN_POCKET_OVERLAP"
+    },
+    "evaluation_denominators": "M56 8 pairs; M55 17 pairs; combined 25 pairs; expected-positive 13; expected-nonpositive 12 (expected unknown 5, expected definite negative 7); also stratify multiposition_positive_support 10 and exact_expected_call 15",
+    "reported_metrics": [
+      "n_pairs",
+      "expected_positive_n",
+      "expected_nonpositive_n",
+      "tp",
+      "fn",
+      "fp",
+      "tn",
+      "sensitivity",
+      "false_positive_rate",
+      "fp_on_expected_unknown",
+      "fp_on_expected_definite_negative",
+      "fn_observed_unknown",
+      "fn_observed_definite_negative"
+    ],
+    "denominator_zero_rule": "report null and mark denominator_zero rather than imputing zero"
+  },
+  "abstention_audit_definitions": {
+    "abstention_trigger": "pair observed_primary_label starts with UNKNOWN_ or observed_status starts with UNKNOWN_ or observed_call is UNRESOLVED_DATA",
+    "heterogeneous_position_calls": "distinct selected primary_call labels > 1",
+    "gate_pass_while_label_abstains": "gate_pass true and pair observed_primary_label starts with UNKNOWN_",
+    "reported_strata": "M56, M55, combined; multiposition_positive_support subset; exact_expected_call subset"
+  },
+  "independent_validation_sample_conditions_proposed": {
+    "status": "proposal_only_not_adopted_official_standard",
+    "unit_requirement": "one independent structural pair and target group per pair-level observation; site combinations are never counted as independent samples; pre-register expected labels and rule before outcome",
+    "clopper_pearson_zero_failure_bounds": {
+      "one_sided_95_lower_ge_0.90_min_n": 29,
+      "one_sided_95_lower_ge_0.95_min_n": 59,
+      "two_sided_95_lower_ge_0.90_min_n": 36,
+      "two_sided_95_lower_ge_0.95_min_n": 72,
+      "one_sided_95_upper_le_0.10_min_n": 29,
+      "one_sided_95_upper_le_0.05_min_n": 59,
+      "two_sided_95_upper_le_0.10_min_n": 36,
+      "two_sided_95_upper_le_0.05_min_n": 72
+    },
+    "proposed_minimums": [
+      "At least 36 independent expected-positive structural pairs for a two-sided 95% Clopper-Pearson lower bound >=0.90 sensitivity only if zero failures occur, or 72 for >=0.95; one-sided 95% equivalents are 29 and 59.",
+      "At least 36 independent expected-nonpositive structural pairs for a two-sided 95% upper bound <=0.10 false-positive rate only if zero false positives occur, or 72 for <=0.05; one-sided 95% equivalents are 29 and 59.",
+      "Include at least 36 independent expected-ambiguous pairs separately (not counted as definite negatives) if claiming a <=0.10 unexpected-positive rate with two-sided 95% zero-failure bound; predefine ambiguous/abstention expected stratum before outcome.",
+      "Pair-level strata (multiposition positive, ambiguity, definite negative) must be met separately; pooled site-combination counts cannot satisfy these bounds."
+    ]
+  },
+  "stop_failure_and_abstention_conditions": {
+    "stop_closed": [
+      "Any frozen input SHA256 mismatch or upstream manifest mismatch.",
+      "Any missing, duplicate, extra, or unclassified pair/position row; denominators not matching this protocol.",
+      "Any selected_for_primary count mismatch against pair selected_site_combination_count.",
+      "Any selected site-call consensus label mismatch against pair observed_primary_label or pair gate_pass / expected label inconsistency.",
+      "Any unknown position call or nonnumeric threshold field.",
+      "Any local raw alignment anchor mismatch when local cache is present; absent local cache is recorded as unavailable and not invented."
+    ],
+    "abstention_preservation": "UNKNOWN observed labels and unresolved data remain reported as abstentions and are never converted to positives or negatives.",
+    "failure_reporting": "gate failure, label mismatch, unexpected abstention, false positives and false negatives are reported in fixed denominators and never repaired or dropped.",
+    "output_boundary": "frozen M56/M55 results are reported separately from post-hoc diagnostics R2-R5 and sample-size proposals; no new official threshold or rule is adopted."
+  }
+}
