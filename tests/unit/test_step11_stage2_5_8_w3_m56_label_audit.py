@@ -320,3 +320,285 @@ def test_denominator_composite_key_and_row_tamper_fail_closed(pinned_context):
         pair_256, pos_256, pair_257_w2, pos_257_w2, pair_257_w3, pos_257_w3, {}
     )
     assert out["pair_count"] == 8 and out["position_count"] == 88
+
+
+def _make_isolated_root(
+    base: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    include_w2: bool,
+) -> Path:
+    """Build an isolated frozen-evidence root with real Git history access."""
+    source_evidence = Path(audit.DEFAULT_EVIDENCE_DIR)
+    root = base / ("integration_root" if include_w2 else "saved_like_root")
+    root.mkdir()
+    git_dir = subprocess.check_output(
+        ["git", "-C", str(REPO_ROOT), "rev-parse", "--absolute-git-dir"],
+        text=True,
+    ).strip()
+    (root / ".git").write_text(f"gitdir: {git_dir}\n", encoding="utf-8")
+    for commit, rel_path, _sha, _size in audit.FROZEN_EVIDENCE_FILES:
+        if not include_w2 and "/w2/" in rel_path:
+            continue
+        data = audit.git_object_bytes(commit, rel_path)
+        target = root / rel_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    evidence_target = root / audit.EVIDENCE_DIR_REL
+    shutil.copytree(source_evidence, evidence_target)
+    monkeypatch.setattr(audit, "ROOT", root)
+    monkeypatch.setattr(audit, "DEFAULT_EVIDENCE_DIR", evidence_target)
+    return root
+
+
+@pytest.fixture
+def isolated_integration_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    return _make_isolated_root(tmp_path, monkeypatch, include_w2=True)
+
+
+@pytest.fixture
+def saved_like_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    return _make_isolated_root(tmp_path, monkeypatch, include_w2=False)
+
+
+def test_integration_environment_local_copy_provenance_reproduces_11_diffs(
+    isolated_integration_root: Path,
+):
+    stored_path = audit.DEFAULT_EVIDENCE_DIR / audit.JSON_NAME
+    before_sha = hashlib.sha256(stored_path.read_bytes()).hexdigest()
+    stored = json.loads(stored_path.read_text(encoding="utf-8"))
+    stored_entries = stored["pinned_commits"]["frozen_evidence_files"]
+    assert len(stored_entries) == 16
+    saved_states = [entry["local_copy"] for entry in stored_entries]
+    assert saved_states[:11] == ["absent_on_branch"] * 11
+    assert saved_states[11:] == ["present_and_matching"] * 5
+
+    observation = audit.verify_frozen_evidence_local_copies()
+    assert observation["saved_branch_local_copy_counts"] == {
+        "absent_on_branch": 11,
+        "present_and_matching": 5,
+    }
+    assert observation["verification_environment_local_copy_counts"] == {
+        "present_and_matching": 16
+    }
+    observed = [
+        entry["verification_environment_local_copy"]
+        for entry in observation["entries"]
+    ]
+    assert observed == ["present_and_matching"] * 16
+
+    # Reproduce central diff.log independently: conflating saved-branch state
+    # with the integration environment's file presence yields exactly the same
+    # 11 local_copy diffs, all on W2 files that were absent when 2.5.8 was saved.
+    legacy_diff_json_paths = [
+        f"/pinned_commits/frozen_evidence_files/{index}/local_copy"
+        for index, (saved, host) in enumerate(zip(saved_states, observed))
+        if saved != host
+    ]
+    assert legacy_diff_json_paths == [
+        f"/pinned_commits/frozen_evidence_files/{index}/local_copy"
+        for index in range(11)
+    ]
+    assert len(legacy_diff_json_paths) == 11
+    assert all("/w2/" in stored_entries[index]["path"] for index in range(11))
+    assert all(
+        entry["saved_branch_local_copy"]
+        == stored_entries[index]["local_copy"]
+        for index, entry in enumerate(observation["entries"])
+    )
+
+    result = audit.verify_committed_evidence(
+        audit.DEFAULT_EVIDENCE_DIR, audit.DEFAULT_RAW_DIR, check_recompute=True
+    )
+    assert result["verified"] is True
+    assert result["deterministic_recompute_verified"] is True
+    assert result["stored_pinned_provenance_full_field_verified"] is True
+    assert result["saved_branch_local_copy_provenance"]["snapshot_commit"] == (
+        audit.COMMIT_FROZEN_2_5_8_SAVED_BRANCH_SNAPSHOT
+    )
+    assert result["saved_branch_local_copy_provenance"]["counts"] == {
+        "absent_on_branch": 11,
+        "present_and_matching": 5,
+    }
+    assert result["local_copy_environment"]["saved_branch_snapshot_commit"] == (
+        audit.COMMIT_FROZEN_2_5_8_SAVED_BRANCH_SNAPSHOT
+    )
+    assert result["local_copy_environment"]["saved_branch_local_copy_counts"] == {
+        "absent_on_branch": 11,
+        "present_and_matching": 5,
+    }
+    assert (
+        result["local_copy_environment"][
+            "verification_environment_local_copy_counts"
+        ]
+        == {"present_and_matching": 16}
+    )
+    assert (
+        result["local_copy_environment"][
+            "all_extant_copies_match_pinned_git_blobs"
+        ]
+        is True
+    )
+    # Fresh payload matches frozen stored JSON exactly in the integration
+    # environment; the runtime observation is not injected into the payload.
+    fresh = audit.build_audit_payload(audit.DEFAULT_RAW_DIR)
+    assert fresh == stored
+    assert hashlib.sha256(stored_path.read_bytes()).hexdigest() == before_sha
+
+
+def test_saved_branch_local_copy_state_spoof_fails_closed(
+    isolated_integration_root: Path,
+    tmp_path: Path,
+):
+    source = Path(audit.DEFAULT_EVIDENCE_DIR)
+    mutations = [
+        ("spoof_absent_as_present", 0, "present_and_matching"),
+        ("spoof_present_as_absent", 11, "absent_on_branch"),
+    ]
+    for label, index, forged_value in mutations:
+        evdir = tmp_path / label
+        shutil.copytree(source, evdir)
+        payload = json.loads((evdir / audit.JSON_NAME).read_text(encoding="utf-8"))
+        payload["pinned_commits"]["frozen_evidence_files"][index][
+            "local_copy"
+        ] = forged_value
+        _write_json(evdir, payload)
+        with pytest.raises(
+            audit.AuditError,
+            match="stored pinned_commits provenance differs",
+        ):
+            audit.verify_committed_evidence(
+                evdir, audit.DEFAULT_RAW_DIR, check_recompute=False
+            )
+        with pytest.raises(
+            audit.AuditError,
+            match="stored pinned_commits provenance differs",
+        ):
+            audit.verify_committed_evidence(
+                evdir, audit.DEFAULT_RAW_DIR, check_recompute=True
+            )
+
+    # Any other stored provenance field mutation also fails closed without
+    # relying on optional full recomputation.
+    evdir_sha = tmp_path / "tampered_sha"
+    shutil.copytree(source, evdir_sha)
+    payload_sha = json.loads((evdir_sha / audit.JSON_NAME).read_text(encoding="utf-8"))
+    payload_sha["pinned_commits"]["frozen_evidence_files"][3]["sha256"] = "0" * 64
+    _write_json(evdir_sha, payload_sha)
+    with pytest.raises(audit.AuditError, match="stored pinned_commits provenance differs"):
+        audit.verify_committed_evidence(
+            evdir_sha, audit.DEFAULT_RAW_DIR, check_recompute=False
+        )
+
+    evdir_missing_key = tmp_path / "missing_provenance_key"
+    shutil.copytree(source, evdir_missing_key)
+    payload_missing = json.loads(
+        (evdir_missing_key / audit.JSON_NAME).read_text(encoding="utf-8")
+    )
+    payload_missing["pinned_commits"]["frozen_evidence_files"][0].pop("verified")
+    _write_json(evdir_missing_key, payload_missing)
+    with pytest.raises(audit.AuditError, match="stored pinned_commits provenance differs"):
+        audit.verify_committed_evidence(
+            evdir_missing_key, audit.DEFAULT_RAW_DIR, check_recompute=False
+        )
+
+
+def test_local_frozen_copy_tamper_missing_and_path_escape_fail_closed(
+    isolated_integration_root: Path,
+    tmp_path: Path,
+):
+    root = Path(audit.ROOT)
+    rel_path = audit.FROZEN_EVIDENCE_FILES[0][1]
+    target = root / rel_path
+    original = target.read_bytes()
+
+    # Modified bytes of an extant saved-branch-absent W2 copy.
+    target.write_bytes(original + b"tampered\n")
+    try:
+        with pytest.raises(audit.AuditError, match="local frozen evidence copy modified"):
+            audit.verify_committed_evidence(
+                audit.DEFAULT_EVIDENCE_DIR, audit.DEFAULT_RAW_DIR, check_recompute=False
+            )
+    finally:
+        target.write_bytes(original)
+
+    # Non-regular file at a frozen path.
+    target.unlink()
+    target.mkdir()
+    try:
+        with pytest.raises(audit.AuditError, match="not a regular file"):
+            audit.verify_pins_and_frozen_evidence()
+    finally:
+        target.rmdir()
+        target.write_bytes(original)
+
+    # Symlink path escape with matching bytes outside the isolated root.
+    outside = tmp_path / "outside_copy.tsv"
+    outside.write_bytes(original)
+    target.unlink()
+    target.symlink_to(outside)
+    try:
+        with pytest.raises(audit.AuditError, match="path escape|symlink"):
+            audit.verify_committed_evidence(
+                audit.DEFAULT_EVIDENCE_DIR, audit.DEFAULT_RAW_DIR, check_recompute=False
+            )
+    finally:
+        target.unlink()
+        target.write_bytes(original)
+
+    # Parent-directory symlink escape.
+    w2_dir = target.parent
+    backup_dir = tmp_path / "w2_backup"
+    w2_dir.rename(backup_dir)
+    w2_dir.symlink_to(backup_dir, target_is_directory=True)
+    try:
+        with pytest.raises(audit.AuditError, match="path escape|symlink"):
+            audit.verify_pins_and_frozen_evidence()
+    finally:
+        w2_dir.unlink()
+        backup_dir.rename(w2_dir)
+
+    # Missing file in a partially present frozen copy group.
+    target.unlink()
+    try:
+        with pytest.raises(audit.AuditError, match="missing"):
+            audit.verify_pins_and_frozen_evidence()
+    finally:
+        target.write_bytes(original)
+
+    # Explicit lexical path-escape validation.
+    with pytest.raises(audit.AuditError, match="path escape"):
+        audit._safe_frozen_local_path(root, "../outside")
+    with pytest.raises(audit.AuditError, match="path escape"):
+        audit._safe_frozen_local_path(root, "/tmp/absolute")
+
+
+def test_saved_branch_present_local_copy_missing_fails_closed(
+    saved_like_root: Path,
+):
+    result = audit.verify_committed_evidence(
+        audit.DEFAULT_EVIDENCE_DIR, audit.DEFAULT_RAW_DIR, check_recompute=False
+    )
+    assert result["verified"] is True
+    assert result["saved_branch_local_copy_provenance"]["counts"] == {
+        "absent_on_branch": 11,
+        "present_and_matching": 5,
+    }
+    assert result["local_copy_environment"][
+        "verification_environment_local_copy_counts"
+    ] == {"absent_in_verification_environment": 11, "present_and_matching": 5}
+    target = (
+        Path(audit.ROOT) / audit.FROZEN_EVIDENCE_FILES[11][1]
+    )
+    original = target.read_bytes()
+    target.unlink()
+    try:
+        with pytest.raises(
+            audit.AuditError,
+            match="missing for saved-branch-present",
+        ):
+            audit.verify_committed_evidence(
+                audit.DEFAULT_EVIDENCE_DIR, audit.DEFAULT_RAW_DIR, check_recompute=False
+            )
+    finally:
+        target.write_bytes(original)

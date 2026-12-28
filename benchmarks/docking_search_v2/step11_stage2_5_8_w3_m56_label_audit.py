@@ -16,7 +16,7 @@ import io
 import json
 import subprocess
 import tempfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any, Mapping, Sequence
 
 import gemmi
@@ -44,6 +44,13 @@ COMMIT_W2_RECOMPUTE = "8313b42173444d5d37fd662f85c8a3e2d6c8f4cd"
 COMMIT_W3_RECOMPUTE = "ef228e99869b8f3e38f45be3dd791952c10f48ed"
 PARENT_W2_PREREG = "b88c064406327c8b1d4f8b048be3d5b64ab664b9"
 PARENT_W3_RECOMPUTE = "3fb440b00be186bf7fe8e6db7f6cd8e641b1cac2"
+# Commit of the frozen Stage 2.5.8 W3 deliverable branch on which the
+# committed evidence was saved.  The historical "local_copy" field in frozen
+# evidence records presence in this pinned Git snapshot, never the host
+# filesystem of a later verification/integration environment.
+COMMIT_FROZEN_2_5_8_SAVED_BRANCH_SNAPSHOT = (
+    "5c047bdc45ea5e5f7c5b705f5582ab9a90381bbe"
+)
 
 FROZEN_EVIDENCE_FILES: tuple[tuple[str, str, str, int], ...] = (
     # (commit, relative path, sha256, bytes)
@@ -477,6 +484,169 @@ def git_commit_parent(commit: str) -> str:
     return out.split()[0]
 
 
+def git_blob_or_none(commit: str, rel_path: str) -> bytes | None:
+    """Return a pinned Git tree blob for rel_path, or None if absent in that tree."""
+    out = _run_git_bytes(["ls-tree", "-z", commit, "--", rel_path])
+    entries = [entry for entry in out.split(b"\0") if entry]
+    if not entries:
+        return None
+    if len(entries) != 1:
+        raise AuditError(f"ambiguous git tree entry for {commit}:{rel_path}")
+    meta, sep, path_bytes = entries[0].partition(b"\t")
+    if not sep or path_bytes.decode("utf-8") != rel_path:
+        raise AuditError(f"unexpected git tree path for {commit}:{rel_path}")
+    parts = meta.decode("utf-8").split()
+    if len(parts) != 3 or parts[1] != "blob":
+        raise AuditError(f"git tree entry is not a blob for {commit}:{rel_path}")
+    return git_object_bytes(commit, rel_path)
+
+
+def _safe_frozen_local_path(root: Path, rel_path: str) -> Path:
+    """Resolve a canonical relative frozen-evidence path and reject escapes/symlinks."""
+    if not isinstance(rel_path, str) or not rel_path:
+        raise AuditError("invalid frozen evidence path")
+    posix = PurePosixPath(rel_path)
+    if (
+        "\\" in rel_path
+        or posix.is_absolute()
+        or posix.as_posix() != rel_path
+        or any(part in ("", ".", "..") for part in posix.parts)
+    ):
+        raise AuditError(f"path escape in local frozen evidence path: {rel_path}")
+    root_resolved = root.resolve()
+    cur = root
+    for part in posix.parts:
+        cur = cur / part
+        if cur.is_symlink():
+            raise AuditError(f"path escape/symlink in local frozen evidence copy: {rel_path}")
+    try:
+        resolved = cur.resolve(strict=False)
+    except OSError as exc:
+        raise AuditError(f"unresolvable local frozen evidence path: {rel_path}") from exc
+    expected = root_resolved / Path(*posix.parts)
+    if not resolved.is_relative_to(root_resolved) or resolved != expected:
+        raise AuditError(f"path escape in local frozen evidence copy: {rel_path}")
+    return cur
+
+
+def _saved_branch_frozen_status(
+    rel_path: str,
+    expected_sha: str,
+    expected_bytes: int,
+) -> str:
+    """Derive saved-branch copy presence from the pinned Git snapshot tree."""
+    saved_blob = git_blob_or_none(COMMIT_FROZEN_2_5_8_SAVED_BRANCH_SNAPSHOT, rel_path)
+    if saved_blob is None:
+        return "absent_on_branch"
+    if len(saved_blob) != expected_bytes or sha256_bytes(saved_blob) != expected_sha:
+        raise AuditError(
+            f"saved-branch frozen evidence snapshot mismatch: "
+            f"{COMMIT_FROZEN_2_5_8_SAVED_BRANCH_SNAPSHOT}:{rel_path}"
+        )
+    return "present_and_matching"
+
+
+def verify_frozen_evidence_local_copies(
+    saved_branch_states: Mapping[str, str] | None = None,
+    *,
+    root: Path | None = None,
+) -> dict[str, Any]:
+    """Observe current-environment frozen copies separately from saved-branch state.
+
+    Extant copies are path-safety checked, read and hashed; symlinks, modified
+    bytes, non-regular files, missing saved-present files, and partial copy
+    groups all fail closed.  Absence of a saved-branch-absent file is normal.
+    """
+    base = ROOT if root is None else root
+    expected_paths = [rel_path for _, rel_path, _, _ in FROZEN_EVIDENCE_FILES]
+    if saved_branch_states is None:
+        saved_states = {
+            rel_path: _saved_branch_frozen_status(rel_path, expected_sha, expected_bytes)
+            for _, rel_path, expected_sha, expected_bytes in FROZEN_EVIDENCE_FILES
+        }
+    else:
+        saved_states = dict(saved_branch_states)
+        if set(saved_states) != set(expected_paths):
+            raise AuditError("saved-branch frozen copy state map is incomplete")
+
+    entries: list[dict[str, Any]] = []
+    present_by_parent: dict[str, set[str]] = {}
+    all_by_parent: dict[str, set[str]] = {}
+    for commit, rel_path, expected_sha, expected_bytes in FROZEN_EVIDENCE_FILES:
+        candidate = _safe_frozen_local_path(base, rel_path)
+        parent_rel = PurePosixPath(rel_path).parent.as_posix()
+        all_by_parent.setdefault(parent_rel, set()).add(rel_path)
+        saved_status = saved_states[rel_path]
+        env_status = "absent_in_verification_environment"
+        if candidate.exists():
+            if not candidate.is_file():
+                raise AuditError(
+                    f"local frozen evidence copy is not a regular file: {rel_path}"
+                )
+            data = candidate.read_bytes()
+            actual_sha = sha256_bytes(data)
+            if len(data) != expected_bytes or actual_sha != expected_sha:
+                raise AuditError(f"local frozen evidence copy modified: {rel_path}")
+            env_status = "present_and_matching"
+            present_by_parent.setdefault(parent_rel, set()).add(rel_path)
+        elif saved_status == "present_and_matching":
+            raise AuditError(
+                f"local frozen evidence copy missing for saved-branch-present file: {rel_path}"
+            )
+        entries.append(
+            {
+                "commit": commit,
+                "path": rel_path,
+                "sha256": expected_sha,
+                "bytes": expected_bytes,
+                "saved_branch_local_copy": saved_status,
+                "verification_environment_local_copy": env_status,
+                "verified": True,
+            }
+        )
+
+    for parent_rel, all_paths in all_by_parent.items():
+        present_paths = present_by_parent.get(parent_rel, set())
+        parent_path = base / Path(*PurePosixPath(parent_rel).parts)
+        if 0 < len(present_paths) < len(all_paths):
+            missing = sorted(all_paths - present_paths)
+            raise AuditError(
+                f"local frozen evidence copy missing from partially present group "
+                f"{parent_rel}: {missing}"
+            )
+        if parent_path.exists() and len(present_paths) != len(all_paths):
+            missing = sorted(all_paths - present_paths)
+            raise AuditError(
+                f"local frozen evidence copy missing from present directory "
+                f"{parent_rel}: {missing}"
+            )
+
+    saved_counts: dict[str, int] = {}
+    env_counts: dict[str, int] = {}
+    for entry in entries:
+        key = entry["saved_branch_local_copy"]
+        saved_counts[key] = saved_counts.get(key, 0) + 1
+        key = entry["verification_environment_local_copy"]
+        env_counts[key] = env_counts.get(key, 0) + 1
+    return {
+        "scope": (
+            "current_verification_environment_observation_"
+            "separate_from_saved_branch_provenance"
+        ),
+        "saved_branch_snapshot_commit": COMMIT_FROZEN_2_5_8_SAVED_BRANCH_SNAPSHOT,
+        "saved_branch_local_copy_source": "pinned_git_snapshot_not_host_filesystem",
+        "entries": entries,
+        "saved_branch_local_copy_counts": dict(sorted(saved_counts.items())),
+        "verification_environment_local_copy_counts": dict(sorted(env_counts.items())),
+        "extant_copy_count": sum(env_counts.values()) - env_counts.get(
+            "absent_in_verification_environment", 0
+        ),
+        "all_extant_copies_match_pinned_git_blobs": True,
+        "saved_present_local_copies_all_present_and_verified": True,
+        "missing_tampered_path_escape_rejected": True,
+    }
+
+
 def git_is_ancestor(ancestor: str, descendant: str) -> bool:
     proc = subprocess.run(
         ["git", "-C", str(ROOT), "merge-base", "--is-ancestor", ancestor, descendant],
@@ -488,7 +658,7 @@ def git_is_ancestor(ancestor: str, descendant: str) -> bool:
 
 
 def verify_pins_and_frozen_evidence() -> dict[str, Any]:
-    """Independently pin full commits, ancestry, frozen git blobs and local copies."""
+    """Pin full commits, ancestry and frozen blobs; separate saved vs host state."""
     commits = {
         "input_panel_2_5_6_w2_preregistration": COMMIT_W2_PREREG,
         "input_panel_2_5_6_w2_submission": COMMIT_W2_SUBMISSION,
@@ -522,6 +692,18 @@ def verify_pins_and_frozen_evidence() -> dict[str, Any]:
         raise AuditError("W2 fixed commit chain is not linear as expected")
     if ancestry["w2_recompute_to_w3_recompute"]:
         raise AuditError("W3 recomputation commit unexpectedly descends from W2 audit commit")
+    saved_snapshot = _run_git_bytes(
+        ["rev-parse", f"{COMMIT_FROZEN_2_5_8_SAVED_BRANCH_SNAPSHOT}^{{commit}}"]
+    ).decode().strip()
+    if saved_snapshot != COMMIT_FROZEN_2_5_8_SAVED_BRANCH_SNAPSHOT:
+        raise AuditError(
+            f"frozen 2.5.8 saved-branch snapshot mismatch: {saved_snapshot}"
+        )
+    saved_snapshot_parent = git_commit_parent(COMMIT_FROZEN_2_5_8_SAVED_BRANCH_SNAPSHOT)
+    if saved_snapshot_parent != COMMIT_W3_RECOMPUTE:
+        raise AuditError(
+            "frozen 2.5.8 saved-branch snapshot does not directly follow W3 recompute"
+        )
 
     verified_files: list[dict[str, Any]] = []
     blobs: dict[str, bytes] = {}
@@ -533,25 +715,25 @@ def verify_pins_and_frozen_evidence() -> dict[str, Any]:
                 f"frozen evidence blob mismatch at {commit}:{rel_path}: "
                 f"sha={actual_sha} bytes={len(data)}"
             )
-        local_path = ROOT / rel_path
-        local_status = "absent_on_branch"
-        if local_path.is_file():
-            local_sha = sha256_file(local_path)
-            if local_sha != expected_sha or local_path.stat().st_size != expected_bytes:
-                raise AuditError(f"local frozen evidence copy modified: {rel_path}")
-            local_status = "present_and_matching"
+        # The historical stored key name "local_copy" is frozen evidence
+        # provenance for the saved-branch Git snapshot, never a host-fs probe.
+        saved_local_status = _saved_branch_frozen_status(
+            rel_path, expected_sha, expected_bytes
+        )
         verified_files.append(
             {
                 "commit": commit,
                 "path": rel_path,
                 "sha256": actual_sha,
                 "bytes": len(data),
-                "local_copy": local_status,
+                "local_copy": saved_local_status,
                 "verified": True,
             }
         )
         blobs[rel_path] = data
 
+    saved_states = {entry["path"]: entry["local_copy"] for entry in verified_files}
+    local_environment = verify_frozen_evidence_local_copies(saved_states, root=ROOT)
     return {
         "commits": resolved,
         "parent_checks": parents_expect,
@@ -559,6 +741,7 @@ def verify_pins_and_frozen_evidence() -> dict[str, Any]:
         "frozen_evidence_files": verified_files,
         "frozen_evidence_all_verified": True,
         "_blobs": blobs,
+        "_local_environment": local_environment,
     }
 
 
@@ -2710,6 +2893,7 @@ def _counterexample_self_checks(
 def build_audit_payload(raw_dir: Path = DEFAULT_RAW_DIR) -> dict[str, Any]:
     pin_info = verify_pins_and_frozen_evidence()
     blobs = pin_info.pop("_blobs")
+    pin_info.pop("_local_environment", None)
     pre_reg = load_preregistration(blobs)
     raw_info = verify_raw_cif_inputs(raw_dir, pre_reg)
 
@@ -3671,6 +3855,27 @@ def verify_committed_evidence(
     protocol_path = evidence_dir / AUDIT_PROTOCOL_REL
     if stored_json.get("audit_protocol", {}).get("sha256") != sha256_file(protocol_path):
         raise AuditError("audit protocol SHA-256 mismatch in JSON")
+    # Always verify every stored pinned-commit field against independent
+    # saved-branch/Git recomputation.  This must not be skipped when
+    # check_recompute=False, and must never overwrite stored state to pass.
+    pin_info = verify_pins_and_frozen_evidence()
+    local_environment = pin_info.pop("_local_environment")
+    pin_info.pop("_blobs")
+    stored_pinned = stored_json.get("pinned_commits")
+    if not isinstance(stored_pinned, dict):
+        raise AuditError("stored pinned_commits provenance missing/not dict")
+    if canonical_json_bytes(stored_pinned, pretty=False) != canonical_json_bytes(
+        pin_info, pretty=False
+    ):
+        raise AuditError(
+            "stored pinned_commits provenance differs from independently "
+            "recomputed saved-branch/Git state"
+        )
+    if (
+        local_environment["saved_branch_snapshot_commit"]
+        != COMMIT_FROZEN_2_5_8_SAVED_BRANCH_SNAPSHOT
+    ):
+        raise AuditError("local environment observation saved-branch commit mismatch")
     if check_recompute:
         fresh = build_audit_payload(raw_dir=raw_dir)
         # JSON embeds protocol sha from evidence dir; recompute payload built
@@ -3685,6 +3890,13 @@ def verify_committed_evidence(
         "manifest_sha256": sha256_file(manifest_path),
         "artifact_count": len(artifacts),
         "deterministic_recompute_verified": bool(check_recompute),
+        "stored_pinned_provenance_full_field_verified": True,
+        "saved_branch_local_copy_provenance": {
+            "snapshot_commit": COMMIT_FROZEN_2_5_8_SAVED_BRANCH_SNAPSHOT,
+            "source": "pinned_git_snapshot_not_host_filesystem",
+            "counts": local_environment["saved_branch_local_copy_counts"],
+        },
+        "local_copy_environment": local_environment,
         "status": stored_json["status"],
         "production_approval_status": stored_json["production_approval_status"],
     }
