@@ -1279,7 +1279,16 @@ def test_local_rebuild_matches_committed_evidence(
         path.relative_to(ROOT).as_posix()
         for path in EVIDENCE_DIR.glob("step11_stage2_5*/**/*.json")
     }
-    assert len(additions) == 81
+    assert len(additions) == 84
+    for required_addition in (
+        "benchmarks/docking_search_v2/evidence/step11_stage2_5_9/w2/"
+        "evidence_eligibility_protocol.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage2_5_9/w2/"
+        "external_evidence_audit.json",
+        "benchmarks/docking_search_v2/evidence/step11_stage2_5_9/w2/"
+        "sha256_manifest.json",
+    ):
+        assert required_addition in additions
     for key in ("n_repo_json_files_scanned", "n_repo_json_files_outside_evidence_scanned"):
         assert scan[key] == original[key] + len(additions)
     assert original["outside_evidence_json_hits"] == []

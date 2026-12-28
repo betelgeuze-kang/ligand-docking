@@ -43,7 +43,7 @@ import shutil
 import tempfile
 import threading
 import time
-from typing import Any, Literal, Mapping, Sequence
+from typing import Any, Callable, Literal, Mapping, Sequence
 from uuid import uuid4
 
 import numpy as np
@@ -78,6 +78,14 @@ from betelgeuze_engine_v2.docking.scorer_v2 import ScorerV2Config
 _ORIGINAL_SCORER_V2_CONFIG = ScorerV2Config
 
 from betelgeuze_app.docking_interactions import analyze_pose_interactions
+from betelgeuze_app.candidate_reevaluation import (
+    CANDIDATE_REEVALUATION_SCHEMA_ID,
+    COMBINATION_POLICY,
+    TIE_POLICY,
+    compact_candidate_reevaluation_payload,
+    normalize_candidate_reevaluation_pool,
+    reevaluate_candidate_pools,
+)
 from betelgeuze_app.docking_scoring import (
     MAX_SCORER_PAIR_CUTOFF_ANGSTROM,
     SCORER_BACKEND_ID,
@@ -265,6 +273,7 @@ class _DockingTrace:
         self.search_metadata: dict[str, Any] = {}
         self.fast_path = False
         self.r4_recorded = False
+        self.candidate_reevaluation_requested = False
         self.engine_truncated = False
         self.worker_losses: Counter[str] = Counter()
         self.native_losses: Counter[str] = Counter()
@@ -467,10 +476,105 @@ class _DockingTrace:
                 **stage_values,
             )
 
-    def record_r4(self, evaluated_top: Sequence[Mapping[str, Any]]) -> None:
+    def record_candidate_reselection(
+        self,
+        evaluated: Sequence[Mapping[str, Any]],
+        evaluated_top: Sequence[Mapping[str, Any]],
+        *,
+        baseline_ids: Sequence[str],
+        selection_applied: bool,
+        failure_reason: str | None = None,
+        pool_mode: Any = None,
+        pool_size: Any = None,
+    ) -> None:
+        """Record final-selection events separately from the original cut."""
+
+        self.candidate_reevaluation_requested = True
+        baseline_id_set = {str(value) for value in baseline_ids}
+        final_id_set = {
+            str(item.get("candidate_id", "")) for item in evaluated_top
+        }
+        final_rank_by_id = {
+            str(item.get("candidate_id", "")): rank
+            for rank, item in enumerate(evaluated_top, start=1)
+        }
+        for rank, item in enumerate(evaluated, start=1):
+            candidate_id = str(item.get("candidate_id", ""))
+            source = self.candidate_sources.get(candidate_id, {})
+            conformer_index = source.get("conformer_index")
+            seed = (
+                self.seed_base + int(conformer_index) * 7919
+                if isinstance(conformer_index, int)
+                else None
+            )
+            accepted = candidate_id in final_id_set
+            if accepted:
+                rejection_reason = None
+            elif not selection_applied:
+                rejection_reason = "candidate_reevaluation_failed_preserve_baseline"
+            elif candidate_id in baseline_id_set:
+                rejection_reason = "dropped_by_candidate_reevaluation"
+            else:
+                rejection_reason = "outside_reevaluated_top_k"
+            self.add_stage(
+                stage="candidate_reselection",
+                event_type="selection",
+                candidate_id=candidate_id,
+                parent_id=source.get("search_id"),
+                worker_id=source.get("worker_id"),
+                step_id=source.get("step_id"),
+                conformer_index=conformer_index,
+                seed=seed,
+                score=_trace_number(item.get("score")),
+                grid_energy=_trace_number(item.get("search_score")),
+                rank=final_rank_by_id.get(candidate_id, int(rank)),
+                accepted=bool(accepted),
+                rejection_reason=rejection_reason,
+                validity=_trace_validity(item.get("validity")),
+                coordinates=_trace_coordinates(item.get("coordinates")),
+                metadata={
+                    "baseline_rank": int(rank),
+                    "baseline_selected": candidate_id in baseline_id_set,
+                    "final_selected": bool(accepted),
+                    "final_rank": final_rank_by_id.get(candidate_id),
+                    "selection_applied": bool(selection_applied),
+                    "failure_reason": failure_reason,
+                    "pool_mode": pool_mode,
+                    "pool_size": pool_size,
+                },
+            )
+
+    def record_r4(
+        self,
+        evaluated_top: Sequence[Mapping[str, Any]],
+        *,
+        r4_call_metadata: Mapping[str, Any] | None = None,
+        r4_call_records: Sequence[Mapping[str, Any]] | None = None,
+    ) -> None:
         self.r4_recorded = True
+        successful_ids = None
+        if r4_call_metadata is not None:
+            successful_ids = set(
+                r4_call_metadata.get("r4_available_candidate_ids")
+                or r4_call_metadata.get("r4_successful_candidate_ids")
+                or []
+            )
         for rank, item in enumerate(evaluated_top, start=1):
             candidate_id = str(item.get("candidate_id", ""))
+            fields = _r4_pose_payload_fields(item)
+            try:
+                validated_r4 = (
+                    _validate_r4_pose_result(fields) if fields else None
+                )
+            except Exception:
+                validated_r4 = None
+            accepted = (
+                validated_r4 is not None
+                and (
+                    successful_ids is None
+                    or candidate_id in successful_ids
+                )
+            )
             source = self.candidate_sources.get(candidate_id, {})
             conformer_index = source.get("conformer_index")
             seed = (
@@ -481,6 +585,16 @@ class _DockingTrace:
             r4_values = {
                 name: item.get(name) for name in R4_RESCORER_FIELDS
             }
+            call_record = None
+            if r4_call_records is not None:
+                call_record = next(
+                    (
+                        dict(record)
+                        for record in r4_call_records
+                        if str(record.get("candidate_id", "")) == candidate_id
+                    ),
+                    None,
+                )
             self.add_stage(
                 stage="r4_application",
                 event_type="rescore",
@@ -493,11 +607,20 @@ class _DockingTrace:
                 score=_trace_number(item.get("score")),
                 grid_energy=_trace_number(item.get("search_score")),
                 rank=int(rank),
-                accepted=True,
+                accepted=bool(accepted),
+                rejection_reason=(
+                    None
+                    if accepted
+                    else "r4_result_missing_unvalidated_or_not_available"
+                ),
                 validity=_trace_validity(item.get("validity")),
                 coordinates=_trace_coordinates(item.get("coordinates")),
                 metadata={
-                    "r4": {key: value for key, value in r4_values.items()},
+                    "r4": {
+                        **r4_values,
+                        "call_available": bool(accepted),
+                        "call_record": call_record,
+                    },
                 },
             )
 
@@ -574,8 +697,16 @@ class _DockingTrace:
                 event[key + "_retained"] = ref in retained_ids if ref else None
 
         # Alias counts overlap raw stages. Sum only raw stages for total events.
-        stages = ("input", "search_input", *_NATIVE_TRACE_STAGES,
-                  "candidate_evaluation", "top_k_cut", "r4_application", "final_output")
+        stages = (
+            "input",
+            "search_input",
+            *_NATIVE_TRACE_STAGES,
+            "candidate_evaluation",
+            "top_k_cut",
+        )
+        if self.candidate_reevaluation_requested:
+            stages += ("candidate_reselection",)
+        stages += ("r4_application", "final_output")
         groups = {key: (key,) for key in stages}
         groups["search_archive"] = ("search_initial", "search_mc")
         groups["search_clustering"] = ("search_cluster",)
@@ -789,6 +920,30 @@ def _validate_r4_pose_result(result: Any) -> dict[str, Any]:
     return validated
 
 
+def _r4_complete_fields(item: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Return a validated existing R4 result, or None if absent/invalid."""
+
+    existing = item.get("rescorer_r4")
+    if not isinstance(existing, Mapping) or not existing:
+        fields = _r4_pose_payload_fields(item)
+        if not fields:
+            return None
+        existing = fields
+    try:
+        return _validate_r4_pose_result(existing)
+    except Exception:  # noqa: BLE001 - invalid existing result is not reusable
+        return None
+
+
+def _r4_has_partial_existing(item: Mapping[str, Any]) -> bool:
+    existing = item.get("rescorer_r4")
+    if isinstance(existing, Mapping) and existing:
+        return _r4_complete_fields(item) is None
+    return any(name in item for name in R4_RESCORER_FIELDS) and (
+        _r4_complete_fields(item) is None
+    )
+
+
 def _call_r4_score_pose(
     module: Any,
     model: Any,
@@ -797,16 +952,37 @@ def _call_r4_score_pose(
     score_terms: Mapping[str, Any],
     *,
     base_score: float,
+    on_call: Callable[[], None] | None = None,
 ) -> dict[str, Any]:
     scorer = getattr(model, "score_pose", None)
     if not callable(scorer):
         scorer = getattr(module, "score_pose", None)
     if not callable(scorer):
         raise _r4_rescorer_error("score_pose missing or non-callable")
+    if isinstance(base_score, bool) or not isinstance(
+        base_score, (int, float)
+    ):
+        raise _r4_rescorer_error("base score must be a finite number")
+    if not math.isfinite(float(base_score)):
+        raise _r4_rescorer_error("base score must be finite")
+    if not isinstance(score_terms, Mapping):
+        raise _r4_rescorer_error("score_terms must be a mapping")
+    pose_coords = np.asarray(coords, dtype=np.float64)
+    if (
+        pose_coords.ndim != 2
+        or pose_coords.shape[1] != 3
+        or pose_coords.shape[0] == 0
+        or not np.all(np.isfinite(pose_coords))
+    ):
+        raise _r4_rescorer_error(
+            "R4 coordinates must be a non-empty finite (N, 3) array"
+        )
+    if on_call is not None:
+        on_call()
     try:
         result = scorer(
             r2_ctx,
-            np.asarray(coords, dtype=np.float64),
+            pose_coords,
             dict(score_terms),
             base_score=float(base_score),
         )
@@ -825,39 +1001,108 @@ def _r4_pose_payload_fields(item: Mapping[str, Any]) -> dict[str, Any]:
     return {name: item[name] for name in R4_RESCORER_FIELDS}
 
 
+def _r4_pose_coords_for_item(
+    item: Mapping[str, Any],
+    index: int,
+    full_pose_coords: Sequence[Any],
+) -> np.ndarray:
+    item_coords = item.get("coordinates")
+    if item_coords is not None:
+        pose_coords = np.asarray(item_coords, dtype=np.float64)
+    else:
+        proposal_index = item.get("proposal_index", index)
+        if (
+            isinstance(proposal_index, bool)
+            or not isinstance(proposal_index, int)
+            or proposal_index < 0
+            or proposal_index >= len(full_pose_coords)
+        ):
+            raise ValueError(
+                "candidate coordinates unavailable and proposal_index "
+                "is missing or out of range"
+            )
+        pose_coords = np.asarray(
+            full_pose_coords[proposal_index], dtype=np.float64
+        )
+    if (
+        pose_coords.ndim != 2
+        or pose_coords.shape[1] != 3
+        or pose_coords.shape[0] == 0
+        or not np.all(np.isfinite(pose_coords))
+    ):
+        raise ValueError(
+            "R4 coordinates must be a non-empty finite (N, 3) array"
+        )
+    return pose_coords.copy()
+
+
 def _apply_r4_to_selected_poses(
     evaluated_top: list[dict[str, Any]],
     *,
     full_pose_coords: Sequence[Any],
     r2_ctx: Any,
+    reuse_existing: bool = False,
+    r4_weights_path: str | Path | None = None,
+    call_records: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    module, model, weights_path = _load_r4_rescorer_runtime()
+    module = None
+    model = None
+    weights_path: Path | None = (
+        Path(r4_weights_path) if r4_weights_path is not None else None
+    )
+    runtime_loaded = False
     pose_rows: list[dict[str, Any]] = []
     for index, item in enumerate(evaluated_top):
-        proposal_index = int(item.get("proposal_index", index))
-        if proposal_index < 0 or proposal_index >= len(full_pose_coords):
-            proposal_index = index if index < len(full_pose_coords) else 0
-        pose_coords = np.asarray(
-            full_pose_coords[proposal_index], dtype=np.float64
-        ).copy()
-        item_coords = item.get("coordinates")
-        if item_coords is not None:
-            item_arr = np.asarray(item_coords, dtype=np.float64)
-            if item_arr.ndim == 2 and item_arr.shape[1] == 3:
-                if item_arr.shape[0] == pose_coords.shape[0]:
-                    pose_coords = item_arr
-                elif item_arr.shape[0] < pose_coords.shape[0]:
-                    pose_coords[: item_arr.shape[0]] = item_arr
-        scored = _call_r4_score_pose(
-            module,
-            model,
-            r2_ctx,
-            pose_coords,
-            item.get("score_terms", {}) or {},
-            base_score=float(item.get("score", 0.0)),
-        )
-        item.update(scored)
-        item["rescorer_r4"] = dict(scored)
+        if reuse_existing:
+            scored = _r4_complete_fields(item)
+            if scored is None:
+                raise _r4_rescorer_error(
+                    "selected candidate is missing a finite complete R4 result "
+                    "while reuse_existing=True"
+                )
+        else:
+            if not runtime_loaded:
+                module, model, loaded_path = _load_r4_rescorer_runtime()
+                weights_path = loaded_path
+                runtime_loaded = True
+            base_score, pose_coords, score_terms = (
+                _validate_r4_call_inputs(item, index, full_pose_coords)
+            )
+            candidate_id = str(item.get("candidate_id", ""))
+            record: dict[str, Any] | None = None
+            if call_records is not None:
+                record = {
+                    "candidate_id": candidate_id,
+                    "status": "prepared",
+                }
+                call_records.append(record)
+
+            def on_call(
+                *,
+                _record: dict[str, Any] | None = record,
+            ) -> None:
+                if _record is not None:
+                    _record["status"] = "attempted"
+
+            try:
+                scored = _call_r4_score_pose(
+                    module,
+                    model,
+                    r2_ctx,
+                    pose_coords,
+                    score_terms,
+                    base_score=base_score,
+                    on_call=on_call,
+                )
+            except Exception as exc:
+                if record is not None:
+                    record["status"] = "failed"
+                    record["error"] = f"{type(exc).__name__}: {exc}"
+                raise
+            if record is not None:
+                record["status"] = "success"
+            item.update(scored)
+            item["rescorer_r4"] = dict(scored)
         pose_rows.append(
             {
                 "rank": index + 1,
@@ -870,7 +1115,7 @@ def _apply_r4_to_selected_poses(
         "enabled": True,
         "model": "r4",
         "module": R4_RESCORER_MODULE,
-        "weights_path": str(weights_path),
+        "weights_path": str(weights_path) if weights_path is not None else None,
         "selected_pose_count": len(pose_rows),
         **{name: top.get(name) for name in R4_RESCORER_FIELDS},
         "top_pose": {
@@ -884,6 +1129,451 @@ def _apply_r4_to_selected_poses(
         "product_qualified": False,
     }
     return summary
+
+
+def _validate_r4_call_inputs(
+    item: Mapping[str, Any],
+    index: int,
+    full_pose_coords: Sequence[Any],
+) -> tuple[float, np.ndarray, dict[str, Any]]:
+    base_value = item.get("score")
+    if (
+        base_value is None
+        or isinstance(base_value, bool)
+        or not isinstance(base_value, (int, float))
+    ):
+        raise ValueError("base score is missing or non-finite")
+    base_score = float(base_value)
+    if not math.isfinite(base_score):
+        raise ValueError("base score is missing or non-finite")
+    score_terms = item.get("score_terms", {}) or {}
+    if not isinstance(score_terms, Mapping):
+        raise ValueError("score_terms must be a mapping")
+    coords = _r4_pose_coords_for_item(item, index, full_pose_coords)
+    return base_score, coords, dict(score_terms)
+
+
+def _score_r4_candidate_pool(
+    selected_pool: Sequence[Mapping[str, Any]],
+    *,
+    full_pose_coords: Sequence[Any],
+    r2_ctx: Any,
+) -> tuple[dict[str, str], dict[str, Any], float]:
+    """Score R4 for the selected candidate pool and track call identity.
+
+    Existing scores are reused. A missing R4 runtime, non-finite base score,
+    duplicate input ID, or scoring error is recorded rather than hidden.
+    """
+
+    phase = time.perf_counter()
+    candidate_ids = [str(item.get("candidate_id", "")) for item in selected_pool]
+    requested_ids = list(dict.fromkeys(candidate_ids))
+    counts = Counter(candidate_ids)
+    duplicates = sorted(cid for cid, count in counts.items() if count > 1)
+    metadata: dict[str, Any] = {
+        "pool_input_ids": candidate_ids,
+        "r4_requested_candidate_ids": requested_ids,
+        "r4_call_target_ids": [],
+        "r4_validated_candidate_ids": [],
+        "r4_available_candidate_ids": [],
+        "r4_call_candidate_ids": [],
+        "r4_attempted_candidate_ids": [],
+        "r4_scored_candidate_ids": [],
+        "r4_successful_candidate_ids": [],
+        "r4_reused_candidate_ids": [],
+        "r4_failed_candidate_ids": [],
+        "r4_call_records": [],
+        "r4_runtime_loaded": False,
+        "r4_weights_path": None,
+        "duplicate_candidate_ids": duplicates,
+        "r4_load_failed": False,
+        "r4_load_error": None,
+    }
+    errors: dict[str, str] = {}
+    if duplicates:
+        for candidate_id in requested_ids:
+            errors[candidate_id] = "duplicate candidate_id in selected R4 pool"
+        metadata["r4_failed_candidate_ids"] = list(requested_ids)
+        return errors, metadata, time.perf_counter() - phase
+    available: list[str] = []
+    validated_targets: list[tuple[int, Mapping[str, Any], str, float, np.ndarray, dict[str, Any]]] = []
+    for index, item in enumerate(selected_pool):
+        candidate_id = str(item.get("candidate_id", ""))
+        existing = _r4_complete_fields(item)
+        if existing is not None:
+            metadata["r4_reused_candidate_ids"].append(candidate_id)
+            available.append(candidate_id)
+            continue
+        if _r4_has_partial_existing(item):
+            errors[candidate_id] = (
+                "existing R4 result is incomplete or has non-finite fields"
+            )
+            continue
+        try:
+            base_score, pose_coords, score_terms = _validate_r4_call_inputs(
+                item, index, full_pose_coords
+            )
+        except Exception as exc:  # noqa: BLE001 - recorded per candidate
+            errors[candidate_id] = f"{type(exc).__name__}: {exc}"
+            continue
+        # Only inputs that passed coordinate/score validation become actual
+        # call targets; the attempted IDs are recorded immediately before the
+        # scorer invocation in ``_call_r4_score_pose``.
+        metadata["r4_call_target_ids"].append(candidate_id)
+        metadata["r4_validated_candidate_ids"].append(candidate_id)
+        validated_targets.append(
+            (index, item, candidate_id, base_score, pose_coords, score_terms)
+        )
+
+    if validated_targets:
+        try:
+            module, model, weights_path = _load_r4_rescorer_runtime()
+            metadata["r4_runtime_loaded"] = True
+            metadata["r4_weights_path"] = str(weights_path)
+        except Exception as exc:  # noqa: BLE001 - preserved as explicit failure
+            reason = f"R4 runtime unavailable: {type(exc).__name__}: {exc}"
+            metadata["r4_load_failed"] = True
+            metadata["r4_load_error"] = reason
+            for _, _, candidate_id, *_ in validated_targets:
+                errors[candidate_id] = reason
+        else:
+            for (
+                _index,
+                item,
+                candidate_id,
+                base_score,
+                pose_coords,
+                score_terms,
+            ) in validated_targets:
+                call_record = {
+                    "candidate_id": candidate_id,
+                    "status": "prepared",
+                }
+                metadata["r4_call_records"].append(call_record)
+
+                def on_call(*, _cid: str = candidate_id, _rec: dict[str, Any] = call_record) -> None:
+                    _rec["status"] = "attempted"
+                    metadata["r4_call_candidate_ids"].append(_cid)
+                    metadata["r4_attempted_candidate_ids"].append(_cid)
+
+                try:
+                    scored = _call_r4_score_pose(
+                        module,
+                        model,
+                        r2_ctx,
+                        pose_coords,
+                        score_terms,
+                        base_score=base_score,
+                        on_call=on_call,
+                    )
+                    item.update(scored)
+                    item["rescorer_r4"] = dict(scored)
+                    metadata["r4_scored_candidate_ids"].append(candidate_id)
+                    metadata["r4_successful_candidate_ids"].append(candidate_id)
+                    available.append(candidate_id)
+                    call_record["status"] = "success"
+                except Exception as exc:  # noqa: BLE001 - recorded per candidate
+                    reason = f"{type(exc).__name__}: {exc}"
+                    errors[candidate_id] = reason
+                    call_record["status"] = "failed"
+                    call_record["error"] = reason
+
+    available_set = set(available)
+    metadata["r4_available_candidate_ids"] = list(
+        dict.fromkeys(available)
+    )
+    metadata["r4_failed_candidate_ids"] = [
+        candidate_id
+        for candidate_id in requested_ids
+        if candidate_id not in available_set
+    ]
+    return errors, metadata, time.perf_counter() - phase
+
+
+def _build_candidate_reevaluation_payload(
+    evaluated: Sequence[Mapping[str, Any]],
+    *,
+    pool: int | str,
+    top_k: int,
+    r4_errors: Mapping[str, str],
+    timing: Mapping[str, Any],
+) -> dict[str, Any]:
+    records: list[dict[str, Any]] = []
+    for item in evaluated:
+        candidate_id = str(item.get("candidate_id", ""))
+        validity = item.get("validity")
+        r4 = item.get("rescorer_r4")
+        record: dict[str, Any] = {
+            "candidate_id": candidate_id,
+            "base_score": item.get("score"),
+            "valid": (
+                validity.get("valid") is True
+                if isinstance(validity, Mapping)
+                else False
+            ),
+            "rescorer_r4": dict(r4) if isinstance(r4, Mapping) else {},
+        }
+        error = r4_errors.get(candidate_id)
+        if error is not None:
+            record["r4_error"] = error
+        records.append(record)
+    return reevaluate_candidate_pools(
+        records,
+        pools=[pool],
+        top_k=top_k,
+        timing=timing,
+    )
+
+
+def _r4_preserved_summary(
+    evaluated_top: Sequence[Mapping[str, Any]],
+    *,
+    failure_reason: str,
+    r4_errors: Mapping[str, str],
+    weights_path: str | None = None,
+) -> dict[str, Any]:
+    """Describe already-available R4 fields without another R4 call."""
+
+    module = R4_RESCORER_MODULE
+    pose_rows: list[dict[str, Any]] = []
+    missing_ids: list[str] = []
+    for index, item in enumerate(evaluated_top):
+        candidate_id = str(item.get("candidate_id", ""))
+        fields = _r4_pose_payload_fields(item)
+        if not fields:
+            missing_ids.append(candidate_id)
+            fields = {name: None for name in R4_RESCORER_FIELDS}
+        pose_rows.append(
+            {"rank": index + 1, "candidate_id": candidate_id, **fields}
+        )
+    top = pose_rows[0] if pose_rows else {name: None for name in R4_RESCORER_FIELDS}
+    return {
+        "enabled": True,
+        "model": "r4",
+        "module": module,
+        "weights_path": weights_path,
+        "selected_pose_count": len(pose_rows),
+        **{name: top.get(name) for name in R4_RESCORER_FIELDS},
+        "top_pose": {name: top.get(name) for name in R4_RESCORER_FIELDS},
+        "poses": pose_rows,
+        "complete": False,
+        "status": "incomplete",
+        "failure_reason": str(failure_reason),
+        "missing_candidate_ids": missing_ids,
+        "r4_errors": dict(r4_errors),
+        "claim_safe": False,
+        "calibrated": False,
+        "scientifically_validated": False,
+        "scientific_validity_green": False,
+        "product_qualified": False,
+    }
+
+
+def _unique_list(values: Sequence[Any]) -> list[str]:
+    return list(dict.fromkeys(str(value) for value in values))
+
+
+def _r4_accounting_fields(
+    metadata: Mapping[str, Any],
+    *,
+    selected_ids: Sequence[Any],
+    r4_selected_ids: Sequence[Any] | None = None,
+) -> dict[str, Any]:
+    requested = _unique_list(
+        metadata.get("r4_requested_candidate_ids")
+        or metadata.get("pool_input_ids")
+        or []
+    )
+    reused = _unique_list(metadata.get("r4_reused_candidate_ids") or [])
+    successful = _unique_list(
+        metadata.get("r4_successful_candidate_ids")
+        or metadata.get("r4_scored_candidate_ids")
+        or []
+    )
+    available = _unique_list(
+        metadata.get("r4_available_candidate_ids")
+        or [*reused, *successful]
+    )
+    validated = _unique_list(metadata.get("r4_validated_candidate_ids") or [])
+    call_targets = _unique_list(metadata.get("r4_call_target_ids") or [])
+    attempted = _unique_list(
+        metadata.get("r4_attempted_candidate_ids")
+        or metadata.get("r4_call_candidate_ids")
+        or []
+    )
+    failed = _unique_list(
+        metadata.get("r4_failed_candidate_ids")
+        or [candidate_id for candidate_id in requested if candidate_id not in set(available)]
+    )
+    final_selected = _unique_list(selected_ids)
+    r4_selected = _unique_list(
+        r4_selected_ids if r4_selected_ids is not None else selected_ids
+    )
+    counts = {
+        "requested": len(requested),
+        "call_targets": len(call_targets),
+        "available": len(available),
+        "validated": len(validated),
+        "attempted": len(attempted),
+        "successful": len(successful),
+        "reused": len(reused),
+        "failed": len(failed),
+        "selected": len(r4_selected),
+        "final_selected": len(final_selected),
+    }
+    checks = {
+        "requested_partition": counts["available"] + counts["failed"]
+        == counts["requested"],
+        "call_targets_equal_validated": set(call_targets) == set(validated),
+        "call_targets_subset_of_requested": set(call_targets).issubset(requested),
+        "available_subset_of_requested": set(available).issubset(requested),
+        "attempted_subset_of_validated": set(attempted).issubset(validated),
+        "successful_subset_of_available": set(successful).issubset(available),
+        "reused_subset_of_available": set(reused).issubset(available),
+        "reused_successful_disjoint": not set(reused) & set(successful),
+        "failed_available_disjoint": not set(failed) & set(available),
+        "available_composition": counts["successful"] + counts["reused"]
+        == counts["available"],
+        "attempted_ge_successful": counts["attempted"] >= counts["successful"],
+        "selected_subset_of_available": set(r4_selected).issubset(available),
+    }
+    checks["all_id_sets_consistent"] = all(checks.values())
+    return {
+        "r4_call_target_ids": call_targets,
+        "r4_requested_candidate_ids": requested,
+        "r4_available_candidate_ids": available,
+        "r4_validated_candidate_ids": validated,
+        "r4_attempted_candidate_ids": attempted,
+        "r4_successful_candidate_ids": successful,
+        "r4_reused_candidate_ids": reused,
+        "r4_failed_candidate_ids": failed,
+        "r4_selected_candidate_ids": r4_selected,
+        "selected_candidate_ids": final_selected,
+        "r4_counts": counts,
+        "r4_count_checks": checks,
+    }
+
+
+def _candidate_reevaluation_failure_payload(
+    *,
+    mode: int | str,
+    evaluated: Sequence[Mapping[str, Any]],
+    selected_pool: Sequence[Mapping[str, Any]],
+    top_k: int,
+    failure_reason: str,
+    error_type: str,
+    error_message: str,
+    r4_errors: Mapping[str, str],
+    metadata: Mapping[str, Any],
+    timing: Mapping[str, Any],
+    base_payload: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Omit no failure: retain baseline selection on an incomplete ranking."""
+
+    requested = len(evaluated) if mode == "all" else int(mode)
+    available = len(evaluated)
+    pool_ids = [str(item.get("candidate_id", "")) for item in selected_pool]
+    baseline_ids = [
+        str(item.get("candidate_id", ""))
+        for item in evaluated[: min(top_k, len(evaluated))]
+    ]
+    failure = {
+        "type": str(error_type),
+        "message": str(error_message),
+    }
+    if base_payload is None:
+        duplicate_ids = list(metadata.get("duplicate_candidate_ids", []))
+        payload: dict[str, Any] = {
+            "schema_id": CANDIDATE_REEVALUATION_SCHEMA_ID,
+            "enabled": True,
+            "combination_policy": COMBINATION_POLICY,
+            "tie_policy": TIE_POLICY,
+            "top_k": int(top_k),
+            "candidate_count_total": available,
+            "baseline_reference_ids": baseline_ids,
+            "pools": [
+                {
+                    "pool_mode": mode,
+                    "pool_size": len(selected_pool),
+                    "pool_candidate_ids": pool_ids,
+                    "r4_pool_denominator": len(selected_pool),
+                    "baseline_selected_ids": baseline_ids,
+                    "r4_selected_ids": [],
+                    "combined_selected_ids": [],
+                    "r4_coverage": {
+                        "status": "not_evaluated_invalid_pool_input",
+                        "complete": False,
+                    },
+                    "combined_ranking_complete": False,
+                    "incomplete_reasons": [failure_reason],
+                    "duplicate_candidate_ids": duplicate_ids,
+                    "ledger": [],
+                }
+            ],
+        }
+    else:
+        payload = dict(base_payload)
+        payload["pools"] = [dict(pool) for pool in payload.get("pools", [])]
+    accounting = _r4_accounting_fields(
+        metadata,
+        selected_ids=baseline_ids,
+        r4_selected_ids=[],
+    )
+    payload.update(
+        {
+            "status": "failed",
+            "selection_applied": False,
+            "original_selection_preserved": True,
+            "failure_reason": str(failure_reason),
+            "failure": failure,
+            "requested_pool_mode": mode,
+            "requested_pool_size": requested,
+            "available_candidate_count": available,
+            "selected_pool_size": len(selected_pool),
+            "selected_pool_ids": pool_ids,
+            "requested_input_shortfall": max(0, requested - available),
+            "r4_input_candidate_ids": list(pool_ids),
+            "r4_call_candidate_ids": list(
+                metadata.get("r4_call_candidate_ids", [])
+            ),
+            "r4_call_count": len(
+                metadata.get("r4_call_candidate_ids", [])
+            ),
+            "r4_call_target_count": len(
+                metadata.get("r4_call_target_ids", [])
+            ),
+            "r4_call_target_ids": list(
+                metadata.get("r4_call_target_ids", [])
+            ),
+            "r4_reused_candidate_ids": list(
+                metadata.get("r4_reused_candidate_ids", [])
+            ),
+            "r4_failed_candidate_ids": list(
+                metadata.get("r4_failed_candidate_ids", [])
+            ),
+            "r4_scoring": dict(metadata),
+            "r4_errors": dict(r4_errors),
+            **accounting,
+            "timing": dict(timing),
+        }
+    )
+    for pool in payload["pools"]:
+        if not isinstance(pool, dict):
+            continue
+        if "r4_pool_denominator" not in pool:
+            pool["r4_pool_denominator"] = len(selected_pool)
+        if "pool_candidate_ids" not in pool:
+            pool["pool_candidate_ids"] = list(pool_ids)
+        if "r4_coverage" not in pool:
+            pool["r4_coverage"] = {
+                "status": "not_evaluated_incomplete_reevaluation",
+                "complete": False,
+            }
+        if "combined_ranking_complete" not in pool:
+            pool["combined_ranking_complete"] = False
+        if not pool.get("incomplete_reasons"):
+            pool["incomplete_reasons"] = [failure_reason]
+    return payload
 
 
 def _write_rescorer_r4_summary_csv(
@@ -5403,6 +6093,7 @@ def run_docking_pipeline(
     flex_residues: Sequence[str] | None = None,
     trace: bool = False,
     trace_max_events: int = DEFAULT_TRACE_MAX_EVENTS,
+    candidate_reevaluation_pool: int | str | None = None,
 ) -> dict[str, Any]:
     """Run the full docking pipeline on real inputs and write artifacts.
 
@@ -5413,6 +6104,10 @@ def run_docking_pipeline(
     are reported as ``status="failed"`` with a receipt rather than raised.
     With ``trace=True``, a bounded ``docking_trace.json`` is written with
     explicit stage coverage; disabled tracing leaves default outputs untouched.
+    ``candidate_reevaluation_pool`` is a default-OFF experiment: when set,
+    the CPU v2 Rust-ILS path evaluates R4 on that candidate pool and selects
+    the final top-k with the documented combined rank policy.  The default
+    path does not compute or write any candidate-re-evaluation artifacts.
     """
 
     started = time.perf_counter()
@@ -5439,6 +6134,8 @@ def run_docking_pipeline(
     rescorer_r4_csv_path: str | None = None
     trace_payload: dict[str, Any] | None = None
     trace_path: Path | None = None
+    candidate_reevaluation_payload: dict[str, Any] | None = None
+    candidate_reevaluation_path: Path | None = None
     try:
         out_path.mkdir(parents=True, exist_ok=True)
         if receptor_file.is_file():
@@ -5496,7 +6193,42 @@ def run_docking_pipeline(
                 )
             # Validate module/weights/load contract up front (fail closed
             # before any docking work; no silent r35 fallback).
-            _load_r4_rescorer_runtime()
+            # Candidate re-evaluation needs to preserve the original top-k
+            # selection if its R4 runtime is absent; that path records the
+            # failure explicitly after evaluation instead of aborting here.
+            if candidate_reevaluation_pool is None:
+                _load_r4_rescorer_runtime()
+        candidate_reevaluation_pool_mode: int | str | None = None
+        if candidate_reevaluation_pool is not None:
+            candidate_reevaluation_pool_mode = (
+                normalize_candidate_reevaluation_pool(
+                    candidate_reevaluation_pool
+                )
+            )
+            if resolved_rescorer_model != "r4":
+                raise DockingPipelineError(
+                    "candidate_reevaluation_unavailable: requires "
+                    "rescorer_model='r4'; fail-closed; no silent r35 fallback",
+                    error_code="candidate_reevaluation_unavailable",
+                )
+            if post_relax:
+                raise DockingPipelineError(
+                    "candidate_reevaluation_unsupported: post_relax=True is "
+                    "not supported; fail-closed",
+                    error_code="candidate_reevaluation_unsupported",
+                )
+            if enumerate_stereoisomers:
+                raise DockingPipelineError(
+                    "candidate_reevaluation_unsupported: "
+                    "enumerate_stereoisomers=True is not supported; fail-closed",
+                    error_code="candidate_reevaluation_unsupported",
+                )
+            if search_backend != "rust_ils":
+                raise DockingPipelineError(
+                    "candidate_reevaluation_unsupported: requires "
+                    "search_backend='rust_ils'; fail-closed",
+                    error_code="candidate_reevaluation_unsupported",
+                )
         effective_rescorer_r2_enabled = bool(rescorer_r2_enabled) or (
             resolved_rescorer_model == "r4"
         )
@@ -5983,6 +6715,18 @@ def run_docking_pipeline(
                         effective_keep_binding_waters
                     ),
                 )
+
+        if candidate_reevaluation_pool_mode is not None and not (
+            use_rust_ils
+            and scorer_v2_session is not None
+            and nested_topology is not None
+        ):
+            raise DockingPipelineError(
+                "candidate_reevaluation_unsupported: requires the CPU "
+                "scorer_version='v2' Rust ILS fast path with a nested torsion "
+                "tree; fail-closed (no legacy fallback)",
+                error_code="candidate_reevaluation_unsupported",
+            )
 
         # Fast-path Step 3 Rust Native Nested Torsion Tree + 3D Grid Multithreaded ILS
         if use_rust_ils and scorer_v2_session is not None and nested_topology is not None:
@@ -6837,19 +7581,368 @@ def run_docking_pipeline(
                 timings["post_relax"] = time.perf_counter() - post_phase
                 post_payload["timings_sec"] = float(timings["post_relax"])
                 post_relax_summary = post_payload
+            r4_call_records: list[dict[str, Any]] | None = (
+                [] if trace_state is not None else None
+            )
             if resolved_rescorer_model == "r4":
                 if r2_ctx is None:
                     raise _r4_rescorer_error(
                         "R2ComplexContext unavailable for R4-PoseVS"
                     )
-                rescorer_r4_summary = _apply_r4_to_selected_poses(
+                if candidate_reevaluation_pool_mode is None:
+                    rescorer_r4_summary = _apply_r4_to_selected_poses(
+                        evaluated_top,
+                        full_pose_coords=full_pose_coords,
+                        r2_ctx=r2_ctx,
+                        call_records=r4_call_records,
+                    )
+                    rescorer_r4_csv_path = _write_rescorer_r4_summary_csv(
+                        out_path / "rescorer_r4_summary.csv",
+                        evaluated_top,
+                    )
+                else:
+                    reevaluation_started = time.perf_counter()
+                    mode = candidate_reevaluation_pool_mode
+                    available_count = len(evaluated)
+                    requested_count = (
+                        available_count if mode == "all" else int(mode)
+                    )
+                    pool_size = (
+                        available_count
+                        if mode == "all"
+                        else min(int(mode), available_count)
+                    )
+                    selected_pool = list(evaluated[:pool_size])
+                    pool_ids = [
+                        str(item.get("candidate_id", ""))
+                        for item in selected_pool
+                    ]
+                    duplicate_ids = sorted(
+                        candidate_id
+                        for candidate_id, count in Counter(pool_ids).items()
+                        if count > 1
+                    )
+                    r4_pool_errors: dict[str, str] = {}
+                    r4_pool_seconds = 0.0
+                    r4_pool_meta: dict[str, Any] = {
+                        "pool_input_ids": list(pool_ids),
+                        "r4_call_candidate_ids": [],
+                        "r4_scored_candidate_ids": [],
+                        "r4_reused_candidate_ids": [],
+                        "r4_failed_candidate_ids": [],
+                        "duplicate_candidate_ids": list(duplicate_ids),
+                        "r4_load_failed": False,
+                        "r4_load_error": None,
+                    }
+                    pre_scoring_failure: str | None = None
+                    if duplicate_ids:
+                        pre_scoring_failure = (
+                            "duplicate_candidate_ids_in_selected_pool: "
+                            f"{duplicate_ids}"
+                        )
+                        r4_pool_meta["r4_failed_candidate_ids"] = list(
+                            duplicate_ids
+                        )
+                        for candidate_id in duplicate_ids:
+                            r4_pool_errors[candidate_id] = (
+                                "duplicate candidate_id in selected R4 pool"
+                            )
+                    else:
+                        try:
+                            (
+                                r4_pool_errors,
+                                r4_pool_meta,
+                                r4_pool_seconds,
+                            ) = _score_r4_candidate_pool(
+                                selected_pool,
+                                full_pose_coords=full_pose_coords,
+                                r2_ctx=r2_ctx,
+                            )
+                        except Exception as exc:  # noqa: BLE001
+                            pre_scoring_failure = (
+                                "r4_pool_scoring_exception: "
+                                f"{type(exc).__name__}: {exc}"
+                            )
+                            reason = pre_scoring_failure
+                            r4_pool_errors = {
+                                candidate_id: reason
+                                for candidate_id in pool_ids
+                            }
+                            r4_pool_meta["r4_failed_candidate_ids"] = list(
+                                pool_ids
+                            )
+                            r4_pool_meta["r4_load_failed"] = True
+                            r4_pool_meta["r4_load_error"] = reason
+                    reevaluation_timings = {
+                        "r4_pool_scoring_seconds": float(r4_pool_seconds),
+                        "ledger_build_seconds": 0.0,
+                    }
+                    payload: dict[str, Any] | None = None
+                    build_failure: str | None = None
+                    if pre_scoring_failure is None:
+                        try:
+                            ledger_started = time.perf_counter()
+                            payload = _build_candidate_reevaluation_payload(
+                                evaluated,
+                                pool=mode,
+                                top_k=top_k,
+                                r4_errors=r4_pool_errors,
+                                timing=reevaluation_timings,
+                            )
+                            reevaluation_timings["ledger_build_seconds"] = float(
+                                time.perf_counter() - ledger_started
+                            )
+                        except Exception as exc:  # noqa: BLE001
+                            build_failure = (
+                                "candidate_reevaluation_build_error: "
+                                f"{type(exc).__name__}: {exc}"
+                            )
+                    failure_reason = pre_scoring_failure or build_failure
+                    r4_accounting: dict[str, Any] | None = None
+                    failure_type = (
+                        "duplicate_candidate_ids"
+                        if duplicate_ids
+                        else "r4_pool_scoring_error"
+                        if pre_scoring_failure is not None
+                        else "candidate_reevaluation_build_error"
+                        if build_failure is not None
+                        else None
+                    )
+                    if payload is not None:
+                        pool_result = payload["pools"][0]
+                        incomplete = list(
+                            pool_result.get("incomplete_reasons") or []
+                        )
+                        if not pool_result.get("combined_ranking_complete"):
+                            if not incomplete:
+                                incomplete.append("combined_ranking_incomplete")
+                        if r4_pool_meta.get("r4_load_failed"):
+                            incomplete.append("r4_runtime_unavailable")
+                        if not pool_result.get("combined_selected_ids"):
+                            incomplete.append("combined_selection_empty")
+                        if incomplete:
+                            failure_reason = "; ".join(
+                                dict.fromkeys(str(item) for item in incomplete)
+                            )
+                            failure_type = "incomplete_candidate_reevaluation"
+                    if failure_reason is not None and payload is None:
+                        payload = _candidate_reevaluation_failure_payload(
+                            mode=mode,
+                            evaluated=evaluated,
+                            selected_pool=selected_pool,
+                            top_k=top_k,
+                            failure_reason=failure_reason,
+                            error_type=failure_type
+                            or "candidate_reevaluation_failure",
+                            error_message=failure_reason,
+                            r4_errors=r4_pool_errors,
+                            metadata=r4_pool_meta,
+                            timing=reevaluation_timings,
+                            base_payload=None,
+                        )
+                    selected_ids = []
+                    by_candidate_id = {
+                        str(item.get("candidate_id", "")): item
+                        for item in evaluated
+                    }
+                    if failure_reason is None and payload is not None:
+                        pool_result = payload["pools"][0]
+                        selected_ids = list(
+                            pool_result["combined_selected_ids"]
+                        )
+                        expected_selected_count = min(top_k, available_count)
+                        r4_accounting = _r4_accounting_fields(
+                            r4_pool_meta,
+                            selected_ids=selected_ids,
+                            r4_selected_ids=selected_ids,
+                        )
+                        missing_ids = [
+                            candidate_id
+                            for candidate_id in selected_ids
+                            if candidate_id not in by_candidate_id
+                        ]
+                        repeated_selected = sorted(
+                            candidate_id
+                            for candidate_id, count in Counter(
+                                selected_ids
+                            ).items()
+                            if count > 1
+                        )
+                        outside_pool = [
+                            candidate_id
+                            for candidate_id in selected_ids
+                            if candidate_id not in set(pool_ids)
+                        ]
+                        if (
+                            missing_ids
+                            or repeated_selected
+                            or outside_pool
+                            or pool_size < expected_selected_count
+                            or len(selected_ids) != expected_selected_count
+                            or not all(
+                                r4_accounting["r4_count_checks"].values()
+                            )
+                            or not selected_ids
+                        ):
+                            failure_reason = (
+                                "candidate_reevaluation_inconsistent: "
+                                f"missing={missing_ids}; "
+                                f"repeated={repeated_selected}; "
+                                f"outside_pool={outside_pool}; "
+                                f"selected_count={len(selected_ids)}; "
+                                f"top_k={top_k}; "
+                                f"expected_count={expected_selected_count}; "
+                                f"pool_size={pool_size}; "
+                                f"accounting={r4_accounting['r4_count_checks']}"
+                            )
+                            failure_type = "candidate_reevaluation_inconsistent"
+                    if failure_reason is not None:
+                        payload = _candidate_reevaluation_failure_payload(
+                            mode=mode,
+                            evaluated=evaluated,
+                            selected_pool=selected_pool,
+                            top_k=top_k,
+                            failure_reason=failure_reason,
+                            error_type=failure_type
+                            or "candidate_reevaluation_failure",
+                            error_message=failure_reason,
+                            r4_errors=r4_pool_errors,
+                            metadata=r4_pool_meta,
+                            timing=reevaluation_timings,
+                            base_payload=payload,
+                        )
+                        final_selection_started = time.perf_counter()
+                        rescorer_r4_summary = _r4_preserved_summary(
+                            evaluated_top,
+                            failure_reason=failure_reason,
+                            r4_errors=r4_pool_errors,
+                            weights_path=r4_pool_meta.get("r4_weights_path"),
+                        )
+                        rescorer_r4_csv_path = _write_rescorer_r4_summary_csv(
+                            out_path / "rescorer_r4_summary.csv",
+                            evaluated_top,
+                        )
+                    else:
+                        final_selection_started = time.perf_counter()
+                        evaluated_top = [
+                            by_candidate_id[candidate_id]
+                            for candidate_id in selected_ids
+                        ]
+                        rescorer_r4_summary = _apply_r4_to_selected_poses(
+                            evaluated_top,
+                            full_pose_coords=full_pose_coords,
+                            r2_ctx=r2_ctx,
+                            reuse_existing=True,
+                            r4_weights_path=r4_pool_meta.get(
+                                "r4_weights_path"
+                            ),
+                            call_records=r4_call_records,
+                        )
+                        rescorer_r4_csv_path = _write_rescorer_r4_summary_csv(
+                            out_path / "rescorer_r4_summary.csv",
+                            evaluated_top,
+                        )
+                        assert payload is not None
+                        assert r4_accounting is not None
+                        payload.update(
+                            {
+                                "status": "applied",
+                                "selection_applied": True,
+                                "original_selection_preserved": False,
+                                "failure_reason": None,
+                                "failure": None,
+                                "requested_pool_mode": mode,
+                                "requested_pool_size": requested_count,
+                                "available_candidate_count": available_count,
+                                "selected_pool_size": len(selected_pool),
+                                "selected_pool_ids": list(pool_ids),
+                                "requested_input_shortfall": max(
+                                    0, requested_count - available_count
+                                ),
+                                "r4_input_candidate_ids": list(pool_ids),
+                                "r4_call_candidate_ids": list(
+                                    r4_pool_meta.get(
+                                        "r4_call_candidate_ids", []
+                                    )
+                                ),
+                                "r4_call_count": len(
+                                    r4_pool_meta.get(
+                                        "r4_call_candidate_ids", []
+                                    )
+                                ),
+                                "r4_call_target_count": len(
+                                    r4_pool_meta.get(
+                                        "r4_call_target_ids", []
+                                    )
+                                ),
+                                "r4_call_target_ids": list(
+                                    r4_pool_meta.get(
+                                        "r4_call_target_ids", []
+                                    )
+                                ),
+                                "r4_reused_candidate_ids": list(
+                                    r4_pool_meta.get(
+                                        "r4_reused_candidate_ids", []
+                                    )
+                                ),
+                                "r4_failed_candidate_ids": list(
+                                    r4_pool_meta.get(
+                                        "r4_failed_candidate_ids", []
+                                    )
+                                ),
+                                "r4_scoring": dict(r4_pool_meta),
+                                "r4_errors": dict(r4_pool_errors),
+                                **r4_accounting,
+                            }
+                        )
+                    assert payload is not None
+                    reevaluation_timings[
+                        "final_selection_r4_summary_seconds"
+                    ] = float(time.perf_counter() - final_selection_started)
+                    reevaluation_timings["preparation_total_seconds"] = float(
+                        time.perf_counter() - reevaluation_started
+                    )
+                    reevaluation_timings["scope"] = (
+                        "preparation excludes candidate_reevaluation.json write"
+                    )
+                    payload["timing"] = dict(reevaluation_timings)
+                    timings["candidate_reevaluation"] = dict(
+                        reevaluation_timings
+                    )
+                    candidate_reevaluation_payload = payload
+                    candidate_reevaluation_path = (
+                        out_path / "candidate_reevaluation.json"
+                    )
+                    _write_json(
+                        candidate_reevaluation_path,
+                        candidate_reevaluation_payload,
+                    )
+            if (
+                trace_state is not None
+                and candidate_reevaluation_payload is not None
+            ):
+                pool_zero = candidate_reevaluation_payload["pools"][0]
+                trace_state.record_candidate_reselection(
+                    evaluated,
                     evaluated_top,
-                    full_pose_coords=full_pose_coords,
-                    r2_ctx=r2_ctx,
-                )
-                rescorer_r4_csv_path = _write_rescorer_r4_summary_csv(
-                    out_path / "rescorer_r4_summary.csv",
-                    evaluated_top,
+                    baseline_ids=(
+                        pool_zero.get("baseline_selected_ids")
+                        or candidate_reevaluation_payload.get(
+                            "baseline_reference_ids", []
+                        )
+                    ),
+                    selection_applied=bool(
+                        candidate_reevaluation_payload.get(
+                            "selection_applied", False
+                        )
+                    ),
+                    failure_reason=candidate_reevaluation_payload.get(
+                        "failure_reason"
+                    ),
+                    pool_mode=pool_zero.get("pool_mode"),
+                    pool_size=candidate_reevaluation_payload.get(
+                        "selected_pool_size", pool_zero.get("pool_size")
+                    ),
                 )
             for item in evaluated_top:
                 item["interactions"] = analyze_pose_interactions(
@@ -6868,8 +7961,26 @@ def run_docking_pipeline(
                 ranking.append(entry)
 
             if trace_state is not None:
-                if rescorer_r4_summary is not None:
-                    trace_state.record_r4(evaluated_top)
+                if (
+                    rescorer_r4_summary is not None
+                    and rescorer_r4_summary.get("status") != "incomplete"
+                ):
+                    r4_trace_metadata = None
+                    if candidate_reevaluation_payload is not None:
+                        r4_trace_metadata = (
+                            candidate_reevaluation_payload.get("r4_scoring")
+                        )
+                    trace_state.record_r4(
+                        evaluated_top,
+                        r4_call_metadata=r4_trace_metadata,
+                        r4_call_records=(
+                            candidate_reevaluation_payload.get(
+                                "r4_scoring", {}
+                            ).get("r4_call_records")
+                            if candidate_reevaluation_payload is not None
+                            else r4_call_records
+                        ),
+                    )
                 trace_state.record_final_outputs(evaluated_top, ranking)
                 if trace_state.fast_path:
                     trace_state.limitations.append(
@@ -7229,6 +8340,17 @@ def run_docking_pipeline(
                     if rescorer_r4_summary is not None
                     else {}
                 ),
+                **(
+                    {
+                        "candidate_reevaluation": (
+                            compact_candidate_reevaluation_payload(
+                                candidate_reevaluation_payload
+                            )
+                        )
+                    }
+                    if candidate_reevaluation_payload is not None
+                    else {}
+                ),
                 "ranking": ranking,
                 "counts": {
                     "receptor_atoms": orig_receptor_count,
@@ -7269,6 +8391,15 @@ def run_docking_pipeline(
                     **(
                         {"docking_trace": "docking_trace.json"}
                         if trace_path is not None
+                        else {}
+                    ),
+                    **(
+                        {
+                            "candidate_reevaluation": (
+                                "candidate_reevaluation.json"
+                            )
+                        }
+                        if candidate_reevaluation_path is not None
                         else {}
                     ),
                 },
@@ -7331,6 +8462,15 @@ def run_docking_pipeline(
                         )
                     }
                     if rescorer_r4_csv_path is not None
+                    else {}
+                ),
+                **(
+                    {
+                        "candidate_reevaluation_path": str(
+                            candidate_reevaluation_path
+                        )
+                    }
+                    if candidate_reevaluation_path is not None
                     else {}
                 ),
                 "receipt_path": str(out_path / "receipt.json"),

@@ -1,0 +1,40 @@
+{
+  "files": [
+    {
+      "bytes": 18521,
+      "path": "evidence_eligibility_protocol.json",
+      "sha256": "9540c33950f77aa1ffda15c97da9eec6c2cea7acec7bb926853a4031f6a69bc7"
+    },
+    {
+      "bytes": 9761,
+      "path": "evidence_eligibility_protocol.md",
+      "sha256": "8b2a4a95d0ff691b538251c76588f3bbaa5edcd39362c2a150bf16e2a9d0d307"
+    },
+    {
+      "bytes": 19292,
+      "path": "REPORT.ko.md",
+      "sha256": "3f54729b713bf42a0c04cf1faafe432248db7d093a00cc28c7f2ae0cf828ca48"
+    },
+    {
+      "bytes": 11510,
+      "path": "claim_evidence.tsv",
+      "sha256": "79e0c2cea49bbb697747086e8a5ebea6373bfd0e4ea84db7d117cc4865564ffd"
+    },
+    {
+      "bytes": 133715,
+      "path": "external_evidence_audit.json",
+      "sha256": "006bca443f4e3bcf383a521a523323248e78f838bd82c1c1256bca7ad83220e7"
+    },
+    {
+      "bytes": 29137,
+      "path": "source_registry.tsv",
+      "sha256": "184c094ffc074e84a989dfe06fc52dfccb03c5d5d16d33f01a31a23596827730"
+    }
+  ],
+  "manifest_excludes_self": true,
+  "protocol_freeze_commit": "873e10e7f7182bad89f6cf35887f8b241973feaa",
+  "schema_id": "step11_stage2_5_9_w2_sha256_manifest_v1",
+  "stage": "2.5.9",
+  "task_id": "p0_external_expected_label_audit_a02_n01",
+  "worker": "W2"
+}
