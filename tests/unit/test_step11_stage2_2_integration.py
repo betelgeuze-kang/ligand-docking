@@ -135,7 +135,14 @@ def test_stage2_2_central_summary_builds_and_passes_all_checks(tmp_path):
     assert "HARD_MIN_MET_TARGET_NOT_MET" in md_text
 
 
-def test_committed_stage2_2_summary_matches_live_rebuild(tmp_path):
+@pytest.mark.parametrize("without_private_files", [False, True])
+def test_committed_stage2_2_summary_matches_live_rebuild(tmp_path, monkeypatch, without_private_files):
+    if without_private_files:
+        original = Path.is_file
+        detail = json.loads(W3_LEAKAGE_JSON.read_text())["input_provenance"]
+        private = {Path(detail[key]["path"]) for key in ("manifest", "full_candidate_detail")}
+        private.add(Path(json.loads(W2_AUDIT_JSON.read_text())["persistent_detail"]["path"]))
+        monkeypatch.setattr(Path, "is_file", lambda path: path not in private and original(path))
     mod = _load_summary_module()
     committed_json = EVIDENCE_DIR / "step11_stage2_2_eligibility_summary.json"
     committed_md = EVIDENCE_DIR / "step11_stage2_2_eligibility_summary.md"
@@ -151,7 +158,24 @@ def test_committed_stage2_2_summary_matches_live_rebuild(tmp_path):
     assert committed[key] == rebuilt[key]
     assert committed_md.read_text(encoding="utf-8") == mod.render_stage2_2_summary_markdown(committed)
     assert committed["protocol_bindings"] == rebuilt["protocol_bindings"]
-    assert committed["worker_evidence_provenance"] == rebuilt["worker_evidence_provenance"]
+    saved = committed["worker_evidence_provenance"].copy()
+    live = rebuilt["worker_evidence_provenance"].copy()
+    assert saved.pop("local_detail_files_verified") == "verified_local_files"
+    w2 = json.loads(W2_AUDIT_JSON.read_text(encoding="utf-8"))
+    w3 = json.loads(W3_LEAKAGE_JSON.read_text(encoding="utf-8"))["input_provenance"]
+    details = {
+        "frozen_population_manifest": w3["manifest"],
+        "w2_persistent_detail": w2["persistent_detail"],
+        "w3_full_candidate_detail": w3["full_candidate_detail"],
+    }
+    statuses = {
+        key: "verified" if Path(item["path"]).is_file() else "skipped_absent"
+        for key, item in details.items()
+    }
+    assert rebuilt["local_detail_file_status"] == statuses
+    expected = "skipped_ci_absent" if "skipped_absent" in statuses.values() else "verified_local_files"
+    assert live.pop("local_detail_files_verified") == rebuilt["local_detail_files_verified"] == expected
+    assert saved == live
     assert committed["end_to_end_funnel"] == rebuilt["end_to_end_funnel"]
     assert committed["lock1_classification"] == rebuilt["lock1_classification"]
     assert committed["policy_graph_rebuild_matrix"] == rebuilt["policy_graph_rebuild_matrix"]

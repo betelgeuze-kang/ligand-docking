@@ -2655,12 +2655,11 @@ def build_candidate_sequence_universe(
     for pdb_id, entry in manifest_entries.items():
         hashes: list[str] = []
         for sid in entry["sequences"]:
-            sequence = sid_sequences.get(str(sid))
-            if not sequence:
-                continue
-            normalized = normalize_sequence_text(sequence)
+            normalized = normalize_sequence_text(sid_sequences.get(str(sid)))
             if not normalized:
-                continue
+                raise ValueError(
+                    f"Unresolved manifest sequence for {pdb_id}: {sid}"
+                )
             digest = sequence_sha256(normalized)
             metadata_seq_by_hash[digest] = normalized
             if digest not in hashes:
