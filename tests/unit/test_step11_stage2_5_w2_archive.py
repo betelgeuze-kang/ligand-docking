@@ -73,3 +73,23 @@ def test_linear_checkout_requires_exact_archived_tree_and_protocol(
         archive.source_tip(
             tmp_path, panel, git("commit-tree", git("write-tree"), "-m", "other")
         )
+
+
+def test_restore_rejects_conflicts_and_corrupt_payloads(tmp_path):
+    import gzip
+
+    directory = tmp_path / archive.PANEL
+    directory.mkdir(parents=True)
+    for name in archive.TABLES:
+        packed = name + ".gz"
+        (directory / packed).write_bytes((ROOT / archive.PANEL / packed).read_bytes())
+    archive.restore_tables(tmp_path)
+    archive.restore_tables(tmp_path)
+    table = directory / next(iter(archive.TABLES))
+    table.write_bytes(b"local")
+    with pytest.raises(ValueError, match="conflicting local"):
+        archive.restore_tables(tmp_path)
+    assert table.read_bytes() == b"local"
+    table.with_suffix(".tsv.gz").write_bytes(gzip.compress(b"changed"))
+    with pytest.raises(ValueError, match="invalid table"):
+        archive.restore_tables(tmp_path)

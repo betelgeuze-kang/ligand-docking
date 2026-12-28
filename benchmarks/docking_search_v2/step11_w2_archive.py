@@ -71,3 +71,49 @@ def source_tip(root: Path, evidence_dir: Path, protocol: str) -> str:
     if not original or current != original:
         raise ValueError("squashed W2 evidence differs from pinned source")
     return SOURCE
+
+
+PANEL = M55.parent.parent / "step11_stage2_5_1/w2"
+TABLES = {
+    "alternative_hit_results.tsv": (
+        4946312, "54746f3c60a45f5768b1432e4635ec2c261246a97a07e2708036703144962adc"
+    ),
+    "alternative_reference_alt_results.tsv": (
+        3796614, "9df1ae07dbf4b9aef546630e9a83b44f0236b3408b9d8c33898b113d36e8ce5a"
+    ),
+}
+
+
+def restore_tables(root: Path) -> None:
+    """Restore ignored inputs for the frozen scripts, never replacing existing files."""
+    import gzip
+    import os
+    import tempfile
+
+    directory = root / PANEL
+    if directory.resolve() != root.resolve() / PANEL:
+        raise ValueError("unexpected W2 panel path")
+    for name, (size, digest) in TABLES.items():
+        target = directory / name
+        packed = directory / (name + ".gz")
+        if packed.is_symlink() or not packed.is_file():
+            raise ValueError(f"invalid archive: {packed}")
+        with gzip.open(packed, "rb") as source:
+            data = source.read(size + 1)
+        if len(data) != size or hashlib.sha256(data).hexdigest() != digest:
+            raise ValueError(f"invalid table in {packed}")
+        if not target.exists():
+            with tempfile.NamedTemporaryFile(dir=directory) as temp:
+                temp.write(data)
+                temp.flush()
+                try:
+                    os.link(temp.name, target)
+                except FileExistsError:
+                    pass  # A concurrent test session may have restored it.
+        if (target.is_symlink() or not target.is_file()
+                or target.stat().st_size != size or target.read_bytes() != data):
+            raise ValueError(f"conflicting local table: {target}")
+
+
+if __name__ == "__main__":
+    restore_tables(Path(__file__).resolve().parents[2])
