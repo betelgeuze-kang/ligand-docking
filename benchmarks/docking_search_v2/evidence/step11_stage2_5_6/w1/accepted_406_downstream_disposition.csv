@@ -1,0 +1,9 @@
+stage,disposition,unit,count,share_of_accepted_406_pct,reason_occurrences_json,reason_affected_records_json,notes
+accepted_strict_filter_input,accepted_strict_numeric_Kd_rows,records,406,100.0000,,,Exclusive input partition from screening 406; strict numeric Kd rows.
+strict_3d_audit,strict_3d_valid_records,records,37,9.1133,,,Valid 3D ligand-target records: 18 PDBs / 18 ligand InChIKeys.
+strict_3d_audit,strict_3d_invalid_records,records,369,90.8867,"{""ligand_element_composition_mismatch"": 10, ""no_ligand_contacting_chain_sequence_match"": 4, ""no_ligand_pdb_mapping"": 246, ""no_target_sequence_match_in_cif"": 907}","{""ligand_element_composition_mismatch"": 5, ""no_ligand_contacting_chain_sequence_match"": 4, ""no_ligand_pdb_mapping"": 246, ""no_target_sequence_match_in_cif"": 119}",Exclusive invalid partition; reason occurrences are multi-count comparisons and must not be added to 369 without deduplicating affected records.
+dedup_and_conflicts,valid_dedup_groups,groups,18,,,,18 raw groups from 37 records; 3 conflict_dropped groups excluded.
+dedup_and_conflicts,kept_groups,groups,15,,,,"15 kept groups, but all flagged leakage and license rejected -> 0 clean."
+dedup_and_conflicts,conflict_groups_dropped,groups,3,,,,3 Kd conflict groups (std(log10 nM) > 0.5); excluded from clean count.
+leakage_license,leakage_clean_groups,groups,0,,,,All 15 kept groups flagged binding-site identity >=0.40; 1 also exact ligand overlap; license CC BY-SA rejected.
+g4_eligibility,contract_eligible_new_groups,groups,0,,,,0 official new groups; official G4 gate unchanged.
