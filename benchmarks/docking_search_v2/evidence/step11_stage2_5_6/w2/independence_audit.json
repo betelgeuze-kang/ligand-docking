@@ -1,0 +1,1767 @@
+{
+  "independence_audit": {
+    "all573_count": 573,
+    "all573_pdb_overlap": [],
+    "candidate_pool_prior_alt_pdb_overlap": [],
+    "candidate_pool_prior_local_cif_overlap": [
+      "31XQ",
+      "32CS",
+      "7LML",
+      "7LMW"
+    ],
+    "candidate_roster_pdbs": 16,
+    "domain_review_97_count": 97,
+    "domain_review_97_pdb_overlap": [],
+    "m55_panel_pair_overlap": [],
+    "m55_panel_pdb_overlap": [],
+    "m55_panel_pdbs": 21,
+    "m55_panel_roster_count": 17,
+    "m55_panel_unique_pair_count": 13,
+    "old31_pair_count": 31,
+    "old31_pair_overlap": [],
+    "old31_pdb_overlap": [],
+    "old31_unique_pdbs": 60,
+    "prior17_panel_pair_overlap": [],
+    "prior17_panel_pdb_overlap": [],
+    "prior17_panel_pdbs": 20,
+    "prior17_panel_roster_count": 17,
+    "prior17_panel_unique_pair_count": 16,
+    "prior_all_sequence_hash_count": 5185,
+    "prior_all_sequence_hash_sha256": "623be69b16427a0d9b47eef7c716a260d4765dbb08735d427a3c156f108d3ac0",
+    "prior_alt_pdb_overlap": [],
+    "prior_alt_rows": 7233,
+    "prior_alt_unique_pdbs": 2179,
+    "prior_entity_sequence_hash_count": 387,
+    "prior_local_cif_file_count": 4935,
+    "prior_local_cif_inventory_sources": {
+      "stage254_candidate_cif": 54,
+      "stage2551_control_cif": 65,
+      "stage2551_prior_cif": 2181,
+      "stage2552_control_cif": 18,
+      "stage2552_w1_rcsb_cif": 565,
+      "stage255_candidate_cif": 28,
+      "stage255_control_cif": 49,
+      "stage255_mmcif": 1801,
+      "stage255_prior_cif": 174
+    },
+    "prior_local_cif_pdb_overlap": [],
+    "prior_local_cif_unique_pdbs": 4746,
+    "prior_reference_fasta_sequences": 4775,
+    "prior_reference_fasta_sha256": "2efa569bd908f328cb7cb595c5cc2d50c48bcc7872ec495236a63aae0e60ab34",
+    "prior_uniprot_accession_count": 274,
+    "prior_uniprot_accession_sha256": "53c85eec929696fde33185bd2c20d95317e18f8d97339fe4003f7133cd23a72e",
+    "strict277_count": 277,
+    "strict277_pdb_overlap": []
+  },
+  "independence_table": [
+    {
+      "all573_pdb_overlap": false,
+      "cif_bytes": 57494,
+      "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_6/w2/candidate_cif/12FO.cif.gz",
+      "cif_sha256": "ff6ec8fded1c239808bea555dfcd891ac876fdc3f45fc70d32564764b9363e43",
+      "citation_title": "AMG 410 Is a Pan-KRAS Selective Inhibitor That Suppresses Oncogenic Signaling and Growth of KRAS-Mutant Tumors.",
+      "citation_year": "2026",
+      "domain_review_97_pdb_overlap": false,
+      "m55_pdb_overlap": false,
+      "m55_sequence_exact_match_count": 0,
+      "old31_pdb_overlap": false,
+      "old31_sequence_exact_match_count": 0,
+      "pair_ids": [
+        "M56_N01"
+      ],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "12FO",
+      "prior17_pdb_overlap": false,
+      "prior17_sequence_exact_match_count": 0,
+      "prior_alt_pdb_overlap": false,
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_local_cif_pdb_overlap": false,
+      "prior_local_entity_exact_match": false,
+      "prior_reference_fasta_exact_match": false,
+      "pubmed_id": "43109609",
+      "roles": [
+        "reference"
+      ],
+      "sequence_id": "12FO_A_169",
+      "sequence_length": 169,
+      "sequence_sha256": "a656b7eb9937fbdab8909b5aa720c9be657effcd8ed05a39971d84d9c4e3c27a",
+      "strict277_pdb_overlap": false,
+      "target_group_id": "KRAS_P01116",
+      "target_group_ids": [
+        "KRAS_P01116"
+      ],
+      "target_uniprot_accessions": [
+        "P01116"
+      ],
+      "title": "Crystal structure of human KRAS G12V in complex with GMPPCP and AMG 410"
+    },
+    {
+      "all573_pdb_overlap": false,
+      "cif_bytes": 145645,
+      "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_6/w2/candidate_cif/21JK.cif.gz",
+      "cif_sha256": "ad975ecc373b790337f33ce708d0b6b6d211e93145e7a14c1dee378968281a0e",
+      "citation_title": "Dynamic metal repositioning as a regulatory principle in enzymes: Directional Mg2+ migration underpins catalysis in class II aldolases Mg2+",
+      "citation_year": null,
+      "domain_review_97_pdb_overlap": false,
+      "m55_pdb_overlap": false,
+      "m55_sequence_exact_match_count": 0,
+      "old31_pdb_overlap": false,
+      "old31_sequence_exact_match_count": 0,
+      "pair_ids": [
+        "M56_N02"
+      ],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "21JK",
+      "prior17_pdb_overlap": false,
+      "prior17_sequence_exact_match_count": 0,
+      "prior_alt_pdb_overlap": false,
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_local_cif_pdb_overlap": false,
+      "prior_local_entity_exact_match": false,
+      "prior_reference_fasta_exact_match": false,
+      "pubmed_id": null,
+      "roles": [
+        "reference"
+      ],
+      "sequence_id": "21JK_A_253",
+      "sequence_length": 253,
+      "sequence_sha256": "d6ab51bea670ada3ccff191266e143def3be4e82fc468c1d507fbb9785754466",
+      "strict277_pdb_overlap": false,
+      "target_group_id": "LASSA_NP_DRAD_PYRALDOLASE_P13699_Q9RYM1",
+      "target_group_ids": [
+        "LASSA_NP_DRAD_PYRALDOLASE_P13699_Q9RYM1"
+      ],
+      "target_uniprot_accessions": [
+        "P13699",
+        "Q9RYM1"
+      ],
+      "title": "Crystal structure of class II pyruvate aldolase from Deinococcus radiodurans in complex with Mg and (Ethylamino)(oxo)acetate"
+    },
+    {
+      "all573_pdb_overlap": false,
+      "cif_bytes": 603347,
+      "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_6/w2/candidate_cif/30QJ.cif.gz",
+      "cif_sha256": "e556ad5963cb67c24375f7024a24c43b47a98a0a29de360fbec7e577c90ffd21",
+      "citation_title": "Accelerated Hit Identification and Optimization of a Novel Class of Cellularly Active QPCT/L Inhibitors.",
+      "citation_year": "2026",
+      "domain_review_97_pdb_overlap": false,
+      "m55_pdb_overlap": false,
+      "m55_sequence_exact_match_count": 0,
+      "old31_pdb_overlap": false,
+      "old31_sequence_exact_match_count": 0,
+      "pair_ids": [
+        "M56_P01"
+      ],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "30QJ",
+      "prior17_pdb_overlap": false,
+      "prior17_sequence_exact_match_count": 0,
+      "prior_alt_pdb_overlap": false,
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_local_cif_pdb_overlap": false,
+      "prior_local_entity_exact_match": false,
+      "prior_reference_fasta_exact_match": false,
+      "pubmed_id": "43041854",
+      "roles": [
+        "query"
+      ],
+      "sequence_id": "30QJ_A_325",
+      "sequence_length": 325,
+      "sequence_sha256": "87e9b832f00e062f0f53fabc0cd56046cf1aec476672993a2efefcd76eb09987",
+      "strict277_pdb_overlap": false,
+      "target_group_id": "QPCT_Q16769",
+      "target_group_ids": [
+        "QPCT_Q16769"
+      ],
+      "target_uniprot_accessions": [
+        "Q16769"
+      ],
+      "title": "human QPCT in complex with Compound 4"
+    },
+    {
+      "all573_pdb_overlap": false,
+      "cif_bytes": 625279,
+      "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_6/w2/candidate_cif/30QL.cif.gz",
+      "cif_sha256": "42214bc90f655f339bc17dc2a2c9b0bd5d75ac2551601d5f3fc1bbfde0ea5b49",
+      "citation_title": "Accelerated Hit Identification and Optimization of a Novel Class of Cellularly Active QPCT/L Inhibitors.",
+      "citation_year": "2026",
+      "domain_review_97_pdb_overlap": false,
+      "m55_pdb_overlap": false,
+      "m55_sequence_exact_match_count": 0,
+      "old31_pdb_overlap": false,
+      "old31_sequence_exact_match_count": 0,
+      "pair_ids": [
+        "M56_P01"
+      ],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "30QL",
+      "prior17_pdb_overlap": false,
+      "prior17_sequence_exact_match_count": 0,
+      "prior_alt_pdb_overlap": false,
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_local_cif_pdb_overlap": false,
+      "prior_local_entity_exact_match": false,
+      "prior_reference_fasta_exact_match": false,
+      "pubmed_id": "43041854",
+      "roles": [
+        "reference"
+      ],
+      "sequence_id": "30QL_A_327",
+      "sequence_length": 327,
+      "sequence_sha256": "c907e726a90063694ebe0555cf769a0a68132bfb3ab47abadab8c2b006103e29",
+      "strict277_pdb_overlap": false,
+      "target_group_id": "QPCT_Q16769",
+      "target_group_ids": [
+        "QPCT_Q16769"
+      ],
+      "target_uniprot_accessions": [
+        "Q16769"
+      ],
+      "title": "human QPCT in complex with Compound 11"
+    },
+    {
+      "all573_pdb_overlap": false,
+      "cif_bytes": 646124,
+      "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_6/w2/candidate_cif/30TX.cif.gz",
+      "cif_sha256": "02c1208d5f46901fb370dc994f4235013f5f6b40e7101b2d049fa5bf4b219413",
+      "citation_title": "Discovery of Potent and Chemically Diverse PYCR1 Inhibitors with Distinct Binding Sites and Modes of Action.",
+      "citation_year": "2026",
+      "domain_review_97_pdb_overlap": false,
+      "m55_pdb_overlap": false,
+      "m55_sequence_exact_match_count": 0,
+      "old31_pdb_overlap": false,
+      "old31_sequence_exact_match_count": 0,
+      "pair_ids": [
+        "M56_A03"
+      ],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "30TX",
+      "prior17_pdb_overlap": false,
+      "prior17_sequence_exact_match_count": 0,
+      "prior_alt_pdb_overlap": false,
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_local_cif_pdb_overlap": false,
+      "prior_local_entity_exact_match": false,
+      "prior_reference_fasta_exact_match": false,
+      "pubmed_id": "43095954",
+      "roles": [
+        "query"
+      ],
+      "sequence_id": "30TX_A_268",
+      "sequence_length": 268,
+      "sequence_sha256": "59448614e531c135ecac9076429a885b3d040aaee786adb5c716c3859e90956b",
+      "strict277_pdb_overlap": false,
+      "target_group_id": "PYCR1_P32322",
+      "target_group_ids": [
+        "PYCR1_P32322"
+      ],
+      "target_uniprot_accessions": [
+        "P32322"
+      ],
+      "title": "PYCR1 in complex with 2-mercapto-N-phenylbenzamide - covalent adduct of EOS598577"
+    },
+    {
+      "all573_pdb_overlap": false,
+      "cif_bytes": 654205,
+      "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_6/w2/candidate_cif/30TY.cif.gz",
+      "cif_sha256": "d7d62d9109e6fb16bca6c80fefd9f87e062e8a224fb87e828b2430890b888ce9",
+      "citation_title": "Discovery of Potent and Chemically Diverse PYCR1 Inhibitors with Distinct Binding Sites and Modes of Action.",
+      "citation_year": "2026",
+      "domain_review_97_pdb_overlap": false,
+      "m55_pdb_overlap": false,
+      "m55_sequence_exact_match_count": 0,
+      "old31_pdb_overlap": false,
+      "old31_sequence_exact_match_count": 0,
+      "pair_ids": [
+        "M56_A03"
+      ],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "30TY",
+      "prior17_pdb_overlap": false,
+      "prior17_sequence_exact_match_count": 0,
+      "prior_alt_pdb_overlap": false,
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_local_cif_pdb_overlap": false,
+      "prior_local_entity_exact_match": false,
+      "prior_reference_fasta_exact_match": false,
+      "pubmed_id": "43095954",
+      "roles": [
+        "reference"
+      ],
+      "sequence_id": "30TY_A_275",
+      "sequence_length": 275,
+      "sequence_sha256": "3bc4fa9865dbb4e40c07679ff9834642a7c10fb32c1e8ab24a83d7898fed28e5",
+      "strict277_pdb_overlap": false,
+      "target_group_id": "PYCR1_P32322",
+      "target_group_ids": [
+        "PYCR1_P32322"
+      ],
+      "target_uniprot_accessions": [
+        "P32322"
+      ],
+      "title": "PYCR1 in complex with 6,6'-methylenebis(2,4,5-trichlorophenol)(EOS100333)"
+    },
+    {
+      "all573_pdb_overlap": false,
+      "cif_bytes": 1052357,
+      "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_6/w2/candidate_cif/33GZ.cif.gz",
+      "cif_sha256": "1051ad21d4fc4e1e1fedc37c95676cec75ac47e30ad5ea4298730d765be78f95",
+      "citation_title": "Fragment-Based Discovery of Potent, RNA-Competitive, and Orally Bioavailable DHX8 Inhibitors.",
+      "citation_year": "2026",
+      "domain_review_97_pdb_overlap": false,
+      "m55_pdb_overlap": false,
+      "m55_sequence_exact_match_count": 0,
+      "old31_pdb_overlap": false,
+      "old31_sequence_exact_match_count": 0,
+      "pair_ids": [
+        "M56_A02"
+      ],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "33GZ",
+      "prior17_pdb_overlap": false,
+      "prior17_sequence_exact_match_count": 0,
+      "prior_alt_pdb_overlap": false,
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_local_cif_pdb_overlap": false,
+      "prior_local_entity_exact_match": false,
+      "prior_reference_fasta_exact_match": false,
+      "pubmed_id": "43146875",
+      "roles": [
+        "query"
+      ],
+      "sequence_id": "33GZ_A_628",
+      "sequence_length": 628,
+      "sequence_sha256": "f819e3ff3cadccb688f4a2928115f86687f602c3a350f72564b5bd87e2f346c0",
+      "strict277_pdb_overlap": false,
+      "target_group_id": "DHX8_Q14562",
+      "target_group_ids": [
+        "DHX8_Q14562"
+      ],
+      "target_uniprot_accessions": [
+        "Q14562"
+      ],
+      "title": "Crystal structure of human DHX8 in complex with compound 15 and ADP"
+    },
+    {
+      "all573_pdb_overlap": false,
+      "cif_bytes": 1057166,
+      "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_6/w2/candidate_cif/33HA.cif.gz",
+      "cif_sha256": "2d798e6dee553de68120e43fd0bf8912fc8fb532f3d7fe201f5476e1f15d4da1",
+      "citation_title": "Fragment-Based Discovery of Potent, RNA-Competitive, and Orally Bioavailable DHX8 Inhibitors.",
+      "citation_year": "2026",
+      "domain_review_97_pdb_overlap": false,
+      "m55_pdb_overlap": false,
+      "m55_sequence_exact_match_count": 0,
+      "old31_pdb_overlap": false,
+      "old31_sequence_exact_match_count": 0,
+      "pair_ids": [
+        "M56_A02"
+      ],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "33HA",
+      "prior17_pdb_overlap": false,
+      "prior17_sequence_exact_match_count": 0,
+      "prior_alt_pdb_overlap": false,
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_local_cif_pdb_overlap": false,
+      "prior_local_entity_exact_match": false,
+      "prior_reference_fasta_exact_match": false,
+      "pubmed_id": "43146875",
+      "roles": [
+        "reference"
+      ],
+      "sequence_id": "33HA_A_634",
+      "sequence_length": 634,
+      "sequence_sha256": "0f8e75f0f9aec4f0e45d26555cc1d09bfd0a301ef7fa11bb35fc5d09a42c53ef",
+      "strict277_pdb_overlap": false,
+      "target_group_id": "DHX8_Q14562",
+      "target_group_ids": [
+        "DHX8_Q14562"
+      ],
+      "target_uniprot_accessions": [
+        "Q14562"
+      ],
+      "title": "Crystal structure of human DHX8 in complex with compound 26 and ADP"
+    },
+    {
+      "all573_pdb_overlap": false,
+      "cif_bytes": 113935,
+      "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_6/w2/candidate_cif/36EO.cif.gz",
+      "cif_sha256": "6584cb3f5636b9832479bddf1ec13c40c3646cc8ee059dba23b52589af451d80",
+      "citation_title": "Discovery of Pan-KRAS Inhibitor GNE-6226: Harnessing an Aminopyridine Pharmacophore to Broadly Target KRAS Mutants.",
+      "citation_year": "2026",
+      "domain_review_97_pdb_overlap": false,
+      "m55_pdb_overlap": false,
+      "m55_sequence_exact_match_count": 0,
+      "old31_pdb_overlap": false,
+      "old31_sequence_exact_match_count": 0,
+      "pair_ids": [
+        "M56_N01"
+      ],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "36EO",
+      "prior17_pdb_overlap": false,
+      "prior17_sequence_exact_match_count": 0,
+      "prior_alt_pdb_overlap": false,
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_local_cif_pdb_overlap": false,
+      "prior_local_entity_exact_match": false,
+      "prior_reference_fasta_exact_match": false,
+      "pubmed_id": "43125370",
+      "roles": [
+        "query"
+      ],
+      "sequence_id": "36EO_A_170",
+      "sequence_length": 170,
+      "sequence_sha256": "197dd4db2964d7decd533cce0f48f2d590541aad485a0534ec9f306d1a70ba6e",
+      "strict277_pdb_overlap": false,
+      "target_group_id": "KRAS_P01116",
+      "target_group_ids": [
+        "KRAS_P01116"
+      ],
+      "target_uniprot_accessions": [
+        "P01116"
+      ],
+      "title": "Structure of KRAS G12V bound to GNE-6226"
+    },
+    {
+      "all573_pdb_overlap": false,
+      "cif_bytes": 362243,
+      "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_6/w2/candidate_cif/7M93.cif.gz",
+      "cif_sha256": "988b75b35c7633b715114461d0ca2094fe667f32fab2538030ead267fc9fd224",
+      "citation_title": "Structures of the sigma 2 receptor enable docking for bioactive ligand discovery.",
+      "citation_year": "2021",
+      "domain_review_97_pdb_overlap": false,
+      "m55_pdb_overlap": false,
+      "m55_sequence_exact_match_count": 0,
+      "old31_pdb_overlap": false,
+      "old31_sequence_exact_match_count": 0,
+      "pair_ids": [
+        "M56_P02"
+      ],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "7M93",
+      "prior17_pdb_overlap": false,
+      "prior17_sequence_exact_match_count": 0,
+      "prior_alt_pdb_overlap": false,
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_local_cif_pdb_overlap": false,
+      "prior_local_entity_exact_match": false,
+      "prior_reference_fasta_exact_match": false,
+      "pubmed_id": "34880501",
+      "roles": [
+        "query"
+      ],
+      "sequence_id": "7M93_A_165",
+      "sequence_length": 165,
+      "sequence_sha256": "2822d3a2f8d19cfde3cb6c2825d6bcf3c22ee46ee970513ba4c221bf0c139178",
+      "strict277_pdb_overlap": false,
+      "target_group_id": "SIGMA2R_Q3MHW7",
+      "target_group_ids": [
+        "SIGMA2R_Q3MHW7"
+      ],
+      "target_uniprot_accessions": [
+        "Q3MHW7"
+      ],
+      "title": "Bovine sigma-2 receptor bound to PB28"
+    },
+    {
+      "all573_pdb_overlap": false,
+      "cif_bytes": 111562,
+      "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_6/w2/candidate_cif/7M95.cif.gz",
+      "cif_sha256": "a8502937f98a087250a9006ec79d0c21bba20f264895bf237b65187659e03d06",
+      "citation_title": "Structures of the sigma 2 receptor enable docking for bioactive ligand discovery.",
+      "citation_year": "2021",
+      "domain_review_97_pdb_overlap": false,
+      "m55_pdb_overlap": false,
+      "m55_sequence_exact_match_count": 0,
+      "old31_pdb_overlap": false,
+      "old31_sequence_exact_match_count": 0,
+      "pair_ids": [
+        "M56_P02"
+      ],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "7M95",
+      "prior17_pdb_overlap": false,
+      "prior17_sequence_exact_match_count": 0,
+      "prior_alt_pdb_overlap": false,
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_local_cif_pdb_overlap": false,
+      "prior_local_entity_exact_match": false,
+      "prior_reference_fasta_exact_match": false,
+      "pubmed_id": "34880501",
+      "roles": [
+        "reference"
+      ],
+      "sequence_id": "7M95_A_164",
+      "sequence_length": 164,
+      "sequence_sha256": "d2da50d0852754e80f61ad9b0046beb99c82463c4504922fad684fbc6d41a63b",
+      "strict277_pdb_overlap": false,
+      "target_group_id": "SIGMA2R_Q3MHW7",
+      "target_group_ids": [
+        "SIGMA2R_Q3MHW7"
+      ],
+      "target_uniprot_accessions": [
+        "Q3MHW7"
+      ],
+      "title": "Bovine sigma-2 receptor bound to Z1241145220"
+    },
+    {
+      "all573_pdb_overlap": false,
+      "cif_bytes": 194188,
+      "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_6/w2/candidate_cif/7V3B.cif.gz",
+      "cif_sha256": "dcbd7f2617512d248fe8a9a834dab5b299f994326bbb4020e6ce7830155df5dd",
+      "citation_title": "Targeted Covalent Inhibitors Allosterically Deactivate the DEDDh Lassa Fever Virus NP Exonuclease from Alternative Distal Sites.",
+      "citation_year": "2021",
+      "domain_review_97_pdb_overlap": false,
+      "m55_pdb_overlap": false,
+      "m55_sequence_exact_match_count": 0,
+      "old31_pdb_overlap": false,
+      "old31_sequence_exact_match_count": 0,
+      "pair_ids": [
+        "M56_N02"
+      ],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "7V3B",
+      "prior17_pdb_overlap": false,
+      "prior17_sequence_exact_match_count": 0,
+      "prior_alt_pdb_overlap": false,
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_local_cif_pdb_overlap": false,
+      "prior_local_entity_exact_match": false,
+      "prior_reference_fasta_exact_match": false,
+      "pubmed_id": "34977900",
+      "roles": [
+        "query"
+      ],
+      "sequence_id": "7V3B_A_207",
+      "sequence_length": 207,
+      "sequence_sha256": "de407e023362e755b42d4f8783f1f651d2b6a24586ad3cdef1b6ab857ab5167b",
+      "strict277_pdb_overlap": false,
+      "target_group_id": "LASSA_NP_DRAD_PYRALDOLASE_P13699_Q9RYM1",
+      "target_group_ids": [
+        "LASSA_NP_DRAD_PYRALDOLASE_P13699_Q9RYM1"
+      ],
+      "target_uniprot_accessions": [
+        "P13699",
+        "Q9RYM1"
+      ],
+      "title": "Crystal structure of NP exonuclease C409A-PCMPS complex"
+    },
+    {
+      "all573_pdb_overlap": false,
+      "cif_bytes": 113574,
+      "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_6/w2/candidate_cif/9OD1.cif.gz",
+      "cif_sha256": "636b0a4cb59ca07714b6b6fff9f4480d78efca23659dfca10b776e5b0edae977",
+      "citation_title": "A Potent, Selective and Clinical-Stage HIF-2alpha Inhibitor Part I: \nThe Tetrahydroquinoline Series",
+      "citation_year": null,
+      "domain_review_97_pdb_overlap": false,
+      "m55_pdb_overlap": false,
+      "m55_sequence_exact_match_count": 0,
+      "old31_pdb_overlap": false,
+      "old31_sequence_exact_match_count": 0,
+      "pair_ids": [
+        "M56_P03"
+      ],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "9OD1",
+      "prior17_pdb_overlap": false,
+      "prior17_sequence_exact_match_count": 0,
+      "prior_alt_pdb_overlap": false,
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_local_cif_pdb_overlap": false,
+      "prior_local_entity_exact_match": false,
+      "prior_reference_fasta_exact_match": false,
+      "pubmed_id": null,
+      "roles": [
+        "query"
+      ],
+      "sequence_id": "9OD1_A_112",
+      "sequence_length": 112,
+      "sequence_sha256": "c067cbd4c03b24541030fb398167ee15e6cff235f13422c28b2bb7ca96644e3e",
+      "strict277_pdb_overlap": false,
+      "target_group_id": "HIF2A_ARNT_Q99814_P27540",
+      "target_group_ids": [
+        "HIF2A_ARNT_Q99814_P27540"
+      ],
+      "target_uniprot_accessions": [
+        "P27540",
+        "Q99814"
+      ],
+      "title": "Crystal structure of 8-fluorotetrahydroquinoline derivative bound to HIF2alpha-B*:ARNT-B* complex"
+    },
+    {
+      "all573_pdb_overlap": false,
+      "cif_bytes": 69383,
+      "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_6/w2/candidate_cif/9OHA.cif.gz",
+      "cif_sha256": "1c729e9fc602b2e6b7710751c96c435a912b86011ad94a5004697bd94d9d2fc7",
+      "citation_title": "Structure of Undecaprenyl diphosphate synthase (UPPS) from Neisseiria gonorrohea co-crystallized with BPH-1100",
+      "citation_year": null,
+      "domain_review_97_pdb_overlap": false,
+      "m55_pdb_overlap": false,
+      "m55_sequence_exact_match_count": 0,
+      "old31_pdb_overlap": false,
+      "old31_sequence_exact_match_count": 0,
+      "pair_ids": [
+        "M56_A01"
+      ],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "9OHA",
+      "prior17_pdb_overlap": false,
+      "prior17_sequence_exact_match_count": 0,
+      "prior_alt_pdb_overlap": false,
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_local_cif_pdb_overlap": false,
+      "prior_local_entity_exact_match": false,
+      "prior_reference_fasta_exact_match": false,
+      "pubmed_id": null,
+      "roles": [
+        "reference"
+      ],
+      "sequence_id": "9OHA_A_247",
+      "sequence_length": 247,
+      "sequence_sha256": "84951d1e2047d834d61cc5cc560defd9a42537a3c32d84ed34de448da11ef918",
+      "strict277_pdb_overlap": false,
+      "target_group_id": "UPPS_Q5F5X2",
+      "target_group_ids": [
+        "UPPS_Q5F5X2"
+      ],
+      "target_uniprot_accessions": [
+        "Q5F5X2"
+      ],
+      "title": "Structure of of Undecaprenyl diphosphate synthase (UPPS) from Neisseiria gonorrohea co-crystallized with BPH-1100"
+    },
+    {
+      "all573_pdb_overlap": false,
+      "cif_bytes": 68333,
+      "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_6/w2/candidate_cif/9OJ7.cif.gz",
+      "cif_sha256": "b59eda5d83853cdb9f102b99c4ac83617f5ef9b2721a705e46c2a5e135b8a08d",
+      "citation_title": "Design, Synthesis and Structure-Activity Relationship Optimization of Cycloalkylpyrazole Antagonists of Hipoxia Inducible Factor-2alpha",
+      "citation_year": null,
+      "domain_review_97_pdb_overlap": false,
+      "m55_pdb_overlap": false,
+      "m55_sequence_exact_match_count": 0,
+      "old31_pdb_overlap": false,
+      "old31_sequence_exact_match_count": 0,
+      "pair_ids": [
+        "M56_P03"
+      ],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "9OJ7",
+      "prior17_pdb_overlap": false,
+      "prior17_sequence_exact_match_count": 0,
+      "prior_alt_pdb_overlap": false,
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_local_cif_pdb_overlap": false,
+      "prior_local_entity_exact_match": false,
+      "prior_reference_fasta_exact_match": false,
+      "pubmed_id": null,
+      "roles": [
+        "reference"
+      ],
+      "sequence_id": "9OJ7_A_112",
+      "sequence_length": 112,
+      "sequence_sha256": "c067cbd4c03b24541030fb398167ee15e6cff235f13422c28b2bb7ca96644e3e",
+      "strict277_pdb_overlap": false,
+      "target_group_id": "HIF2A_ARNT_Q99814_P27540",
+      "target_group_ids": [
+        "HIF2A_ARNT_Q99814_P27540"
+      ],
+      "target_uniprot_accessions": [
+        "P27540",
+        "Q99814"
+      ],
+      "title": "Crystal structure of 4,5,6,7-tetrahydroindazol-4-ol derivative bound to HIF2alpha-B*:ARNT-B* complex"
+    },
+    {
+      "all573_pdb_overlap": false,
+      "cif_bytes": 70943,
+      "cif_path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_6/w2/candidate_cif/9OJE.cif.gz",
+      "cif_sha256": "628dd2dd769a0bddf9db087da510ace3716c340ab6e142cbf9a889e9341811a5",
+      "citation_title": "Structure of Undecaprenyl diphosphate synthase (UPPS) from Neisseria gonorrohea soaked with 5-bromo picolinic acid",
+      "citation_year": null,
+      "domain_review_97_pdb_overlap": false,
+      "m55_pdb_overlap": false,
+      "m55_sequence_exact_match_count": 0,
+      "old31_pdb_overlap": false,
+      "old31_sequence_exact_match_count": 0,
+      "pair_ids": [
+        "M56_A01"
+      ],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "9OJE",
+      "prior17_pdb_overlap": false,
+      "prior17_sequence_exact_match_count": 0,
+      "prior_alt_pdb_overlap": false,
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_local_cif_pdb_overlap": false,
+      "prior_local_entity_exact_match": false,
+      "prior_reference_fasta_exact_match": false,
+      "pubmed_id": null,
+      "roles": [
+        "query"
+      ],
+      "sequence_id": "9OJE_A_246",
+      "sequence_length": 246,
+      "sequence_sha256": "fa419f8b4bcda9b710412f9b59683e65e7a2d69bb50949d84652f6a6aba8a579",
+      "strict277_pdb_overlap": false,
+      "target_group_id": "UPPS_Q5F5X2",
+      "target_group_ids": [
+        "UPPS_Q5F5X2"
+      ],
+      "target_uniprot_accessions": [
+        "Q5F5X2"
+      ],
+      "title": "Structure of Undecaprenyl diphosphate synthase (UPPS) from Neisseria gonorrohea soaked with 5-bromo picolinic acid"
+    }
+  ],
+  "ligand_overlap_audit": {
+    "direct_target_ccd_overlap_with_old31": [],
+    "direct_target_ccd_overlap_with_prior_corpus": [],
+    "m55_target_ccds": [
+      "2GP",
+      "DIF",
+      "DIU",
+      "GSH",
+      "LMR",
+      "LZ6",
+      "MLI",
+      "NPS",
+      "PLM",
+      "SIN",
+      "T3",
+      "T44",
+      "U2G",
+      "UMP",
+      "UPA",
+      "VWW"
+    ],
+    "note": "Target CCD overlap with every frozen prior panel, prior 7,233-row alternative-hit ligand audit, and reference sets is checked directly; no ligand novelty is claimed beyond this exact CCD-level audit.",
+    "old31_target_ccds_by_panel": {
+      "fresh9": [
+        "BEN",
+        "CEL",
+        "DZP",
+        "EST",
+        "F1M",
+        "FB2",
+        "HEM",
+        "IMN",
+        "IN7",
+        "P1Z",
+        "PTS",
+        "RAL",
+        "RIT",
+        "S58",
+        "SWF",
+        "TPV",
+        "TQD"
+      ],
+      "new9": [
+        "A88",
+        "AL5",
+        "ATP",
+        "B19",
+        "BED",
+        "GNT",
+        "HEC",
+        "HEM",
+        "HUP",
+        "M77",
+        "MYR",
+        "NDP",
+        "NIL",
+        "RTL",
+        "RWF",
+        "XK2"
+      ],
+      "old13": [
+        "815",
+        "AQ4",
+        "BEN",
+        "IBP",
+        "MK1",
+        "MTX",
+        "NAP",
+        "RWF",
+        "VAC"
+      ]
+    },
+    "panel_target_ccds": [
+      "0FW",
+      "9JK",
+      "A1CAX",
+      "A1CCI",
+      "A1CCN",
+      "A1DNN",
+      "A1J7D",
+      "A1J7E",
+      "A1KNR",
+      "A1KNS",
+      "GCP",
+      "H3P",
+      "J9X",
+      "PMB",
+      "YT1",
+      "ZNC"
+    ],
+    "prior17_target_ccds": [
+      "2GP",
+      "DIF",
+      "GSH",
+      "IMN",
+      "NPS",
+      "T44",
+      "UMP"
+    ],
+    "prior_all_target_ligand_ccd_count": 94,
+    "prior_alt_ligand_ccds": [
+      "28N",
+      "3C0",
+      "3O0",
+      "444",
+      "5OG",
+      "5OJ",
+      "7IC",
+      "7LD",
+      "9GF",
+      "A1EQK",
+      "A1LY3",
+      "A1LY4",
+      "AZM",
+      "BUB",
+      "C17",
+      "C18",
+      "CLR",
+      "EZL",
+      "FAD",
+      "FOF",
+      "H8G",
+      "ISN",
+      "ITF",
+      "J89",
+      "JRZ",
+      "JTZ",
+      "MLG",
+      "NEC",
+      "PLM",
+      "POV",
+      "RM1",
+      "RRC",
+      "RSA",
+      "SHH",
+      "SNP",
+      "TIM",
+      "WI5",
+      "XCG",
+      "XS0",
+      "Y01"
+    ]
+  },
+  "literature_overlap_audit": {
+    "m55_citation_key_count": 90,
+    "m55_missing_cif_pdbs": [],
+    "note": "Exact PubMed ID, DOI, normalized title, and title+journal+year matches against the frozen prior corpus (674 required PDB CIFs) and each prior panel are reported; zero overlap is required for the selected panel.",
+    "old31_citation_key_count": 342,
+    "old31_missing_cif_pdbs": [],
+    "prior17_citation_key_count": 63,
+    "prior17_missing_cif_pdbs": [],
+    "prior_corpus_citation_key_count": 1652,
+    "selected_overlap_keys_with_prior_corpus": [],
+    "selected_panel_citations": {
+      "12FO": {
+        "author_count": 30,
+        "citation_title": "AMG 410 Is a Pan-KRAS Selective Inhibitor That Suppresses Oncogenic Signaling and Growth of KRAS-Mutant Tumors.",
+        "citation_year": "2026",
+        "doi": "10.1158/0008-5472.CAN-26-3067",
+        "identity_keys": [
+          "doi:10.1158/0008-5472.can-26-3067",
+          "pmid:43109609",
+          "title:amg 410 is a pan-kras selective inhibitor that suppresses oncogenic signaling and growth of kras-mutant tumors.",
+          "title_journal_year:amg 410 is a pan-kras selective inhibitor that suppresses oncogenic signaling and growth of kras-mutant tumors.|cancer res.|2026"
+        ],
+        "journal": "Cancer Res.",
+        "overlap_with_m55": [],
+        "overlap_with_old31": [],
+        "overlap_with_prior17": [],
+        "overlap_with_prior_corpus": [],
+        "pdb_id": "12FO",
+        "pubmed_id": "43109609",
+        "resolution_angstrom": [
+          1.43
+        ],
+        "title": "Crystal structure of human KRAS G12V in complex with GMPPCP and AMG 410",
+        "year": "2026"
+      },
+      "21JK": {
+        "author_count": 2,
+        "citation_title": "Dynamic metal repositioning as a regulatory principle in enzymes: Directional Mg2+ migration underpins catalysis in class II aldolases Mg2+",
+        "citation_year": null,
+        "doi": null,
+        "identity_keys": [
+          "title:dynamic metal repositioning as a regulatory principle in enzymes: directional mg2+ migration underpins catalysis in class ii aldolases mg2+"
+        ],
+        "journal": "To Be Published",
+        "overlap_with_m55": [],
+        "overlap_with_old31": [],
+        "overlap_with_prior17": [],
+        "overlap_with_prior_corpus": [],
+        "pdb_id": "21JK",
+        "pubmed_id": null,
+        "resolution_angstrom": [
+          2.05
+        ],
+        "title": "Crystal structure of class II pyruvate aldolase from Deinococcus radiodurans in complex with Mg and (Ethylamino)(oxo)acetate",
+        "year": null
+      },
+      "30QJ": {
+        "author_count": 9,
+        "citation_title": "Accelerated Hit Identification and Optimization of a Novel Class of Cellularly Active QPCT/L Inhibitors.",
+        "citation_year": "2026",
+        "doi": "10.1021/acsmedchemlett.6c00390",
+        "identity_keys": [
+          "doi:10.1021/acsmedchemlett.6c00390",
+          "pmid:43041854",
+          "title:accelerated hit identification and optimization of a novel class of cellularly active qpct/l inhibitors.",
+          "title_journal_year:accelerated hit identification and optimization of a novel class of cellularly active qpct/l inhibitors.|acs med.chem.lett.|2026"
+        ],
+        "journal": "Acs Med.Chem.Lett.",
+        "overlap_with_m55": [],
+        "overlap_with_old31": [],
+        "overlap_with_prior17": [],
+        "overlap_with_prior_corpus": [],
+        "pdb_id": "30QJ",
+        "pubmed_id": "43041854",
+        "resolution_angstrom": [
+          1.682
+        ],
+        "title": "human QPCT in complex with Compound 4",
+        "year": "2026"
+      },
+      "30QL": {
+        "author_count": 9,
+        "citation_title": "Accelerated Hit Identification and Optimization of a Novel Class of Cellularly Active QPCT/L Inhibitors.",
+        "citation_year": "2026",
+        "doi": "10.1021/acsmedchemlett.6c00390",
+        "identity_keys": [
+          "doi:10.1021/acsmedchemlett.6c00390",
+          "pmid:43041854",
+          "title:accelerated hit identification and optimization of a novel class of cellularly active qpct/l inhibitors.",
+          "title_journal_year:accelerated hit identification and optimization of a novel class of cellularly active qpct/l inhibitors.|acs med.chem.lett.|2026"
+        ],
+        "journal": "Acs Med.Chem.Lett.",
+        "overlap_with_m55": [],
+        "overlap_with_old31": [],
+        "overlap_with_prior17": [],
+        "overlap_with_prior_corpus": [],
+        "pdb_id": "30QL",
+        "pubmed_id": "43041854",
+        "resolution_angstrom": [
+          1.485
+        ],
+        "title": "human QPCT in complex with Compound 11",
+        "year": "2026"
+      },
+      "30TX": {
+        "author_count": 10,
+        "citation_title": "Discovery of Potent and Chemically Diverse PYCR1 Inhibitors with Distinct Binding Sites and Modes of Action.",
+        "citation_year": "2026",
+        "doi": "10.1021/acs.jmedchem.6c02230",
+        "identity_keys": [
+          "doi:10.1021/acs.jmedchem.6c02230",
+          "pmid:43095954",
+          "title:discovery of potent and chemically diverse pycr1 inhibitors with distinct binding sites and modes of action.",
+          "title_journal_year:discovery of potent and chemically diverse pycr1 inhibitors with distinct binding sites and modes of action.|j.med.chem.|2026"
+        ],
+        "journal": "J.Med.Chem.",
+        "overlap_with_m55": [],
+        "overlap_with_old31": [],
+        "overlap_with_prior17": [],
+        "overlap_with_prior_corpus": [],
+        "pdb_id": "30TX",
+        "pubmed_id": "43095954",
+        "resolution_angstrom": [
+          1.8
+        ],
+        "title": "PYCR1 in complex with 2-mercapto-N-phenylbenzamide - covalent adduct of EOS598577",
+        "year": "2026"
+      },
+      "30TY": {
+        "author_count": 10,
+        "citation_title": "Discovery of Potent and Chemically Diverse PYCR1 Inhibitors with Distinct Binding Sites and Modes of Action.",
+        "citation_year": "2026",
+        "doi": "10.1021/acs.jmedchem.6c02230",
+        "identity_keys": [
+          "doi:10.1021/acs.jmedchem.6c02230",
+          "pmid:43095954",
+          "title:discovery of potent and chemically diverse pycr1 inhibitors with distinct binding sites and modes of action.",
+          "title_journal_year:discovery of potent and chemically diverse pycr1 inhibitors with distinct binding sites and modes of action.|j.med.chem.|2026"
+        ],
+        "journal": "J.Med.Chem.",
+        "overlap_with_m55": [],
+        "overlap_with_old31": [],
+        "overlap_with_prior17": [],
+        "overlap_with_prior_corpus": [],
+        "pdb_id": "30TY",
+        "pubmed_id": "43095954",
+        "resolution_angstrom": [
+          1.83
+        ],
+        "title": "PYCR1 in complex with 6,6'-methylenebis(2,4,5-trichlorophenol)(EOS100333)",
+        "year": "2026"
+      },
+      "33GZ": {
+        "author_count": 66,
+        "citation_title": "Fragment-Based Discovery of Potent, RNA-Competitive, and Orally Bioavailable DHX8 Inhibitors.",
+        "citation_year": "2026",
+        "doi": "10.1021/acs.jmedchem.6c02973",
+        "identity_keys": [
+          "doi:10.1021/acs.jmedchem.6c02973",
+          "pmid:43146875",
+          "title:fragment-based discovery of potent, rna-competitive, and orally bioavailable dhx8 inhibitors.",
+          "title_journal_year:fragment-based discovery of potent, rna-competitive, and orally bioavailable dhx8 inhibitors.|j.med.chem.|2026"
+        ],
+        "journal": "J.Med.Chem.",
+        "overlap_with_m55": [],
+        "overlap_with_old31": [],
+        "overlap_with_prior17": [],
+        "overlap_with_prior_corpus": [],
+        "pdb_id": "33GZ",
+        "pubmed_id": "43146875",
+        "resolution_angstrom": [
+          2.27
+        ],
+        "title": "Crystal structure of human DHX8 in complex with compound 15 and ADP",
+        "year": "2026"
+      },
+      "33HA": {
+        "author_count": 66,
+        "citation_title": "Fragment-Based Discovery of Potent, RNA-Competitive, and Orally Bioavailable DHX8 Inhibitors.",
+        "citation_year": "2026",
+        "doi": "10.1021/acs.jmedchem.6c02973",
+        "identity_keys": [
+          "doi:10.1021/acs.jmedchem.6c02973",
+          "pmid:43146875",
+          "title:fragment-based discovery of potent, rna-competitive, and orally bioavailable dhx8 inhibitors.",
+          "title_journal_year:fragment-based discovery of potent, rna-competitive, and orally bioavailable dhx8 inhibitors.|j.med.chem.|2026"
+        ],
+        "journal": "J.Med.Chem.",
+        "overlap_with_m55": [],
+        "overlap_with_old31": [],
+        "overlap_with_prior17": [],
+        "overlap_with_prior_corpus": [],
+        "pdb_id": "33HA",
+        "pubmed_id": "43146875",
+        "resolution_angstrom": [
+          2.2
+        ],
+        "title": "Crystal structure of human DHX8 in complex with compound 26 and ADP",
+        "year": "2026"
+      },
+      "36EO": {
+        "author_count": 37,
+        "citation_title": "Discovery of Pan-KRAS Inhibitor GNE-6226: Harnessing an Aminopyridine Pharmacophore to Broadly Target KRAS Mutants.",
+        "citation_year": "2026",
+        "doi": "10.1021/acs.jmedchem.6c02035",
+        "identity_keys": [
+          "doi:10.1021/acs.jmedchem.6c02035",
+          "pmid:43125370",
+          "title:discovery of pan-kras inhibitor gne-6226: harnessing an aminopyridine pharmacophore to broadly target kras mutants.",
+          "title_journal_year:discovery of pan-kras inhibitor gne-6226: harnessing an aminopyridine pharmacophore to broadly target kras mutants.|j.med.chem.|2026"
+        ],
+        "journal": "J.Med.Chem.",
+        "overlap_with_m55": [],
+        "overlap_with_old31": [],
+        "overlap_with_prior17": [],
+        "overlap_with_prior_corpus": [],
+        "pdb_id": "36EO",
+        "pubmed_id": "43125370",
+        "resolution_angstrom": [
+          1.46
+        ],
+        "title": "Structure of KRAS G12V bound to GNE-6226",
+        "year": "2026"
+      },
+      "7M93": {
+        "author_count": 16,
+        "citation_title": "Structures of the sigma 2 receptor enable docking for bioactive ligand discovery.",
+        "citation_year": "2021",
+        "doi": "10.1038/s41586-021-04175-x",
+        "identity_keys": [
+          "doi:10.1038/s41586-021-04175-x",
+          "pmid:34880501",
+          "title:structures of the sigma 2 receptor enable docking for bioactive ligand discovery.",
+          "title_journal_year:structures of the sigma 2 receptor enable docking for bioactive ligand discovery.|nature|2021"
+        ],
+        "journal": "Nature",
+        "overlap_with_m55": [],
+        "overlap_with_old31": [],
+        "overlap_with_prior17": [],
+        "overlap_with_prior_corpus": [],
+        "pdb_id": "7M93",
+        "pubmed_id": "34880501",
+        "resolution_angstrom": [
+          2.94
+        ],
+        "title": "Bovine sigma-2 receptor bound to PB28",
+        "year": "2021"
+      },
+      "7M95": {
+        "author_count": 16,
+        "citation_title": "Structures of the sigma 2 receptor enable docking for bioactive ligand discovery.",
+        "citation_year": "2021",
+        "doi": "10.1038/s41586-021-04175-x",
+        "identity_keys": [
+          "doi:10.1038/s41586-021-04175-x",
+          "pmid:34880501",
+          "title:structures of the sigma 2 receptor enable docking for bioactive ligand discovery.",
+          "title_journal_year:structures of the sigma 2 receptor enable docking for bioactive ligand discovery.|nature|2021"
+        ],
+        "journal": "Nature",
+        "overlap_with_m55": [],
+        "overlap_with_old31": [],
+        "overlap_with_prior17": [],
+        "overlap_with_prior_corpus": [],
+        "pdb_id": "7M95",
+        "pubmed_id": "34880501",
+        "resolution_angstrom": [
+          2.41
+        ],
+        "title": "Bovine sigma-2 receptor bound to Z1241145220",
+        "year": "2021"
+      },
+      "7V3B": {
+        "author_count": 11,
+        "citation_title": "Targeted Covalent Inhibitors Allosterically Deactivate the DEDDh Lassa Fever Virus NP Exonuclease from Alternative Distal Sites.",
+        "citation_year": "2021",
+        "doi": "10.1021/jacsau.1c00420",
+        "identity_keys": [
+          "doi:10.1021/jacsau.1c00420",
+          "pmid:34977900",
+          "title:targeted covalent inhibitors allosterically deactivate the deddh lassa fever virus np exonuclease from alternative distal sites.",
+          "title_journal_year:targeted covalent inhibitors allosterically deactivate the deddh lassa fever virus np exonuclease from alternative distal sites.|jacs au|2021"
+        ],
+        "journal": "Jacs Au",
+        "overlap_with_m55": [],
+        "overlap_with_old31": [],
+        "overlap_with_prior17": [],
+        "overlap_with_prior_corpus": [],
+        "pdb_id": "7V3B",
+        "pubmed_id": "34977900",
+        "resolution_angstrom": [
+          1.8
+        ],
+        "title": "Crystal structure of NP exonuclease C409A-PCMPS complex",
+        "year": "2021"
+      },
+      "9OD1": {
+        "author_count": 2,
+        "citation_title": "A Potent, Selective and Clinical-Stage HIF-2alpha Inhibitor Part I: \nThe Tetrahydroquinoline Series",
+        "citation_year": null,
+        "doi": null,
+        "identity_keys": [
+          "title:a potent, selective and clinical-stage hif-2alpha inhibitor part i: the tetrahydroquinoline series"
+        ],
+        "journal": "To Be Published",
+        "overlap_with_m55": [],
+        "overlap_with_old31": [],
+        "overlap_with_prior17": [],
+        "overlap_with_prior_corpus": [],
+        "pdb_id": "9OD1",
+        "pubmed_id": null,
+        "resolution_angstrom": [
+          1.93
+        ],
+        "title": "Crystal structure of 8-fluorotetrahydroquinoline derivative bound to HIF2alpha-B*:ARNT-B* complex",
+        "year": null
+      },
+      "9OHA": {
+        "author_count": 8,
+        "citation_title": "Structure of Undecaprenyl diphosphate synthase (UPPS) from Neisseiria gonorrohea co-crystallized with BPH-1100",
+        "citation_year": null,
+        "doi": null,
+        "identity_keys": [
+          "title:structure of undecaprenyl diphosphate synthase (upps) from neisseiria gonorrohea co-crystallized with bph-1100"
+        ],
+        "journal": "To Be Published",
+        "overlap_with_m55": [],
+        "overlap_with_old31": [],
+        "overlap_with_prior17": [],
+        "overlap_with_prior_corpus": [],
+        "pdb_id": "9OHA",
+        "pubmed_id": null,
+        "resolution_angstrom": [
+          1.75
+        ],
+        "title": "Structure of of Undecaprenyl diphosphate synthase (UPPS) from Neisseiria gonorrohea co-crystallized with BPH-1100",
+        "year": null
+      },
+      "9OJ7": {
+        "author_count": 2,
+        "citation_title": "Design, Synthesis and Structure-Activity Relationship Optimization of Cycloalkylpyrazole Antagonists of Hipoxia Inducible Factor-2alpha",
+        "citation_year": null,
+        "doi": null,
+        "identity_keys": [
+          "title:design, synthesis and structure-activity relationship optimization of cycloalkylpyrazole antagonists of hipoxia inducible factor-2alpha"
+        ],
+        "journal": "To Be Published",
+        "overlap_with_m55": [],
+        "overlap_with_old31": [],
+        "overlap_with_prior17": [],
+        "overlap_with_prior_corpus": [],
+        "pdb_id": "9OJ7",
+        "pubmed_id": null,
+        "resolution_angstrom": [
+          1.66
+        ],
+        "title": "Crystal structure of 4,5,6,7-tetrahydroindazol-4-ol derivative bound to HIF2alpha-B*:ARNT-B* complex",
+        "year": null
+      },
+      "9OJE": {
+        "author_count": 9,
+        "citation_title": "Structure of Undecaprenyl diphosphate synthase (UPPS) from Neisseria gonorrohea soaked with 5-bromo picolinic acid",
+        "citation_year": null,
+        "doi": null,
+        "identity_keys": [
+          "title:structure of undecaprenyl diphosphate synthase (upps) from neisseria gonorrohea soaked with 5-bromo picolinic acid"
+        ],
+        "journal": "To Be Published",
+        "overlap_with_m55": [],
+        "overlap_with_old31": [],
+        "overlap_with_prior17": [],
+        "overlap_with_prior_corpus": [],
+        "pdb_id": "9OJE",
+        "pubmed_id": null,
+        "resolution_angstrom": [
+          1.78
+        ],
+        "title": "Structure of Undecaprenyl diphosphate synthase (UPPS) from Neisseria gonorrohea soaked with 5-bromo picolinic acid",
+        "year": null
+      }
+    },
+    "selected_pdbs_with_m55_overlap": [],
+    "selected_pdbs_with_old31_overlap": [],
+    "selected_pdbs_with_prior17_overlap": [],
+    "selected_pdbs_with_prior_corpus_overlap": []
+  },
+  "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+  "schema_id": "betelgeuze.step11_stage2_5_6_w2_independence_audit/1.0.0",
+  "sequence_overlap_audit": {
+    "12FO": {
+      "chain_auth_id": "A",
+      "chain_id": "12FO_A_169",
+      "length": 169,
+      "m55_panel_exact_match_count": 0,
+      "m55_panel_exact_matches": [],
+      "old31_control_exact_match_count": 0,
+      "old31_control_exact_matches": [],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "12FO",
+      "prior17_panel_exact_match_count": 0,
+      "prior17_panel_exact_matches": [],
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_reference_fasta_exact_matches": false,
+      "prior_union_exact_match": false,
+      "sha256_text": "a656b7eb9937fbdab8909b5aa720c9be657effcd8ed05a39971d84d9c4e3c27a",
+      "strict_panel_exclusion_due_to_exact_sequence_match": false
+    },
+    "21JK": {
+      "chain_auth_id": "A",
+      "chain_id": "21JK_A_253",
+      "length": 253,
+      "m55_panel_exact_match_count": 0,
+      "m55_panel_exact_matches": [],
+      "old31_control_exact_match_count": 0,
+      "old31_control_exact_matches": [],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "21JK",
+      "prior17_panel_exact_match_count": 0,
+      "prior17_panel_exact_matches": [],
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_reference_fasta_exact_matches": false,
+      "prior_union_exact_match": false,
+      "sha256_text": "d6ab51bea670ada3ccff191266e143def3be4e82fc468c1d507fbb9785754466",
+      "strict_panel_exclusion_due_to_exact_sequence_match": false
+    },
+    "30QJ": {
+      "chain_auth_id": "A",
+      "chain_id": "30QJ_A_325",
+      "length": 325,
+      "m55_panel_exact_match_count": 0,
+      "m55_panel_exact_matches": [],
+      "old31_control_exact_match_count": 0,
+      "old31_control_exact_matches": [],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "30QJ",
+      "prior17_panel_exact_match_count": 0,
+      "prior17_panel_exact_matches": [],
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_reference_fasta_exact_matches": false,
+      "prior_union_exact_match": false,
+      "sha256_text": "87e9b832f00e062f0f53fabc0cd56046cf1aec476672993a2efefcd76eb09987",
+      "strict_panel_exclusion_due_to_exact_sequence_match": false
+    },
+    "30QL": {
+      "chain_auth_id": "A",
+      "chain_id": "30QL_A_327",
+      "length": 327,
+      "m55_panel_exact_match_count": 0,
+      "m55_panel_exact_matches": [],
+      "old31_control_exact_match_count": 0,
+      "old31_control_exact_matches": [],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "30QL",
+      "prior17_panel_exact_match_count": 0,
+      "prior17_panel_exact_matches": [],
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_reference_fasta_exact_matches": false,
+      "prior_union_exact_match": false,
+      "sha256_text": "c907e726a90063694ebe0555cf769a0a68132bfb3ab47abadab8c2b006103e29",
+      "strict_panel_exclusion_due_to_exact_sequence_match": false
+    },
+    "30TX": {
+      "chain_auth_id": "A",
+      "chain_id": "30TX_A_268",
+      "length": 268,
+      "m55_panel_exact_match_count": 0,
+      "m55_panel_exact_matches": [],
+      "old31_control_exact_match_count": 0,
+      "old31_control_exact_matches": [],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "30TX",
+      "prior17_panel_exact_match_count": 0,
+      "prior17_panel_exact_matches": [],
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_reference_fasta_exact_matches": false,
+      "prior_union_exact_match": false,
+      "sha256_text": "59448614e531c135ecac9076429a885b3d040aaee786adb5c716c3859e90956b",
+      "strict_panel_exclusion_due_to_exact_sequence_match": false
+    },
+    "30TY": {
+      "chain_auth_id": "A",
+      "chain_id": "30TY_A_275",
+      "length": 275,
+      "m55_panel_exact_match_count": 0,
+      "m55_panel_exact_matches": [],
+      "old31_control_exact_match_count": 0,
+      "old31_control_exact_matches": [],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "30TY",
+      "prior17_panel_exact_match_count": 0,
+      "prior17_panel_exact_matches": [],
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_reference_fasta_exact_matches": false,
+      "prior_union_exact_match": false,
+      "sha256_text": "3bc4fa9865dbb4e40c07679ff9834642a7c10fb32c1e8ab24a83d7898fed28e5",
+      "strict_panel_exclusion_due_to_exact_sequence_match": false
+    },
+    "33GZ": {
+      "chain_auth_id": "A",
+      "chain_id": "33GZ_A_628",
+      "length": 628,
+      "m55_panel_exact_match_count": 0,
+      "m55_panel_exact_matches": [],
+      "old31_control_exact_match_count": 0,
+      "old31_control_exact_matches": [],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "33GZ",
+      "prior17_panel_exact_match_count": 0,
+      "prior17_panel_exact_matches": [],
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_reference_fasta_exact_matches": false,
+      "prior_union_exact_match": false,
+      "sha256_text": "f819e3ff3cadccb688f4a2928115f86687f602c3a350f72564b5bd87e2f346c0",
+      "strict_panel_exclusion_due_to_exact_sequence_match": false
+    },
+    "33HA": {
+      "chain_auth_id": "A",
+      "chain_id": "33HA_A_634",
+      "length": 634,
+      "m55_panel_exact_match_count": 0,
+      "m55_panel_exact_matches": [],
+      "old31_control_exact_match_count": 0,
+      "old31_control_exact_matches": [],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "33HA",
+      "prior17_panel_exact_match_count": 0,
+      "prior17_panel_exact_matches": [],
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_reference_fasta_exact_matches": false,
+      "prior_union_exact_match": false,
+      "sha256_text": "0f8e75f0f9aec4f0e45d26555cc1d09bfd0a301ef7fa11bb35fc5d09a42c53ef",
+      "strict_panel_exclusion_due_to_exact_sequence_match": false
+    },
+    "36EO": {
+      "chain_auth_id": "A",
+      "chain_id": "36EO_A_170",
+      "length": 170,
+      "m55_panel_exact_match_count": 0,
+      "m55_panel_exact_matches": [],
+      "old31_control_exact_match_count": 0,
+      "old31_control_exact_matches": [],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "36EO",
+      "prior17_panel_exact_match_count": 0,
+      "prior17_panel_exact_matches": [],
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_reference_fasta_exact_matches": false,
+      "prior_union_exact_match": false,
+      "sha256_text": "197dd4db2964d7decd533cce0f48f2d590541aad485a0534ec9f306d1a70ba6e",
+      "strict_panel_exclusion_due_to_exact_sequence_match": false
+    },
+    "7M93": {
+      "chain_auth_id": "A",
+      "chain_id": "7M93_A_165",
+      "length": 165,
+      "m55_panel_exact_match_count": 0,
+      "m55_panel_exact_matches": [],
+      "old31_control_exact_match_count": 0,
+      "old31_control_exact_matches": [],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "7M93",
+      "prior17_panel_exact_match_count": 0,
+      "prior17_panel_exact_matches": [],
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_reference_fasta_exact_matches": false,
+      "prior_union_exact_match": false,
+      "sha256_text": "2822d3a2f8d19cfde3cb6c2825d6bcf3c22ee46ee970513ba4c221bf0c139178",
+      "strict_panel_exclusion_due_to_exact_sequence_match": false
+    },
+    "7M95": {
+      "chain_auth_id": "A",
+      "chain_id": "7M95_A_164",
+      "length": 164,
+      "m55_panel_exact_match_count": 0,
+      "m55_panel_exact_matches": [],
+      "old31_control_exact_match_count": 0,
+      "old31_control_exact_matches": [],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "7M95",
+      "prior17_panel_exact_match_count": 0,
+      "prior17_panel_exact_matches": [],
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_reference_fasta_exact_matches": false,
+      "prior_union_exact_match": false,
+      "sha256_text": "d2da50d0852754e80f61ad9b0046beb99c82463c4504922fad684fbc6d41a63b",
+      "strict_panel_exclusion_due_to_exact_sequence_match": false
+    },
+    "7V3B": {
+      "chain_auth_id": "A",
+      "chain_id": "7V3B_A_207",
+      "length": 207,
+      "m55_panel_exact_match_count": 0,
+      "m55_panel_exact_matches": [],
+      "old31_control_exact_match_count": 0,
+      "old31_control_exact_matches": [],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "7V3B",
+      "prior17_panel_exact_match_count": 0,
+      "prior17_panel_exact_matches": [],
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_reference_fasta_exact_matches": false,
+      "prior_union_exact_match": false,
+      "sha256_text": "de407e023362e755b42d4f8783f1f651d2b6a24586ad3cdef1b6ab857ab5167b",
+      "strict_panel_exclusion_due_to_exact_sequence_match": false
+    },
+    "9OD1": {
+      "chain_auth_id": "A",
+      "chain_id": "9OD1_A_112",
+      "length": 112,
+      "m55_panel_exact_match_count": 0,
+      "m55_panel_exact_matches": [],
+      "old31_control_exact_match_count": 0,
+      "old31_control_exact_matches": [],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "9OD1",
+      "prior17_panel_exact_match_count": 0,
+      "prior17_panel_exact_matches": [],
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_reference_fasta_exact_matches": false,
+      "prior_union_exact_match": false,
+      "sha256_text": "c067cbd4c03b24541030fb398167ee15e6cff235f13422c28b2bb7ca96644e3e",
+      "strict_panel_exclusion_due_to_exact_sequence_match": false
+    },
+    "9OHA": {
+      "chain_auth_id": "A",
+      "chain_id": "9OHA_A_247",
+      "length": 247,
+      "m55_panel_exact_match_count": 0,
+      "m55_panel_exact_matches": [],
+      "old31_control_exact_match_count": 0,
+      "old31_control_exact_matches": [],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "9OHA",
+      "prior17_panel_exact_match_count": 0,
+      "prior17_panel_exact_matches": [],
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_reference_fasta_exact_matches": false,
+      "prior_union_exact_match": false,
+      "sha256_text": "84951d1e2047d834d61cc5cc560defd9a42537a3c32d84ed34de448da11ef918",
+      "strict_panel_exclusion_due_to_exact_sequence_match": false
+    },
+    "9OJ7": {
+      "chain_auth_id": "A",
+      "chain_id": "9OJ7_A_112",
+      "length": 112,
+      "m55_panel_exact_match_count": 0,
+      "m55_panel_exact_matches": [],
+      "old31_control_exact_match_count": 0,
+      "old31_control_exact_matches": [],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "9OJ7",
+      "prior17_panel_exact_match_count": 0,
+      "prior17_panel_exact_matches": [],
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_reference_fasta_exact_matches": false,
+      "prior_union_exact_match": false,
+      "sha256_text": "c067cbd4c03b24541030fb398167ee15e6cff235f13422c28b2bb7ca96644e3e",
+      "strict_panel_exclusion_due_to_exact_sequence_match": false
+    },
+    "9OJE": {
+      "chain_auth_id": "A",
+      "chain_id": "9OJE_A_246",
+      "length": 246,
+      "m55_panel_exact_match_count": 0,
+      "m55_panel_exact_matches": [],
+      "old31_control_exact_match_count": 0,
+      "old31_control_exact_matches": [],
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "pdb_id": "9OJE",
+      "prior17_panel_exact_match_count": 0,
+      "prior17_panel_exact_matches": [],
+      "prior_alt_query_hash_exact_match": false,
+      "prior_alt_reference_hash_exact_match": false,
+      "prior_reference_fasta_exact_matches": false,
+      "prior_union_exact_match": false,
+      "sha256_text": "fa419f8b4bcda9b710412f9b59683e65e7a2d69bb50949d84652f6a6aba8a579",
+      "strict_panel_exclusion_due_to_exact_sequence_match": false
+    }
+  },
+  "target_group_audit": {
+    "note": "Target groups are keyed by UniProt accession set, not protein-name string; all eight selected pair/group units have distinct structural pairs and distinct target group accessions.",
+    "pairwise_target_accession_overlap_between_selected_groups": {},
+    "prior_target_uniprot_accession_count": 274,
+    "prior_target_uniprot_accession_sha256": "53c85eec929696fde33185bd2c20d95317e18f8d97339fe4003f7133cd23a72e",
+    "selected_distinct_target_group_ids": [
+      "DHX8_Q14562",
+      "HIF2A_ARNT_Q99814_P27540",
+      "KRAS_P01116",
+      "LASSA_NP_DRAD_PYRALDOLASE_P13699_Q9RYM1",
+      "PYCR1_P32322",
+      "QPCT_Q16769",
+      "SIGMA2R_Q3MHW7",
+      "UPPS_Q5F5X2"
+    ],
+    "selected_target_accession_overlap_with_prior": [],
+    "selected_target_group_count": 8,
+    "selected_target_group_definitions": [
+      {
+        "expected_annotation_basis": "Novel outer-membrane UPPS target group; holo structure contains two unannotated A1CCI physical sites versus one 0FW site in the reference, creating a genuine multi-position ambiguity probe independent of 4LUF-4LUH.",
+        "group": "ambiguous_multi_position",
+        "novelty_basis": "No selected target-group UniProt accession occurs in the prior corpus of 674 required PDB CIFs (old31 + prior17 + M55 + 97 + 277 + 573 union), and no selected PDB ID overlaps prior corpora.",
+        "pair_id": "M56_A01",
+        "polymer_descriptions": [
+          "Isoprenyl transferase"
+        ],
+        "query_chain": "A",
+        "query_ligand_ccd": "A1CCI",
+        "query_pdb": "9OJE",
+        "reference_chain": "A",
+        "reference_ligand_ccd": "0FW",
+        "reference_pdb": "9OHA",
+        "target_group_id": "UPPS_Q5F5X2",
+        "target_identity_basis": "Polymer entity UniProt accession(s) from frozen CIF metadata and matching polymer descriptions on both structures; target ligand CCDs are non-polymer entities with carbon atoms in the registered chain's binding pocket.",
+        "uniprot_accessions": [
+          "Q5F5X2"
+        ]
+      },
+      {
+        "expected_annotation_basis": "Novel human DHX8 target group; four A1KNR physical sites (one per tetramer chain) versus four A1KNS sites without structural site annotations, created by distinct compounds 15 and 26 and tested as an independent multi-position ambiguity probe. Selected after 7LML/7LMW was excluded before unblinding because those PDB IDs occur in the broad frozen stage2_2/mmcif corpus.",
+        "group": "ambiguous_multi_position",
+        "novelty_basis": "No selected target-group UniProt accession occurs in the prior corpus of 674 required PDB CIFs (old31 + prior17 + M55 + 97 + 277 + 573 union), and no selected PDB ID overlaps prior corpora.",
+        "pair_id": "M56_A02",
+        "polymer_descriptions": [
+          "ATP-dependent RNA helicase DHX8"
+        ],
+        "query_chain": "A",
+        "query_ligand_ccd": "A1KNR",
+        "query_pdb": "33GZ",
+        "reference_chain": "A",
+        "reference_ligand_ccd": "A1KNS",
+        "reference_pdb": "33HA",
+        "target_group_id": "DHX8_Q14562",
+        "target_identity_basis": "Polymer entity UniProt accession(s) from frozen CIF metadata and matching polymer descriptions on both structures; target ligand CCDs are non-polymer entities with carbon atoms in the registered chain's binding pocket.",
+        "uniprot_accessions": [
+          "Q14562"
+        ]
+      },
+      {
+        "expected_annotation_basis": "Novel PYCR1 target group; ten 9JK physical sites versus five H3P sites without structural annotations, a third independent structural pair and target group for multi-position ambiguity replication.",
+        "group": "ambiguous_multi_position",
+        "novelty_basis": "No selected target-group UniProt accession occurs in the prior corpus of 674 required PDB CIFs (old31 + prior17 + M55 + 97 + 277 + 573 union), and no selected PDB ID overlaps prior corpora.",
+        "pair_id": "M56_A03",
+        "polymer_descriptions": [
+          "Pyrroline-5-carboxylate reductase 1, mitochondrial"
+        ],
+        "query_chain": "A",
+        "query_ligand_ccd": "9JK",
+        "query_pdb": "30TX",
+        "reference_chain": "A",
+        "reference_ligand_ccd": "H3P",
+        "reference_pdb": "30TY",
+        "target_group_id": "PYCR1_P32322",
+        "target_identity_basis": "Polymer entity UniProt accession(s) from frozen CIF metadata and matching polymer descriptions on both structures; target ligand CCDs are non-polymer entities with carbon atoms in the registered chain's binding pocket.",
+        "uniprot_accessions": [
+          "P32322"
+        ]
+      },
+      {
+        "expected_annotation_basis": "Novel human QPCT target group; both structures have three unannotated ligand sites and related compounds occupying the same catalytic pocket, providing a distinguishable multi-position positive control.",
+        "group": "multiposition_positive_site_matched",
+        "novelty_basis": "No selected target-group UniProt accession occurs in the prior corpus of 674 required PDB CIFs (old31 + prior17 + M55 + 97 + 277 + 573 union), and no selected PDB ID overlaps prior corpora.",
+        "pair_id": "M56_P01",
+        "polymer_descriptions": [
+          "Glutaminyl-peptide cyclotransferase"
+        ],
+        "query_chain": "A",
+        "query_ligand_ccd": "A1J7D",
+        "query_pdb": "30QJ",
+        "reference_chain": "A",
+        "reference_ligand_ccd": "A1J7E",
+        "reference_pdb": "30QL",
+        "target_group_id": "QPCT_Q16769",
+        "target_identity_basis": "Polymer entity UniProt accession(s) from frozen CIF metadata and matching polymer descriptions on both structures; target ligand CCDs are non-polymer entities with carbon atoms in the registered chain's binding pocket.",
+        "uniprot_accessions": [
+          "Q16769"
+        ]
+      },
+      {
+        "expected_annotation_basis": "Novel sigma-2 receptor target group; four YT1 sites versus two organic ZNC sites (both carbon-containing ligands, not a zinc ion), with both ligands occupying the orthosteric pocket.",
+        "group": "multiposition_positive_site_matched",
+        "novelty_basis": "No selected target-group UniProt accession occurs in the prior corpus of 674 required PDB CIFs (old31 + prior17 + M55 + 97 + 277 + 573 union), and no selected PDB ID overlaps prior corpora.",
+        "pair_id": "M56_P02",
+        "polymer_descriptions": [
+          "Sigma intracellular receptor 2"
+        ],
+        "query_chain": "A",
+        "query_ligand_ccd": "YT1",
+        "query_pdb": "7M93",
+        "reference_chain": "A",
+        "reference_ligand_ccd": "ZNC",
+        "reference_pdb": "7M95",
+        "target_group_id": "SIGMA2R_Q3MHW7",
+        "target_identity_basis": "Polymer entity UniProt accession(s) from frozen CIF metadata and matching polymer descriptions on both structures; target ligand CCDs are non-polymer entities with carbon atoms in the registered chain's binding pocket.",
+        "uniprot_accessions": [
+          "Q3MHW7"
+        ]
+      },
+      {
+        "expected_annotation_basis": "Novel HIF2A:ARNT target group; identical-chain PAS-B constructs with a single ligand site each and distinct HIF2A inhibitors occupying the same PAS-B pocket.",
+        "group": "single_position_positive",
+        "novelty_basis": "No selected target-group UniProt accession occurs in the prior corpus of 674 required PDB CIFs (old31 + prior17 + M55 + 97 + 277 + 573 union), and no selected PDB ID overlaps prior corpora.",
+        "pair_id": "M56_P03",
+        "polymer_descriptions": [
+          "Aryl hydrocarbon receptor nuclear translocator",
+          "Endothelial PAS domain-containing protein 1"
+        ],
+        "query_chain": "A",
+        "query_ligand_ccd": "A1CAX",
+        "query_pdb": "9OD1",
+        "reference_chain": "A",
+        "reference_ligand_ccd": "A1CCN",
+        "reference_pdb": "9OJ7",
+        "target_group_id": "HIF2A_ARNT_Q99814_P27540",
+        "target_identity_basis": "Polymer entity UniProt accession(s) from frozen CIF metadata and matching polymer descriptions on both structures; target ligand CCDs are non-polymer entities with carbon atoms in the registered chain's binding pocket.",
+        "uniprot_accessions": [
+          "P27540",
+          "Q99814"
+        ]
+      },
+      {
+        "expected_annotation_basis": "Novel KRAS G12V target group; the same protein domain is represented in both structures, but A1DNN is a switch-II pocket inhibitor whereas GCP is a guanine nucleotide in the nucleotide pocket.",
+        "group": "domain_matched_pocket_discordant_negative",
+        "novelty_basis": "No selected target-group UniProt accession occurs in the prior corpus of 674 required PDB CIFs (old31 + prior17 + M55 + 97 + 277 + 573 union), and no selected PDB ID overlaps prior corpora.",
+        "pair_id": "M56_N01",
+        "polymer_descriptions": [
+          "Isoform 2B of GTPase KRas"
+        ],
+        "query_chain": "A",
+        "query_ligand_ccd": "A1DNN",
+        "query_pdb": "36EO",
+        "reference_chain": "A",
+        "reference_ligand_ccd": "GCP",
+        "reference_pdb": "12FO",
+        "target_group_id": "KRAS_P01116",
+        "target_identity_basis": "Polymer entity UniProt accession(s) from frozen CIF metadata and matching polymer descriptions on both structures; target ligand CCDs are non-polymer entities with carbon atoms in the registered chain's binding pocket.",
+        "uniprot_accessions": [
+          "P01116"
+        ]
+      },
+      {
+        "expected_annotation_basis": "Novel non-homolog negative control; Lassa virus nucleoprotein exonuclease (P13699) and Deinococcus radiodurans pyruvate aldolase (Q9RYM1) are unrelated proteins from different target groups, each with a single ligand.",
+        "group": "nonhomolog_negative",
+        "novelty_basis": "No selected target-group UniProt accession occurs in the prior corpus of 674 required PDB CIFs (old31 + prior17 + M55 + 97 + 277 + 573 union), and no selected PDB ID overlaps prior corpora.",
+        "pair_id": "M56_N02",
+        "polymer_descriptions": [
+          "Hydroxypyruvate/pyruvate aldolase",
+          "Nucleoprotein"
+        ],
+        "query_chain": "A",
+        "query_ligand_ccd": "PMB",
+        "query_pdb": "7V3B",
+        "reference_chain": "A",
+        "reference_ligand_ccd": "J9X",
+        "reference_pdb": "21JK",
+        "target_group_id": "LASSA_NP_DRAD_PYRALDOLASE_P13699_Q9RYM1",
+        "target_identity_basis": "Polymer entity UniProt accession(s) from frozen CIF metadata and matching polymer descriptions on both structures; target ligand CCDs are non-polymer entities with carbon atoms in the registered chain's binding pocket.",
+        "uniprot_accessions": [
+          "P13699",
+          "Q9RYM1"
+        ]
+      }
+    ],
+    "selected_target_uniprot_accessions": [
+      "P01116",
+      "P13699",
+      "P27540",
+      "P32322",
+      "Q14562",
+      "Q16769",
+      "Q3MHW7",
+      "Q5F5X2",
+      "Q99814",
+      "Q9RYM1"
+    ]
+  }
+}
