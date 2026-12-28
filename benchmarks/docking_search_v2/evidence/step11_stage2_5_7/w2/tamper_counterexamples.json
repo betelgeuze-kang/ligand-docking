@@ -1,0 +1,116 @@
+{
+  "all_detected": true,
+  "audit_id": "stage2_5_7_w2_m56_rule_label_audit_v1",
+  "case_count": 13,
+  "cases": [
+    {
+      "case": "omit_pair_row",
+      "description": "Deleting one pair row from the recomputed pair ledger.",
+      "detected": true,
+      "expected_error_keyword": "missing pair row",
+      "mutation_scope": "recomputed_pair_results copy: delete M56_P01 row",
+      "observed_error": "missing pair row for M56_P01"
+    },
+    {
+      "case": "duplicate_pair_row",
+      "description": "Duplicating one pair row in the recomputed pair ledger.",
+      "detected": true,
+      "expected_error_keyword": "duplicate pair row",
+      "mutation_scope": "recomputed_pair_results copy: duplicate M56_P01 row",
+      "observed_error": "duplicate pair row for M56_P01"
+    },
+    {
+      "case": "omit_position_row",
+      "description": "Deleting one of the 88 position rows.",
+      "detected": true,
+      "expected_error_keyword": "missing selected site combination",
+      "mutation_scope": "recomputed_position_ledger copy: delete M56_P01:Q1xR1",
+      "observed_error": "missing selected site combination for pair M56_P01: query_site_key=30QJ|0|A|I|A1J7D|406||blank reference_site_key=30QL|0|A|G|A1J7E|404||blank"
+    },
+    {
+      "case": "duplicate_position_row",
+      "description": "Duplicating one of the 88 position rows.",
+      "detected": true,
+      "expected_error_keyword": "duplicate position row",
+      "mutation_scope": "recomputed_position_ledger copy: duplicate M56_P01:Q1xR1",
+      "observed_error": "duplicate position row pair_position_id M56_P01:Q1xR1"
+    },
+    {
+      "case": "omit_ledger_row",
+      "description": "Deleting one position row from the materialized all-position ledger.",
+      "detected": true,
+      "expected_error_keyword": "missing ledger row",
+      "mutation_scope": "recomputed_position_ledger copy: delete ledger row M56_P01:Q1xR1",
+      "observed_error": "missing ledger row for pair_position_id M56_P01:Q1xR1"
+    },
+    {
+      "case": "duplicate_ledger_row",
+      "description": "Duplicating one position row in the materialized all-position ledger.",
+      "detected": true,
+      "expected_error_keyword": "duplicate ledger row",
+      "mutation_scope": "recomputed_position_ledger copy: duplicate ledger row M56_P01:Q1xR1",
+      "observed_error": "duplicate ledger row for pair_position_id M56_P01:Q1xR1"
+    },
+    {
+      "case": "p01_abstention_rewritten_as_supported",
+      "description": "Rewriting P01 supported/indeterminate site calls, pair consensus, and ledger labels as unanimous SUPPORTED to conceal the abstention.",
+      "detected": true,
+      "expected_error_keyword": "classification mismatch",
+      "mutation_scope": "rewrite all M56_P01 positions as SUPPORTED plus pair/ledger consensus as stable SUPPORTED (conceal abstention)",
+      "observed_error": "position M56_P01:Q1xR3 classification mismatch: primary_call='SUPPORTED_DOMAIN_POCKET_OVERLAP' recomputed='INDETERMINATE_WEAK_DOMAIN_POCKET'"
+    },
+    {
+      "case": "p01_ledger_label_match_flipped",
+      "description": "Marking P01 pair_label_match true in the ledger while pair label is not exact-matched.",
+      "detected": true,
+      "expected_error_keyword": "pair_label_match mismatch",
+      "mutation_scope": "recomputed_position_ledger P01 rows: pair_label_match false -> true",
+      "observed_error": "ledger row M56_P01:Q1xR1 pair_label_match mismatch: frozen=True recomputed=False"
+    },
+    {
+      "case": "a02_gate_pass_flipped",
+      "description": "Setting A02 gate_pass true in pair, position, and ledger rows.",
+      "detected": true,
+      "expected_error_keyword": "gate_pass mismatch",
+      "mutation_scope": "recomputed pair/position/ledger A02 gate_pass false -> true",
+      "observed_error": "pair M56_A02 gate_pass mismatch: frozen=True recomputed=False"
+    },
+    {
+      "case": "p01_domain_flag_flipped",
+      "description": "Flipping P01 recomputed domain_structurally_supported from false to true.",
+      "detected": true,
+      "expected_error_keyword": "domain_structurally_supported mismatch",
+      "mutation_scope": "recomputed_position_ledger M56_P01:Q1xR3: domain_structurally_supported false -> true",
+      "observed_error": "position M56_P01:Q1xR3 domain_structurally_supported mismatch: frozen=True recomputed=False"
+    },
+    {
+      "case": "n01_overlap_band_mutated",
+      "description": "Changing N01 primary_pocket_overlap to 0.19 while preserving its PARTIAL call.",
+      "detected": true,
+      "expected_error_keyword": "classification mismatch",
+      "mutation_scope": "recomputed_position_ledger M56_N01:Q1xR1: primary_pocket_overlap -> 0.19 while call left PARTIAL",
+      "observed_error": "position M56_N01:Q1xR1 classification mismatch: primary_call='PARTIAL_DOMAIN_POCKET_OVERLAP' recomputed='DOMAIN_ALIGNED_NO_POCKET_OVERLAP'"
+    },
+    {
+      "case": "p01_contact_residue_dropped",
+      "description": "Dropping one query contact residue string from a P01 position row.",
+      "detected": true,
+      "expected_error_keyword": "contact residue",
+      "mutation_scope": "recomputed_position_ledger M56_P01:Q1xR1: drop one query contact residue while leaving count/text count inconsistent",
+      "observed_error": "position M56_P01:Q1xR1 query_contact_residues contact residue count mismatch: string=14 count=15"
+    },
+    {
+      "case": "a03_reference_chain_emptied",
+      "description": "Emptying reference_chain in an A03 position row.",
+      "detected": true,
+      "expected_error_keyword": "reference_chain",
+      "mutation_scope": "recomputed_position_ledger M56_A03:Q1xR1: reference_chain -> empty string",
+      "observed_error": "position M56_A03:Q1xR1: reference_chain missing"
+    }
+  ],
+  "detected_count": 13,
+  "evidence_integrity_note": "Each case mutates only an in-memory deep copy of recomputed rows after loading frozen upstream evidence; frozen upstream files are never written.",
+  "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+  "schema_id": "betelgeuze.step11_stage2_5_7_w2_tamper_counterexamples/1.0.0",
+  "status": "ALL_TAMPER_COUNTEREXAMPLES_REJECTED"
+}

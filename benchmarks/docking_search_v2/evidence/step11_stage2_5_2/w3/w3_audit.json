@@ -1,0 +1,4145 @@
+{
+  "artifacts": {
+    "correction_diff_21_reported_clear_tsv_sha256": "b5703e3a1365eac4f8b059c7011b3810ae9b68ed10d6ab62ee5becd1fa166cf8",
+    "early_candidates_293_corrected_tsv_sha256": "e73ef8f9095eda47215dfb3217689fe70a557e29fb35f7ce384326f7f4b4709f",
+    "prior_evidence_hashes": {
+      "prior_stage2_5_1_audit_json_sha256": "4c259e573d68dd74225e15f7c8d5f6c4b667c0f5cee977393bab456752afea93",
+      "prior_stage2_5_1_structure_tsv_sha256": "f2f69afac5e2feaf5784ff22572853f7acf3063bc57db6c786f0b2c6fc6b623a",
+      "prior_stage2_5_w3_audit_json_sha256": "50fbc5a42a0cf003f9058fb9de8f7b77ee36e4e451331ae259474b80fbff576f",
+      "prior_stage2_5_w3_roster_tsv_sha256": "addfaef0d4ae6cd4dff703c5cbe0a5a5c1656b51b90a614900a0077d6575d3d2"
+    },
+    "span_b_selected_only_membership_tsv_sha256": "436125ee342170d81aba1a41e0e710dfb5ec46f9aca1ca2ac2b7d4bbc91773a4",
+    "span_b_selected_only_scenarios_tsv_sha256": "b8cf2edb209b74954a1710a89c1b143ce772cb9279e355c6a9ab38a059232062",
+    "w3_audit_md_sha256": "96266d289b0a41f6554d2ab676ff64012a4fed47c911d1c1863b4f7a6d97c387"
+  },
+  "branch": "codex/step11-s25-w3-early",
+  "central_acceptance": "SEPARATE_NOT_ASSUMED",
+  "central_approval_gate": {
+    "approval_granted": false,
+    "approved": false,
+    "blockers": [
+      "OLD_W2_CONTROLS_FAILED_11_OF_13_P_02_P_03",
+      "FOLLOWUP_W2_CONTROLS_FAILED_8_OF_9_N_10"
+    ],
+    "booleans_only_insufficient": true,
+    "real_w2_controls_block_before_approval_path": true,
+    "required_bindings": [
+      "frozen_protocol_sha256",
+      "target_set_digest_and_count",
+      "full_policy_sha256",
+      "w2_old_commit_and_file_hashes",
+      "w2_followup_commit_and_file_hashes",
+      "recomputed_control_outcomes",
+      "pocket_integrity_counts",
+      "independent_trusted_anchor",
+      "attestation_body_sha256",
+      "single_use_nonce_and_approval_id",
+      "non_sealing_scope"
+    ],
+    "six_booleans_only_verdict": "INSUFFICIENT_AND_IGNORED",
+    "synthetic_positive_path_self_test": {
+      "control_pass_fixture_isolated_from_real_failure": true,
+      "positive_approved": true,
+      "positive_status": "APPROVED_FOR_REVIEW_ONLY",
+      "production_without_synthetic_opt_in_approved": false,
+      "production_without_synthetic_opt_in_status": "BLOCKED_APPROVAL_VERIFICATION_FAILED",
+      "real_approval_issued": false,
+      "scope_includes_unlock_permissions": false
+    },
+    "without_supplied_approval_status": "BLOCKED_W2_CONTROLS_OR_BINDING"
+  },
+  "generated_at_utc": "2026-12-27T16:53:07.205950+00:00",
+  "head_commit_at_generation": "0a87dcc14ca9ecb2886a5118f049027fd6296fe9",
+  "input_provenance": {
+    "baseline_manifest_json": {
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_2/frozen_population_1801_manifest.json",
+      "sha256": "a751eb77d771a46519249684dedb253e3cf51018b27d7e542b3a39bf8718267b"
+    },
+    "baseline_option_a_fasta": {
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_protocol_v2/option_a/fasta/all_years_prefilter_unique_sequences.fasta",
+      "sha256": "d08fcb62acf5c509a429a497c153edf676c09d81fc8407d8d5bd183e8356d4c9"
+    },
+    "preliminary_self_span_meta": {
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5/w3/mmseqs/preliminary_573_293/self_span_search.meta.json",
+      "sha256": "21fe822a198c875320a16dfb215868de96281a81d48074ae52db2a27079c1622"
+    },
+    "preliminary_self_span_tsv": {
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5/w3/mmseqs/preliminary_573_293/self_span_search.tsv",
+      "sha256": "9905ff70b1443cc490cd2c924a42f3f70874f772c52b7acebfa3602f2c8c53c5"
+    },
+    "prior_files_preserved_not_modified": true,
+    "prior_selection_plan_sha256": "d9c942080950f160b1223e87ed2173a0819ec1ca2b7c2ba7696c2d7c24d962f9",
+    "prior_stage2_5_1_audit_json": {
+      "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w3/central_and_structure_audit.json",
+      "sha256": "4c259e573d68dd74225e15f7c8d5f6c4b667c0f5cee977393bab456752afea93"
+    },
+    "prior_stage2_5_1_structure_tsv": {
+      "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w3/early_candidates_293_structure.tsv",
+      "sha256": "f2f69afac5e2feaf5784ff22572853f7acf3063bc57db6c786f0b2c6fc6b623a"
+    },
+    "prior_stage2_5_w3_audit_json": {
+      "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/evidence/step11_stage2_5/w3/early_candidates_audit.json",
+      "sha256": "50fbc5a42a0cf003f9058fb9de8f7b77ee36e4e451331ae259474b80fbff576f"
+    },
+    "prior_stage2_5_w3_roster_tsv": {
+      "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w3/benchmarks/docking_search_v2/evidence/step11_stage2_5/w3/early_candidates_293.tsv",
+      "sha256": "addfaef0d4ae6cd4dff703c5cbe0a5a5c1656b51b90a614900a0077d6575d3d2"
+    },
+    "w2_followup_bundle_sha256": "d8929a593f5050a7a6936d49b48d9f2d3b78ee895e0b7132e3df008d920b0836",
+    "w2_followup_commit": "7d2fb5d5c523ad05541b47c8eed2f1055a27a7da",
+    "w2_old_bundle_sha256": "d084e1d99d2140d9c447b7c7914e4ce128029a1920447c895ec8b86641cc4890",
+    "w2_old_commit": "81cc4916417178b130b46ca5f477165614ab0311"
+  },
+  "label": "Stage 2.5.2 W3 prior_clear correction, selected-only Span B scenarios, dual-W2 and central-approval binding evidence",
+  "limitations": [
+    "This W3 artifact is pre-review correction evidence only; it does not issue, accept, or substitute for central approval.",
+    "Span B scenario counts are selected-structure sensitivity results; official K remains 101 and no new criterion is applied.",
+    "W2 old and follow-up control failures are reported honestly; approval-path tests use synthetic fixture only.",
+    "Prior evidence, caches, denominators, and 4HP7 UNKNOWN accounting are preserved unchanged."
+  ],
+  "non_sealing_guards": {
+    "G4_STATUS": "BLOCKED",
+    "G6_STATUS": "BLOCKED",
+    "STAGE2_TRAINING_AUTHORIZED": false,
+    "claim_flags": {
+      "docking_allowed": false,
+      "inference_allowed": false,
+      "official_K_change_allowed": false,
+      "sealing_allowed": false,
+      "training_allowed": false
+    },
+    "locked_v1_exists": false,
+    "vault_sealed": false,
+    "w3_only_role": "pre_review_evidence_correction_not_admission"
+  },
+  "prior_clear_correction": {
+    "bug": "diagnostic_short_hold omitted from reported prior_clear_198 computation",
+    "coordinate_cache_verification": {
+      "coordinate_status_present_count": 293,
+      "mismatched": [],
+      "missing_cached_files": 0,
+      "note": "Original Stage 2.5.1 coordinate cache is read-only; missing local cache in CI is recorded, mismatch fails closed.",
+      "status": "verified",
+      "verified_cached_files": 293
+    },
+    "corrected_clear_198": {
+      "count": 198,
+      "pdb_ids": [
+        "2WVA",
+        "2XI7",
+        "2XIU",
+        "2Y2F",
+        "2Y2G",
+        "2Y2H",
+        "2Y2I",
+        "2Y2J",
+        "2Y2K",
+        "2Y2Q",
+        "2Y59",
+        "2YC3",
+        "2YC5",
+        "2YCM",
+        "2YEO",
+        "2YJ0",
+        "2YP6",
+        "3H0Q",
+        "3H0S",
+        "3HL8",
+        "3HP9",
+        "3I4Y",
+        "3I51",
+        "3IU8",
+        "3IU9",
+        "3IX1",
+        "3K56",
+        "3LLE",
+        "3M0J",
+        "3M8B",
+        "3M8D",
+        "3MVW",
+        "3MVX",
+        "3MVY",
+        "3MVZ",
+        "3MW0",
+        "3MZ9",
+        "3MZB",
+        "3N7S",
+        "3NGC",
+        "3NH3",
+        "3NK0",
+        "3NYC",
+        "3NYE",
+        "3NYF",
+        "3OQ6",
+        "3P2H",
+        "3PVU",
+        "3Q9B",
+        "3QJ5",
+        "3RGN",
+        "3RN6",
+        "3RZP",
+        "3S19",
+        "3S9I",
+        "3S9Z",
+        "3SAD",
+        "3SAZ",
+        "3SB0",
+        "3SK2",
+        "3ST6",
+        "3T3Y",
+        "3TVU",
+        "3TW1",
+        "3U96",
+        "3URK",
+        "3UTD",
+        "3UV3",
+        "3UV6",
+        "3UWM",
+        "3UXJ",
+        "3V1S",
+        "3W3J",
+        "3W3K",
+        "3W3L",
+        "3W3N",
+        "3WK7",
+        "3WK8",
+        "3WK9",
+        "3WKA",
+        "3WKB",
+        "3WKD",
+        "3WN4",
+        "3ZDV",
+        "3ZE8",
+        "3ZM9",
+        "3ZXR",
+        "3ZXV",
+        "4A6W",
+        "4AU0",
+        "4AX6",
+        "4B4Z",
+        "4B98",
+        "4BA5",
+        "4BBP",
+        "4BN7",
+        "4BNB",
+        "4BR3",
+        "4CD1",
+        "4CD3",
+        "4CG8",
+        "4CG9",
+        "4CMF",
+        "4CZG",
+        "4CZH",
+        "4DWV",
+        "4E6X",
+        "4EB3",
+        "4F42",
+        "4F6O",
+        "4F6P",
+        "4FEW",
+        "4FP1",
+        "4G86",
+        "4GG1",
+        "4GHM",
+        "4GKH",
+        "4GKI",
+        "4GM0",
+        "4GM1",
+        "4GM4",
+        "4GMX",
+        "4GP9",
+        "4GPE",
+        "4GPT",
+        "4I9O",
+        "4IDT",
+        "4IE5",
+        "4IJH",
+        "4IPH",
+        "4IV9",
+        "4J0J",
+        "4J0K",
+        "4JD5",
+        "4JU8",
+        "4JU9",
+        "4JUA",
+        "4JUD",
+        "4JUI",
+        "4K9L",
+        "4K9N",
+        "4LAL",
+        "4LAM",
+        "4LK7",
+        "4LQ9",
+        "4LUO",
+        "4LUV",
+        "4LUZ",
+        "4LW1",
+        "4LWC",
+        "4MCH",
+        "4MLQ",
+        "4MLV",
+        "4MUX",
+        "4MUY",
+        "4MV0",
+        "4MV5",
+        "4NAK",
+        "4NAL",
+        "4NAN",
+        "4NCR",
+        "4NEM",
+        "4NFH",
+        "4NG3",
+        "4NG5",
+        "4NI8",
+        "4NMC",
+        "4NRT",
+        "4NRU",
+        "4O0A",
+        "4OKG",
+        "4OLH",
+        "4P8C",
+        "4P8K",
+        "4P8L",
+        "4P8M",
+        "4P8N",
+        "4P8P",
+        "4P8Y",
+        "4PE0",
+        "4PHM",
+        "4PNI",
+        "4PSE",
+        "4PXD",
+        "4QBZ",
+        "4QC0",
+        "4R4C",
+        "4R4I",
+        "4R4O",
+        "4R4Q",
+        "4R4T",
+        "4U3B",
+        "4U3D",
+        "4UPV",
+        "4UQL",
+        "4UQP",
+        "4UUG",
+        "4WZ8"
+      ]
+    },
+    "corrected_clear_and_structural_pb_pass": {
+      "count": 37,
+      "pdb_ids": [
+        "2Y2F",
+        "2YC3",
+        "2YCM",
+        "3HP9",
+        "3I51",
+        "3IU8",
+        "3IU9",
+        "3N7S",
+        "3NYE",
+        "3P2H",
+        "3PVU",
+        "3S9I",
+        "3SAD",
+        "3SK2",
+        "3T3Y",
+        "3WK7",
+        "3WK8",
+        "3WK9",
+        "3WKA",
+        "3WKB",
+        "3WKD",
+        "3WN4",
+        "4A6W",
+        "4BN7",
+        "4CG8",
+        "4CG9",
+        "4CZH",
+        "4F6O",
+        "4F6P",
+        "4IE5",
+        "4NAK",
+        "4NAL",
+        "4NEM",
+        "4PNI",
+        "4R4T",
+        "4U3B",
+        "4U3D"
+      ]
+    },
+    "corrected_rule": "prior_clear = NOT diagnostic_sequence_exclusion AND NOT diagnostic_short_hold AND NOT diagnostic_ligand_exclusion; missing/malformed flags fail closed",
+    "counts": {
+      "corrected_clear_198": 198,
+      "corrected_clear_and_pb_pass_37": 37,
+      "corrected_ligand_clear": 265,
+      "corrected_sequence_clear": 214,
+      "crystallography_pass": 87,
+      "crystallography_reject": 206,
+      "posebusters_reject": 5,
+      "reported_clear_198_field": 219,
+      "reported_clear_and_pb_pass_51": 51,
+      "reported_ligand_clear": 265,
+      "reported_sequence_clear": 237,
+      "roster": 293,
+      "structural_pb_pass": 82,
+      "wrongly_included_21": 21,
+      "wrongly_included_and_pb_pass_14": 14
+    },
+    "crystallography_pass_count": 87,
+    "crystallography_reject_count": 206,
+    "denominator_preserved": true,
+    "four_hp7_unknown_preserved": {
+      "denominator_preserved": true,
+      "included_in_293_roster": false,
+      "record": {
+        "chosen_ligand": {
+          "ccd": "GUN",
+          "formula": "C5 H5 N5 O",
+          "heavy_atoms": 11,
+          "inchikey": "UYTPUPDQBNUYGX-UHFFFAOYSA-N",
+          "mw": 151.129,
+          "rotors": 0,
+          "smiles": "c1[nH]c2c(n1)C(=O)NC(=N2)N",
+          "stereo_specified": true
+        },
+        "denominator_preserved": true,
+        "included_in_293_roster": false,
+        "included_in_unknown_no_polymer_sequence_total": 1,
+        "pdb_id": "4HP7",
+        "polymer_sequences": [],
+        "r_free": 0.2156,
+        "reason": "no polymer_sequences in frozen metadata; cannot perform sequence/channel audit; excluded from the 293 definable candidates but retained in denominator/UNKNOWN accounting",
+        "resolution": 1.09,
+        "source": "metadata_2013_protocol_v2.json entries",
+        "status": "UNKNOWN_NO_POLYMER_SEQUENCE",
+        "year": 2013
+      },
+      "source": "prior Stage 2.5 W3 and Stage 2.5.1 evidence hashes preserved"
+    },
+    "intersection_change": {
+      "corrected_37": 37,
+      "removed_14": 14,
+      "removed_14_pdb_ids": [
+        "3AJK",
+        "3U05",
+        "3U08",
+        "3U0U",
+        "4AGZ",
+        "4AH0",
+        "4AH1",
+        "4BE2",
+        "4FXM",
+        "4IJ0",
+        "4ITD",
+        "4NCW",
+        "4O5W",
+        "4O5X"
+      ],
+      "reported_51": 51
+    },
+    "posebusters_reject_within_crystallography_pass": 5,
+    "reported_clear_198": {
+      "count": 219,
+      "pdb_ids": [
+        "2WVA",
+        "2XI7",
+        "2XIU",
+        "2Y2F",
+        "2Y2G",
+        "2Y2H",
+        "2Y2I",
+        "2Y2J",
+        "2Y2K",
+        "2Y2Q",
+        "2Y59",
+        "2YC3",
+        "2YC5",
+        "2YCM",
+        "2YEO",
+        "2YJ0",
+        "2YP6",
+        "3AJK",
+        "3H0Q",
+        "3H0S",
+        "3HL8",
+        "3HP9",
+        "3I4Y",
+        "3I51",
+        "3IU8",
+        "3IU9",
+        "3IX1",
+        "3K56",
+        "3LLE",
+        "3M0J",
+        "3M8B",
+        "3M8D",
+        "3MVW",
+        "3MVX",
+        "3MVY",
+        "3MVZ",
+        "3MW0",
+        "3MZ9",
+        "3MZB",
+        "3N7S",
+        "3NGC",
+        "3NH3",
+        "3NK0",
+        "3NYC",
+        "3NYE",
+        "3NYF",
+        "3OQ6",
+        "3P2H",
+        "3PVU",
+        "3Q9B",
+        "3QJ5",
+        "3RGN",
+        "3RN6",
+        "3RUL",
+        "3RZP",
+        "3S19",
+        "3S9I",
+        "3S9Z",
+        "3SAD",
+        "3SAZ",
+        "3SB0",
+        "3SK2",
+        "3ST6",
+        "3T3Y",
+        "3TVU",
+        "3TW1",
+        "3TZZ",
+        "3U05",
+        "3U08",
+        "3U0U",
+        "3U96",
+        "3URK",
+        "3UTD",
+        "3UV3",
+        "3UV6",
+        "3UWM",
+        "3UXJ",
+        "3V1S",
+        "3W3J",
+        "3W3K",
+        "3W3L",
+        "3W3N",
+        "3WK7",
+        "3WK8",
+        "3WK9",
+        "3WKA",
+        "3WKB",
+        "3WKD",
+        "3WN4",
+        "3ZDV",
+        "3ZE8",
+        "3ZM9",
+        "3ZXR",
+        "3ZXV",
+        "4A6W",
+        "4AGZ",
+        "4AH0",
+        "4AH1",
+        "4AU0",
+        "4AX6",
+        "4B4Z",
+        "4B98",
+        "4BA5",
+        "4BBP",
+        "4BE2",
+        "4BN7",
+        "4BNB",
+        "4BR3",
+        "4CD1",
+        "4CD3",
+        "4CG8",
+        "4CG9",
+        "4CMF",
+        "4CZG",
+        "4CZH",
+        "4DWV",
+        "4E6X",
+        "4EB3",
+        "4F42",
+        "4F6O",
+        "4F6P",
+        "4FEW",
+        "4FP1",
+        "4FXM",
+        "4G0F",
+        "4G86",
+        "4GG1",
+        "4GHM",
+        "4GKH",
+        "4GKI",
+        "4GM0",
+        "4GM1",
+        "4GM4",
+        "4GMX",
+        "4GP9",
+        "4GPE",
+        "4GPT",
+        "4GVC",
+        "4GVD",
+        "4I9O",
+        "4IDT",
+        "4IE5",
+        "4IJ0",
+        "4IJH",
+        "4IPH",
+        "4ITD",
+        "4IV9",
+        "4J0J",
+        "4J0K",
+        "4JD5",
+        "4JU8",
+        "4JU9",
+        "4JUA",
+        "4JUD",
+        "4JUI",
+        "4K9L",
+        "4K9N",
+        "4LAL",
+        "4LAM",
+        "4LK7",
+        "4LQ9",
+        "4LUO",
+        "4LUV",
+        "4LUZ",
+        "4LW1",
+        "4LWC",
+        "4MCH",
+        "4MLQ",
+        "4MLV",
+        "4MUX",
+        "4MUY",
+        "4MV0",
+        "4MV5",
+        "4NAK",
+        "4NAL",
+        "4NAN",
+        "4NCR",
+        "4NCW",
+        "4NEM",
+        "4NFH",
+        "4NG3",
+        "4NG5",
+        "4NI8",
+        "4NMC",
+        "4NRT",
+        "4NRU",
+        "4O0A",
+        "4O5W",
+        "4O5X",
+        "4OKG",
+        "4OLH",
+        "4P8C",
+        "4P8K",
+        "4P8L",
+        "4P8M",
+        "4P8N",
+        "4P8P",
+        "4P8Y",
+        "4PE0",
+        "4PHM",
+        "4PID",
+        "4PNI",
+        "4PSE",
+        "4PXD",
+        "4QBZ",
+        "4QC0",
+        "4R1E",
+        "4R4C",
+        "4R4I",
+        "4R4O",
+        "4R4Q",
+        "4R4T",
+        "4U3B",
+        "4U3D",
+        "4UPV",
+        "4UQL",
+        "4UQP",
+        "4UUG",
+        "4WZ8"
+      ]
+    },
+    "reported_clear_and_structural_pb_pass": {
+      "count": 51,
+      "pdb_ids": [
+        "2Y2F",
+        "2YC3",
+        "2YCM",
+        "3AJK",
+        "3HP9",
+        "3I51",
+        "3IU8",
+        "3IU9",
+        "3N7S",
+        "3NYE",
+        "3P2H",
+        "3PVU",
+        "3S9I",
+        "3SAD",
+        "3SK2",
+        "3T3Y",
+        "3U05",
+        "3U08",
+        "3U0U",
+        "3WK7",
+        "3WK8",
+        "3WK9",
+        "3WKA",
+        "3WKB",
+        "3WKD",
+        "3WN4",
+        "4A6W",
+        "4AGZ",
+        "4AH0",
+        "4AH1",
+        "4BE2",
+        "4BN7",
+        "4CG8",
+        "4CG9",
+        "4CZH",
+        "4F6O",
+        "4F6P",
+        "4FXM",
+        "4IE5",
+        "4IJ0",
+        "4ITD",
+        "4NAK",
+        "4NAL",
+        "4NCW",
+        "4NEM",
+        "4O5W",
+        "4O5X",
+        "4PNI",
+        "4R4T",
+        "4U3B",
+        "4U3D"
+      ]
+    },
+    "roster_denominator": 293,
+    "structural_pb_pass_count": 82,
+    "wrongly_included_and_structural_pb_pass": {
+      "count": 14,
+      "pdb_ids": [
+        "3AJK",
+        "3U05",
+        "3U08",
+        "3U0U",
+        "4AGZ",
+        "4AH0",
+        "4AH1",
+        "4BE2",
+        "4FXM",
+        "4IJ0",
+        "4ITD",
+        "4NCW",
+        "4O5W",
+        "4O5X"
+      ]
+    },
+    "wrongly_included_in_reported_198": {
+      "count": 21,
+      "pdb_ids": [
+        "3AJK",
+        "3RUL",
+        "3TZZ",
+        "3U05",
+        "3U08",
+        "3U0U",
+        "4AGZ",
+        "4AH0",
+        "4AH1",
+        "4BE2",
+        "4FXM",
+        "4G0F",
+        "4GVC",
+        "4GVD",
+        "4IJ0",
+        "4ITD",
+        "4NCW",
+        "4O5W",
+        "4O5X",
+        "4PID",
+        "4R1E"
+      ]
+    }
+  },
+  "protocol_reference": {
+    "new_criterion_application_authorized": false,
+    "new_criterion_applied": false,
+    "official_K_preserved": 101,
+    "protocol": "step11_stage2_4_statistical_protocol_v2_2.json",
+    "protocol_sha256": "2af45af5fc5e18be81229c8b41536f91001cdf5a2ce684d9184b4f1b7bd4f0d3",
+    "protocol_version": "2.2-frozen"
+  },
+  "r41_readiness": {
+    "G4_STATUS": "BLOCKED",
+    "G6_STATUS": "BLOCKED",
+    "STAGE2_TRAINING_AUTHORIZED": false,
+    "blockers": [
+      "W2_OLD_CONTROLS_FAILED_11_OF_13_P_02_P_03",
+      "W2_FOLLOWUP_CONTROLS_FAILED_8_OF_9_N_10",
+      "NO_CENTRAL_APPROVAL_BUNDLE_OR_INDEPENDENT_TRUSTED_ANCHOR",
+      "LOCK1_OFFICIAL_K_101_UNCHANGED_NOT_SEALED",
+      "G4_AND_G6_REMAIN_BLOCKED"
+    ],
+    "locked_v1_exists": false,
+    "new_criterion_applied": false,
+    "official_K": 101,
+    "sealing_training_inference_docking_allowed": false,
+    "status": "BLOCKED",
+    "vault_sealed": false
+  },
+  "schema_id": "betelgeuze.step11_stage2_5_2.w3.audit/1.0.0",
+  "span_b_sensitivity": {
+    "excluded_structures_can_bridge": false,
+    "new_criterion_applied": false,
+    "official_K": 101,
+    "official_K_changed": false,
+    "qualification_rule": {
+      "formula": "qspan=(abs(qend-qstart)+1)/qlen; tspan=(abs(tend-tstart)+1)/tlen; fident>=0.30 and min(qspan,tspan)>=0.80",
+      "min_aligned_span_coverage_both": 0.8,
+      "min_fident": 0.3
+    },
+    "regression_comparison": {
+      "all_counts_recomputed_from_selected_structure_sequences": true,
+      "corrected_clear_pb_pass_new_only_clusters": 15,
+      "excluded_21_can_no_longer_bridge": true,
+      "post_structural_sensitivity": {
+        "baseline_573": 197,
+        "corrected_clear_pb_pass_early_added_37": 212,
+        "reported_clear_pb_pass_early_added_51": 215,
+        "structural_pb_pass_early_added_82": 228
+      },
+      "prior_sequence_only_preliminary": {
+        "all_early_293_added": 303,
+        "baseline_573": 197
+      }
+    },
+    "scenarios": {
+      "all_early_293_added": {
+        "baseline_structures": 573,
+        "cluster_count": 303,
+        "delta_vs_baseline_573": 106,
+        "early_added_pdb_ids": [
+          "2WPN",
+          "2WU2",
+          "2WVA",
+          "2X1H",
+          "2XGA",
+          "2XI7",
+          "2XIU",
+          "2XXZ",
+          "2Y2F",
+          "2Y2G",
+          "2Y2H",
+          "2Y2I",
+          "2Y2J",
+          "2Y2K",
+          "2Y2Q",
+          "2Y59",
+          "2YC3",
+          "2YC5",
+          "2YCM",
+          "2YEO",
+          "2YJ0",
+          "2YP6",
+          "3AJK",
+          "3H0Q",
+          "3H0S",
+          "3HL8",
+          "3HP9",
+          "3I4Y",
+          "3I51",
+          "3IOF",
+          "3IU7",
+          "3IU8",
+          "3IU9",
+          "3IX1",
+          "3K56",
+          "3KHL",
+          "3KHR",
+          "3L1B",
+          "3LLE",
+          "3LSB",
+          "3LSC",
+          "3M0J",
+          "3M8B",
+          "3M8D",
+          "3MVW",
+          "3MVX",
+          "3MVY",
+          "3MVZ",
+          "3MW0",
+          "3MZ9",
+          "3MZB",
+          "3N7S",
+          "3NGC",
+          "3NH3",
+          "3NK0",
+          "3NKS",
+          "3NMI",
+          "3NYC",
+          "3NYE",
+          "3NYF",
+          "3O5X",
+          "3O6T",
+          "3OQ6",
+          "3OUI",
+          "3P2H",
+          "3P89",
+          "3PVU",
+          "3Q9B",
+          "3QCE",
+          "3QCG",
+          "3QCH",
+          "3QCJ",
+          "3QCK",
+          "3QCL",
+          "3QCM",
+          "3QIN",
+          "3QIO",
+          "3QJ5",
+          "3RGN",
+          "3RN6",
+          "3RUL",
+          "3RZP",
+          "3S0B",
+          "3S19",
+          "3S9I",
+          "3S9Z",
+          "3SAD",
+          "3SAZ",
+          "3SB0",
+          "3SK2",
+          "3ST6",
+          "3T3Y",
+          "3TVU",
+          "3TW1",
+          "3TZ5",
+          "3TZZ",
+          "3U05",
+          "3U08",
+          "3U0U",
+          "3U96",
+          "3UFK",
+          "3URG",
+          "3URK",
+          "3UTD",
+          "3UV3",
+          "3UV6",
+          "3UWM",
+          "3UXJ",
+          "3V1S",
+          "3V78",
+          "3VP4",
+          "3VWS",
+          "3VZD",
+          "3W3J",
+          "3W3K",
+          "3W3L",
+          "3W3N",
+          "3WK7",
+          "3WK8",
+          "3WK9",
+          "3WKA",
+          "3WKB",
+          "3WKD",
+          "3WMC",
+          "3WN4",
+          "3ZDV",
+          "3ZE6",
+          "3ZE8",
+          "3ZM9",
+          "3ZPO",
+          "3ZXR",
+          "3ZXV",
+          "4A6W",
+          "4AGZ",
+          "4AH0",
+          "4AH1",
+          "4ASK",
+          "4AU0",
+          "4AX6",
+          "4AZT",
+          "4B4Z",
+          "4B98",
+          "4BA5",
+          "4BBP",
+          "4BE2",
+          "4BN7",
+          "4BNB",
+          "4BQW",
+          "4BR3",
+          "4CD1",
+          "4CD3",
+          "4CG8",
+          "4CG9",
+          "4CGA",
+          "4CIB",
+          "4CMF",
+          "4CZG",
+          "4CZH",
+          "4DWV",
+          "4E00",
+          "4E01",
+          "4E6X",
+          "4EB3",
+          "4EIP",
+          "4F42",
+          "4F6O",
+          "4F6P",
+          "4F9B",
+          "4FEU",
+          "4FEW",
+          "4FP1",
+          "4FXM",
+          "4G0F",
+          "4G3F",
+          "4G86",
+          "4GG1",
+          "4GHM",
+          "4GKH",
+          "4GKI",
+          "4GM0",
+          "4GM1",
+          "4GM4",
+          "4GMX",
+          "4GP9",
+          "4GPE",
+          "4GPT",
+          "4GVC",
+          "4GVD",
+          "4I9O",
+          "4IDT",
+          "4IE5",
+          "4IJ0",
+          "4IJH",
+          "4IKS",
+          "4IKT",
+          "4IPH",
+          "4ITD",
+          "4IV9",
+          "4J0J",
+          "4J0K",
+          "4J51",
+          "4JD5",
+          "4JF2",
+          "4JHT",
+          "4JKV",
+          "4JU8",
+          "4JU9",
+          "4JUA",
+          "4JUD",
+          "4JUI",
+          "4JZR",
+          "4K9L",
+          "4K9N",
+          "4KEQ",
+          "4LAL",
+          "4LAM",
+          "4LK7",
+          "4LQ9",
+          "4LUO",
+          "4LUV",
+          "4LUZ",
+          "4LV4",
+          "4LVW",
+          "4LW1",
+          "4LWC",
+          "4LX5",
+          "4LX6",
+          "4M1J",
+          "4MCH",
+          "4MLQ",
+          "4MLV",
+          "4MR8",
+          "4MS1",
+          "4MUX",
+          "4MUY",
+          "4MV0",
+          "4MV5",
+          "4NAK",
+          "4NAL",
+          "4NAN",
+          "4NCR",
+          "4NCW",
+          "4NEC",
+          "4NEM",
+          "4NF4",
+          "4NFH",
+          "4NG3",
+          "4NG5",
+          "4NI8",
+          "4NJK",
+          "4NMC",
+          "4NRT",
+          "4NRU",
+          "4O0A",
+          "4O5W",
+          "4O5X",
+          "4OKG",
+          "4OLH",
+          "4P8C",
+          "4P8K",
+          "4P8L",
+          "4P8M",
+          "4P8N",
+          "4P8P",
+          "4P8Y",
+          "4PE0",
+          "4PHM",
+          "4PID",
+          "4PM0",
+          "4PNI",
+          "4PSE",
+          "4PXD",
+          "4QBZ",
+          "4QC0",
+          "4QRN",
+          "4QS5",
+          "4QS6",
+          "4R1E",
+          "4R4C",
+          "4R4I",
+          "4R4O",
+          "4R4Q",
+          "4R4T",
+          "4U3B",
+          "4U3D",
+          "4UAL",
+          "4UP5",
+          "4UPV",
+          "4UQL",
+          "4UQP",
+          "4UUG",
+          "4WKV",
+          "4WZ8"
+        ],
+        "early_structures_added": 293,
+        "new_criterion_applied": false,
+        "new_only_cluster_count": 106,
+        "new_only_clusters": [
+          {
+            "cluster_id": "span_b_selected_d8e1cf443786e8c9",
+            "early_member_pdb_ids": [
+              "2WPN",
+              "3ZE6",
+              "3ZE8",
+              "4UPV",
+              "4UQL",
+              "4UQP"
+            ],
+            "members": [
+              "2WPN",
+              "3ZE6",
+              "3ZE8",
+              "4UPV",
+              "4UQL",
+              "4UQP"
+            ],
+            "n_early_members": 6,
+            "new_only_vs_573_baseline": true,
+            "size": 6
+          },
+          {
+            "cluster_id": "span_b_selected_7c94a9871972dc2c",
+            "early_member_pdb_ids": [
+              "2WVA"
+            ],
+            "members": [
+              "2WVA"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_81b826f2348acc40",
+            "early_member_pdb_ids": [
+              "2X1H"
+            ],
+            "members": [
+              "2X1H"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_7f7596e04e465334",
+            "early_member_pdb_ids": [
+              "2XGA"
+            ],
+            "members": [
+              "2XGA"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_9dbccecb7559d307",
+            "early_member_pdb_ids": [
+              "2XI7"
+            ],
+            "members": [
+              "2XI7"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_f598d8dcc8872fcb",
+            "early_member_pdb_ids": [
+              "2XIU"
+            ],
+            "members": [
+              "2XIU"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_257b38724daad48b",
+            "early_member_pdb_ids": [
+              "2XXZ"
+            ],
+            "members": [
+              "2XXZ"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_115c713ec08e9af0",
+            "early_member_pdb_ids": [
+              "2Y2F",
+              "3U96"
+            ],
+            "members": [
+              "2Y2F",
+              "3U96"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_27f915b5942e99ec",
+            "early_member_pdb_ids": [
+              "2Y2G",
+              "2Y2H",
+              "2Y2I",
+              "2Y2J",
+              "2Y2K",
+              "2Y2Q"
+            ],
+            "members": [
+              "2Y2G",
+              "2Y2H",
+              "2Y2I",
+              "2Y2J",
+              "2Y2K",
+              "2Y2Q"
+            ],
+            "n_early_members": 6,
+            "new_only_vs_573_baseline": true,
+            "size": 6
+          },
+          {
+            "cluster_id": "span_b_selected_995e6be8d453c72c",
+            "early_member_pdb_ids": [
+              "2Y59",
+              "4B4Z"
+            ],
+            "members": [
+              "2Y59",
+              "4B4Z"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_87723eeb12a49dcc",
+            "early_member_pdb_ids": [
+              "2YEO"
+            ],
+            "members": [
+              "2YEO"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_04457210f2fb0886",
+            "early_member_pdb_ids": [
+              "2YJ0"
+            ],
+            "members": [
+              "2YJ0"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_46bce444d8de1aba",
+            "early_member_pdb_ids": [
+              "2YP6"
+            ],
+            "members": [
+              "2YP6"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_a34da05e08f7d5c0",
+            "early_member_pdb_ids": [
+              "3H0Q",
+              "3H0S",
+              "3TVU",
+              "4WZ8"
+            ],
+            "members": [
+              "3H0Q",
+              "3H0S",
+              "3TVU",
+              "4WZ8"
+            ],
+            "n_early_members": 4,
+            "new_only_vs_573_baseline": true,
+            "size": 4
+          },
+          {
+            "cluster_id": "span_b_selected_11500575d84b9a66",
+            "early_member_pdb_ids": [
+              "3HL8",
+              "3HP9"
+            ],
+            "members": [
+              "3HL8",
+              "3HP9"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_8523df18e67238e9",
+            "early_member_pdb_ids": [
+              "3I4Y",
+              "3I51"
+            ],
+            "members": [
+              "3I4Y",
+              "3I51"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_553a69786ab8b78d",
+            "early_member_pdb_ids": [
+              "3IU7",
+              "3IU8",
+              "3IU9",
+              "4A6W",
+              "4IKS",
+              "4IKT"
+            ],
+            "members": [
+              "3IU7",
+              "3IU8",
+              "3IU9",
+              "4A6W",
+              "4IKS",
+              "4IKT"
+            ],
+            "n_early_members": 6,
+            "new_only_vs_573_baseline": true,
+            "size": 6
+          },
+          {
+            "cluster_id": "span_b_selected_e2dbb78531299295",
+            "early_member_pdb_ids": [
+              "3IX1"
+            ],
+            "members": [
+              "3IX1"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_bfa33f1be79a0de6",
+            "early_member_pdb_ids": [
+              "3K56"
+            ],
+            "members": [
+              "3K56"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_62700b22ad4fbc21",
+            "early_member_pdb_ids": [
+              "3KHL",
+              "3KHR"
+            ],
+            "members": [
+              "3KHL",
+              "3KHR"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_1bab1e79be4a2370",
+            "early_member_pdb_ids": [
+              "3LSB",
+              "3LSC"
+            ],
+            "members": [
+              "3LSB",
+              "3LSC"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_1413eb78bb718bf2",
+            "early_member_pdb_ids": [
+              "3M0J"
+            ],
+            "members": [
+              "3M0J"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_f1b0dec8756de8b1",
+            "early_member_pdb_ids": [
+              "3M8B",
+              "3M8D",
+              "3RGN"
+            ],
+            "members": [
+              "3M8B",
+              "3M8D",
+              "3RGN"
+            ],
+            "n_early_members": 3,
+            "new_only_vs_573_baseline": true,
+            "size": 3
+          },
+          {
+            "cluster_id": "span_b_selected_37301bdbc93ab266",
+            "early_member_pdb_ids": [
+              "3MVW",
+              "3MVX",
+              "3MVY",
+              "3MVZ",
+              "3MW0",
+              "3MZ9",
+              "3MZB"
+            ],
+            "members": [
+              "3MVW",
+              "3MVX",
+              "3MVY",
+              "3MVZ",
+              "3MW0",
+              "3MZ9",
+              "3MZB"
+            ],
+            "n_early_members": 7,
+            "new_only_vs_573_baseline": true,
+            "size": 7
+          },
+          {
+            "cluster_id": "span_b_selected_920cc2c46b18716f",
+            "early_member_pdb_ids": [
+              "3N7S"
+            ],
+            "members": [
+              "3N7S"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_d96ca9de2dd54958",
+            "early_member_pdb_ids": [
+              "3NGC",
+              "3NH3",
+              "3NK0"
+            ],
+            "members": [
+              "3NGC",
+              "3NH3",
+              "3NK0"
+            ],
+            "n_early_members": 3,
+            "new_only_vs_573_baseline": true,
+            "size": 3
+          },
+          {
+            "cluster_id": "span_b_selected_534a63e4150e318b",
+            "early_member_pdb_ids": [
+              "3NKS"
+            ],
+            "members": [
+              "3NKS"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_91349469013050ca",
+            "early_member_pdb_ids": [
+              "3NMI"
+            ],
+            "members": [
+              "3NMI"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_693e8593bddb45ab",
+            "early_member_pdb_ids": [
+              "3NYC",
+              "3NYE",
+              "3NYF"
+            ],
+            "members": [
+              "3NYC",
+              "3NYE",
+              "3NYF"
+            ],
+            "n_early_members": 3,
+            "new_only_vs_573_baseline": true,
+            "size": 3
+          },
+          {
+            "cluster_id": "span_b_selected_bf9bb2ef3c3056f2",
+            "early_member_pdb_ids": [
+              "3O5X"
+            ],
+            "members": [
+              "3O5X"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_487f32f5af69dbdf",
+            "early_member_pdb_ids": [
+              "3O6T"
+            ],
+            "members": [
+              "3O6T"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_2160e9918e2a9d81",
+            "early_member_pdb_ids": [
+              "3OQ6",
+              "3QJ5",
+              "4DWV",
+              "4NFH",
+              "4NG5"
+            ],
+            "members": [
+              "3OQ6",
+              "3QJ5",
+              "4DWV",
+              "4NFH",
+              "4NG5"
+            ],
+            "n_early_members": 5,
+            "new_only_vs_573_baseline": true,
+            "size": 5
+          },
+          {
+            "cluster_id": "span_b_selected_49b464d60a17c5a3",
+            "early_member_pdb_ids": [
+              "3P2H"
+            ],
+            "members": [
+              "3P2H"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_add1de14bbe945b5",
+            "early_member_pdb_ids": [
+              "3PVU"
+            ],
+            "members": [
+              "3PVU"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_9809ddc8eac24be3",
+            "early_member_pdb_ids": [
+              "3Q9B"
+            ],
+            "members": [
+              "3Q9B"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_e79646bf23ea8e3f",
+            "early_member_pdb_ids": [
+              "3RN6"
+            ],
+            "members": [
+              "3RN6"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_252566f6d59197b9",
+            "early_member_pdb_ids": [
+              "3RUL"
+            ],
+            "members": [
+              "3RUL"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_8d77bd24656b3465",
+            "early_member_pdb_ids": [
+              "3RZP",
+              "3S19",
+              "3UXJ",
+              "4GHM"
+            ],
+            "members": [
+              "3RZP",
+              "3S19",
+              "3UXJ",
+              "4GHM"
+            ],
+            "n_early_members": 4,
+            "new_only_vs_573_baseline": true,
+            "size": 4
+          },
+          {
+            "cluster_id": "span_b_selected_e1ee8fbf7fe9f86c",
+            "early_member_pdb_ids": [
+              "3S0B"
+            ],
+            "members": [
+              "3S0B"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_9c500f41df6f8d59",
+            "early_member_pdb_ids": [
+              "3SK2"
+            ],
+            "members": [
+              "3SK2"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_02826045983fdfa9",
+            "early_member_pdb_ids": [
+              "3ST6"
+            ],
+            "members": [
+              "3ST6"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_08cedb65f7786ee9",
+            "early_member_pdb_ids": [
+              "3TW1"
+            ],
+            "members": [
+              "3TW1"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_344ec99d810cdd40",
+            "early_member_pdb_ids": [
+              "3TZ5",
+              "4E00",
+              "4E01"
+            ],
+            "members": [
+              "3TZ5",
+              "4E00",
+              "4E01"
+            ],
+            "n_early_members": 3,
+            "new_only_vs_573_baseline": true,
+            "size": 3
+          },
+          {
+            "cluster_id": "span_b_selected_53ebc7e401a59391",
+            "early_member_pdb_ids": [
+              "3TZZ"
+            ],
+            "members": [
+              "3TZZ"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_9569f53a21228986",
+            "early_member_pdb_ids": [
+              "3UFK"
+            ],
+            "members": [
+              "3UFK"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_77a2cfb9e0df21fe",
+            "early_member_pdb_ids": [
+              "3URG"
+            ],
+            "members": [
+              "3URG"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_35a3f649edbe539b",
+            "early_member_pdb_ids": [
+              "3URK",
+              "3UTD",
+              "3UV3",
+              "3UV6",
+              "3UWM",
+              "4EB3",
+              "4MUX",
+              "4MUY",
+              "4MV0",
+              "4MV5"
+            ],
+            "members": [
+              "3URK",
+              "3UTD",
+              "3UV3",
+              "3UV6",
+              "3UWM",
+              "4EB3",
+              "4MUX",
+              "4MUY",
+              "4MV0",
+              "4MV5"
+            ],
+            "n_early_members": 10,
+            "new_only_vs_573_baseline": true,
+            "size": 10
+          },
+          {
+            "cluster_id": "span_b_selected_1c1558f866494e1e",
+            "early_member_pdb_ids": [
+              "3V1S"
+            ],
+            "members": [
+              "3V1S"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_63660a9d5780f7a5",
+            "early_member_pdb_ids": [
+              "3V78"
+            ],
+            "members": [
+              "3V78"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_b249410c83232b65",
+            "early_member_pdb_ids": [
+              "3VP4"
+            ],
+            "members": [
+              "3VP4"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_bb2a3e6514e783d1",
+            "early_member_pdb_ids": [
+              "3VZD"
+            ],
+            "members": [
+              "3VZD"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_cbc6d09ef77a212b",
+            "early_member_pdb_ids": [
+              "3ZDV"
+            ],
+            "members": [
+              "3ZDV"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_059f1498c488015c",
+            "early_member_pdb_ids": [
+              "3ZXR",
+              "3ZXV"
+            ],
+            "members": [
+              "3ZXR",
+              "3ZXV"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_2737b16e6f886c61",
+            "early_member_pdb_ids": [
+              "4AU0",
+              "4AX6"
+            ],
+            "members": [
+              "4AU0",
+              "4AX6"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_2c92fa08c70e0197",
+            "early_member_pdb_ids": [
+              "4AZT"
+            ],
+            "members": [
+              "4AZT"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_050846d195060def",
+            "early_member_pdb_ids": [
+              "4B98",
+              "4BA5"
+            ],
+            "members": [
+              "4B98",
+              "4BA5"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_41d3222c9f230a78",
+            "early_member_pdb_ids": [
+              "4BBP"
+            ],
+            "members": [
+              "4BBP"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_565252439dd85ac9",
+            "early_member_pdb_ids": [
+              "4BE2"
+            ],
+            "members": [
+              "4BE2"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_2d500ce4dc7c9524",
+            "early_member_pdb_ids": [
+              "4BN7",
+              "4BNB"
+            ],
+            "members": [
+              "4BN7",
+              "4BNB"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_7fa53143bb374d6f",
+            "early_member_pdb_ids": [
+              "4CD1",
+              "4CD3"
+            ],
+            "members": [
+              "4CD1",
+              "4CD3"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_e34d38362de049ac",
+            "early_member_pdb_ids": [
+              "4CIB"
+            ],
+            "members": [
+              "4CIB"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_3e66a73d4b744aab",
+            "early_member_pdb_ids": [
+              "4CMF",
+              "4UUG"
+            ],
+            "members": [
+              "4CMF",
+              "4UUG"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_6faf9262bb911ead",
+            "early_member_pdb_ids": [
+              "4CZG",
+              "4CZH"
+            ],
+            "members": [
+              "4CZG",
+              "4CZH"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_132532db79054e20",
+            "early_member_pdb_ids": [
+              "4E6X"
+            ],
+            "members": [
+              "4E6X"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_5016a8287049468f",
+            "early_member_pdb_ids": [
+              "4EIP"
+            ],
+            "members": [
+              "4EIP"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_dfcf9aa6c7a2460e",
+            "early_member_pdb_ids": [
+              "4F42"
+            ],
+            "members": [
+              "4F42"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_475ddaa918fef78f",
+            "early_member_pdb_ids": [
+              "4F6O",
+              "4F6P"
+            ],
+            "members": [
+              "4F6O",
+              "4F6P"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_fdf892f3c50ff0b5",
+            "early_member_pdb_ids": [
+              "4F9B"
+            ],
+            "members": [
+              "4F9B"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_fcd1cda9e6b744ef",
+            "early_member_pdb_ids": [
+              "4FEU",
+              "4FEW",
+              "4GKH",
+              "4GKI"
+            ],
+            "members": [
+              "4FEU",
+              "4FEW",
+              "4GKH",
+              "4GKI"
+            ],
+            "n_early_members": 4,
+            "new_only_vs_573_baseline": true,
+            "size": 4
+          },
+          {
+            "cluster_id": "span_b_selected_cab1d4297aca446d",
+            "early_member_pdb_ids": [
+              "4FP1"
+            ],
+            "members": [
+              "4FP1"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_5d69c83f32ec3e22",
+            "early_member_pdb_ids": [
+              "4FXM",
+              "4G0F"
+            ],
+            "members": [
+              "4FXM",
+              "4G0F"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_dfb1fc6ca4cf7eba",
+            "early_member_pdb_ids": [
+              "4G3F",
+              "4IDT"
+            ],
+            "members": [
+              "4G3F",
+              "4IDT"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_36e976f46103d500",
+            "early_member_pdb_ids": [
+              "4G86"
+            ],
+            "members": [
+              "4G86"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_f5a622c85a743a08",
+            "early_member_pdb_ids": [
+              "4GG1",
+              "4GM0",
+              "4GM1",
+              "4GM4",
+              "4GP9",
+              "4GPE",
+              "4JD5",
+              "4JU8",
+              "4JU9",
+              "4JUA",
+              "4JUD",
+              "4K9L",
+              "4K9N"
+            ],
+            "members": [
+              "4GG1",
+              "4GM0",
+              "4GM1",
+              "4GM4",
+              "4GP9",
+              "4GPE",
+              "4JD5",
+              "4JU8",
+              "4JU9",
+              "4JUA",
+              "4JUD",
+              "4K9L",
+              "4K9N"
+            ],
+            "n_early_members": 13,
+            "new_only_vs_573_baseline": true,
+            "size": 13
+          },
+          {
+            "cluster_id": "span_b_selected_6f97a5611bf1c64b",
+            "early_member_pdb_ids": [
+              "4GVC",
+              "4GVD"
+            ],
+            "members": [
+              "4GVC",
+              "4GVD"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_0f07ee34f8360b62",
+            "early_member_pdb_ids": [
+              "4I9O"
+            ],
+            "members": [
+              "4I9O"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_bc9151a78000807b",
+            "early_member_pdb_ids": [
+              "4IJH",
+              "4IPH",
+              "4LUO",
+              "4LUV",
+              "4LUZ",
+              "4LW1",
+              "4LWC",
+              "4O0A",
+              "4R4C",
+              "4R4I",
+              "4R4O",
+              "4R4Q",
+              "4R4T"
+            ],
+            "members": [
+              "4IJH",
+              "4IPH",
+              "4LUO",
+              "4LUV",
+              "4LUZ",
+              "4LW1",
+              "4LWC",
+              "4O0A",
+              "4R4C",
+              "4R4I",
+              "4R4O",
+              "4R4Q",
+              "4R4T"
+            ],
+            "n_early_members": 13,
+            "new_only_vs_573_baseline": true,
+            "size": 13
+          },
+          {
+            "cluster_id": "span_b_selected_db1b6f8eb09b4bba",
+            "early_member_pdb_ids": [
+              "4IV9"
+            ],
+            "members": [
+              "4IV9"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_ad661cc35a5ccfe5",
+            "early_member_pdb_ids": [
+              "4J0J",
+              "4J0K",
+              "4JUI"
+            ],
+            "members": [
+              "4J0J",
+              "4J0K",
+              "4JUI"
+            ],
+            "n_early_members": 3,
+            "new_only_vs_573_baseline": true,
+            "size": 3
+          },
+          {
+            "cluster_id": "span_b_selected_143583b09d69e741",
+            "early_member_pdb_ids": [
+              "4JF2"
+            ],
+            "members": [
+              "4JF2"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_6796f96bc5d1539c",
+            "early_member_pdb_ids": [
+              "4JKV"
+            ],
+            "members": [
+              "4JKV"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_e9ea9fd342b27eb6",
+            "early_member_pdb_ids": [
+              "4KEQ"
+            ],
+            "members": [
+              "4KEQ"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_06df364de011db5e",
+            "early_member_pdb_ids": [
+              "4LAL",
+              "4LAM"
+            ],
+            "members": [
+              "4LAL",
+              "4LAM"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_eb92109629ea05de",
+            "early_member_pdb_ids": [
+              "4LK7"
+            ],
+            "members": [
+              "4LK7"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_fb50d8d014e0c869",
+            "early_member_pdb_ids": [
+              "4LQ9",
+              "4NRT",
+              "4NRU"
+            ],
+            "members": [
+              "4LQ9",
+              "4NRT",
+              "4NRU"
+            ],
+            "n_early_members": 3,
+            "new_only_vs_573_baseline": true,
+            "size": 3
+          },
+          {
+            "cluster_id": "span_b_selected_67ff5746d6802a1d",
+            "early_member_pdb_ids": [
+              "4LV4"
+            ],
+            "members": [
+              "4LV4"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_321fdfe019781b75",
+            "early_member_pdb_ids": [
+              "4LVW"
+            ],
+            "members": [
+              "4LVW"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_9c2ee77090d5ad64",
+            "early_member_pdb_ids": [
+              "4LX5",
+              "4LX6"
+            ],
+            "members": [
+              "4LX5",
+              "4LX6"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_8742fa40ee7c4b19",
+            "early_member_pdb_ids": [
+              "4M1J",
+              "4WKV"
+            ],
+            "members": [
+              "4M1J",
+              "4WKV"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_089c5844327c2700",
+            "early_member_pdb_ids": [
+              "4MCH"
+            ],
+            "members": [
+              "4MCH"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_bb081e3a912fd3cb",
+            "early_member_pdb_ids": [
+              "4MLQ",
+              "4MLV"
+            ],
+            "members": [
+              "4MLQ",
+              "4MLV"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_1dddddbbf9e5b351",
+            "early_member_pdb_ids": [
+              "4MR8",
+              "4MS1"
+            ],
+            "members": [
+              "4MR8",
+              "4MS1"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_11e5670c8a42d0ae",
+            "early_member_pdb_ids": [
+              "4NCW"
+            ],
+            "members": [
+              "4NCW"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_d36e2befc4d6ba7d",
+            "early_member_pdb_ids": [
+              "4NEM"
+            ],
+            "members": [
+              "4NEM"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_93cfcdaab8f85870",
+            "early_member_pdb_ids": [
+              "4NG3",
+              "4NI8",
+              "4QRN",
+              "4QS5",
+              "4QS6"
+            ],
+            "members": [
+              "4NG3",
+              "4NI8",
+              "4QRN",
+              "4QS5",
+              "4QS6"
+            ],
+            "n_early_members": 5,
+            "new_only_vs_573_baseline": true,
+            "size": 5
+          },
+          {
+            "cluster_id": "span_b_selected_a11062eff73188f8",
+            "early_member_pdb_ids": [
+              "4NJK"
+            ],
+            "members": [
+              "4NJK"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_96be8e54ae1a0231",
+            "early_member_pdb_ids": [
+              "4NMC"
+            ],
+            "members": [
+              "4NMC"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_f457fe0e1db15ae1",
+            "early_member_pdb_ids": [
+              "4OLH"
+            ],
+            "members": [
+              "4OLH"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_4702c8a23a8fed27",
+            "early_member_pdb_ids": [
+              "4PHM"
+            ],
+            "members": [
+              "4PHM"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_f444a8a3af37ecf6",
+            "early_member_pdb_ids": [
+              "4PID"
+            ],
+            "members": [
+              "4PID"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_d945f4a9adeaf012",
+            "early_member_pdb_ids": [
+              "4PNI"
+            ],
+            "members": [
+              "4PNI"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_3afd526ad10ecba4",
+            "early_member_pdb_ids": [
+              "4PSE"
+            ],
+            "members": [
+              "4PSE"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_fa5095bda16c961f",
+            "early_member_pdb_ids": [
+              "4PXD"
+            ],
+            "members": [
+              "4PXD"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_1b4bc4d0e02d0818",
+            "early_member_pdb_ids": [
+              "4R1E"
+            ],
+            "members": [
+              "4R1E"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_f0d6f6513dd96742",
+            "early_member_pdb_ids": [
+              "4UAL"
+            ],
+            "members": [
+              "4UAL"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_3312f4d0e0ed3b56",
+            "early_member_pdb_ids": [
+              "4UP5"
+            ],
+            "members": [
+              "4UP5"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          }
+        ],
+        "new_only_early_member_count": 211,
+        "official_K_changed": false,
+        "selected_sequence_count": 506,
+        "structure_count": 866
+      },
+      "baseline_573_only": {
+        "baseline_structures": 573,
+        "cluster_count": 197,
+        "delta_vs_baseline_573": 0,
+        "early_added_pdb_ids": [],
+        "early_structures_added": 0,
+        "new_criterion_applied": false,
+        "new_only_cluster_count": 0,
+        "new_only_clusters": [],
+        "new_only_early_member_count": 0,
+        "official_K_changed": false,
+        "selected_sequence_count": 307,
+        "structure_count": 573
+      },
+      "corrected_clear_structural_pb_pass_added": {
+        "baseline_structures": 573,
+        "cluster_count": 212,
+        "delta_vs_baseline_573": 15,
+        "early_added_pdb_ids": [
+          "2Y2F",
+          "2YC3",
+          "2YCM",
+          "3HP9",
+          "3I51",
+          "3IU8",
+          "3IU9",
+          "3N7S",
+          "3NYE",
+          "3P2H",
+          "3PVU",
+          "3S9I",
+          "3SAD",
+          "3SK2",
+          "3T3Y",
+          "3WK7",
+          "3WK8",
+          "3WK9",
+          "3WKA",
+          "3WKB",
+          "3WKD",
+          "3WN4",
+          "4A6W",
+          "4BN7",
+          "4CG8",
+          "4CG9",
+          "4CZH",
+          "4F6O",
+          "4F6P",
+          "4IE5",
+          "4NAK",
+          "4NAL",
+          "4NEM",
+          "4PNI",
+          "4R4T",
+          "4U3B",
+          "4U3D"
+        ],
+        "early_structures_added": 37,
+        "new_criterion_applied": false,
+        "new_only_cluster_count": 15,
+        "new_only_clusters": [
+          {
+            "cluster_id": "span_b_selected_f0a852dda353e8f6",
+            "early_member_pdb_ids": [
+              "2Y2F"
+            ],
+            "members": [
+              "2Y2F"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_88d5432ca03c8ac7",
+            "early_member_pdb_ids": [
+              "3HP9"
+            ],
+            "members": [
+              "3HP9"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_0c2584049ffbde2c",
+            "early_member_pdb_ids": [
+              "3I51"
+            ],
+            "members": [
+              "3I51"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_ad0348b58adb9be1",
+            "early_member_pdb_ids": [
+              "3IU8",
+              "3IU9",
+              "4A6W"
+            ],
+            "members": [
+              "3IU8",
+              "3IU9",
+              "4A6W"
+            ],
+            "n_early_members": 3,
+            "new_only_vs_573_baseline": true,
+            "size": 3
+          },
+          {
+            "cluster_id": "span_b_selected_920cc2c46b18716f",
+            "early_member_pdb_ids": [
+              "3N7S"
+            ],
+            "members": [
+              "3N7S"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_6b9191abdaee5d77",
+            "early_member_pdb_ids": [
+              "3NYE"
+            ],
+            "members": [
+              "3NYE"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_49b464d60a17c5a3",
+            "early_member_pdb_ids": [
+              "3P2H"
+            ],
+            "members": [
+              "3P2H"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_add1de14bbe945b5",
+            "early_member_pdb_ids": [
+              "3PVU"
+            ],
+            "members": [
+              "3PVU"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_9c500f41df6f8d59",
+            "early_member_pdb_ids": [
+              "3SK2"
+            ],
+            "members": [
+              "3SK2"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_bbceeeae7d4d2a68",
+            "early_member_pdb_ids": [
+              "4BN7"
+            ],
+            "members": [
+              "4BN7"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_cd82d32353896c09",
+            "early_member_pdb_ids": [
+              "4CZH"
+            ],
+            "members": [
+              "4CZH"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_475ddaa918fef78f",
+            "early_member_pdb_ids": [
+              "4F6O",
+              "4F6P"
+            ],
+            "members": [
+              "4F6O",
+              "4F6P"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_d36e2befc4d6ba7d",
+            "early_member_pdb_ids": [
+              "4NEM"
+            ],
+            "members": [
+              "4NEM"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_d945f4a9adeaf012",
+            "early_member_pdb_ids": [
+              "4PNI"
+            ],
+            "members": [
+              "4PNI"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_6d88b1d6cc6b2df9",
+            "early_member_pdb_ids": [
+              "4R4T"
+            ],
+            "members": [
+              "4R4T"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          }
+        ],
+        "new_only_early_member_count": 18,
+        "official_K_changed": false,
+        "selected_sequence_count": 331,
+        "structure_count": 610
+      },
+      "reported_clear_structural_pb_pass_added": {
+        "baseline_structures": 573,
+        "cluster_count": 215,
+        "delta_vs_baseline_573": 18,
+        "early_added_pdb_ids": [
+          "2Y2F",
+          "2YC3",
+          "2YCM",
+          "3AJK",
+          "3HP9",
+          "3I51",
+          "3IU8",
+          "3IU9",
+          "3N7S",
+          "3NYE",
+          "3P2H",
+          "3PVU",
+          "3S9I",
+          "3SAD",
+          "3SK2",
+          "3T3Y",
+          "3U05",
+          "3U08",
+          "3U0U",
+          "3WK7",
+          "3WK8",
+          "3WK9",
+          "3WKA",
+          "3WKB",
+          "3WKD",
+          "3WN4",
+          "4A6W",
+          "4AGZ",
+          "4AH0",
+          "4AH1",
+          "4BE2",
+          "4BN7",
+          "4CG8",
+          "4CG9",
+          "4CZH",
+          "4F6O",
+          "4F6P",
+          "4FXM",
+          "4IE5",
+          "4IJ0",
+          "4ITD",
+          "4NAK",
+          "4NAL",
+          "4NCW",
+          "4NEM",
+          "4O5W",
+          "4O5X",
+          "4PNI",
+          "4R4T",
+          "4U3B",
+          "4U3D"
+        ],
+        "early_structures_added": 51,
+        "new_criterion_applied": false,
+        "new_only_cluster_count": 18,
+        "new_only_clusters": [
+          {
+            "cluster_id": "span_b_selected_f0a852dda353e8f6",
+            "early_member_pdb_ids": [
+              "2Y2F"
+            ],
+            "members": [
+              "2Y2F"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_88d5432ca03c8ac7",
+            "early_member_pdb_ids": [
+              "3HP9"
+            ],
+            "members": [
+              "3HP9"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_0c2584049ffbde2c",
+            "early_member_pdb_ids": [
+              "3I51"
+            ],
+            "members": [
+              "3I51"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_ad0348b58adb9be1",
+            "early_member_pdb_ids": [
+              "3IU8",
+              "3IU9",
+              "4A6W"
+            ],
+            "members": [
+              "3IU8",
+              "3IU9",
+              "4A6W"
+            ],
+            "n_early_members": 3,
+            "new_only_vs_573_baseline": true,
+            "size": 3
+          },
+          {
+            "cluster_id": "span_b_selected_920cc2c46b18716f",
+            "early_member_pdb_ids": [
+              "3N7S"
+            ],
+            "members": [
+              "3N7S"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_6b9191abdaee5d77",
+            "early_member_pdb_ids": [
+              "3NYE"
+            ],
+            "members": [
+              "3NYE"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_49b464d60a17c5a3",
+            "early_member_pdb_ids": [
+              "3P2H"
+            ],
+            "members": [
+              "3P2H"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_add1de14bbe945b5",
+            "early_member_pdb_ids": [
+              "3PVU"
+            ],
+            "members": [
+              "3PVU"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_9c500f41df6f8d59",
+            "early_member_pdb_ids": [
+              "3SK2"
+            ],
+            "members": [
+              "3SK2"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_565252439dd85ac9",
+            "early_member_pdb_ids": [
+              "4BE2"
+            ],
+            "members": [
+              "4BE2"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_bbceeeae7d4d2a68",
+            "early_member_pdb_ids": [
+              "4BN7"
+            ],
+            "members": [
+              "4BN7"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_cd82d32353896c09",
+            "early_member_pdb_ids": [
+              "4CZH"
+            ],
+            "members": [
+              "4CZH"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_475ddaa918fef78f",
+            "early_member_pdb_ids": [
+              "4F6O",
+              "4F6P"
+            ],
+            "members": [
+              "4F6O",
+              "4F6P"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_d0d6ce620b5112ae",
+            "early_member_pdb_ids": [
+              "4FXM"
+            ],
+            "members": [
+              "4FXM"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_11e5670c8a42d0ae",
+            "early_member_pdb_ids": [
+              "4NCW"
+            ],
+            "members": [
+              "4NCW"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_d36e2befc4d6ba7d",
+            "early_member_pdb_ids": [
+              "4NEM"
+            ],
+            "members": [
+              "4NEM"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_d945f4a9adeaf012",
+            "early_member_pdb_ids": [
+              "4PNI"
+            ],
+            "members": [
+              "4PNI"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_6d88b1d6cc6b2df9",
+            "early_member_pdb_ids": [
+              "4R4T"
+            ],
+            "members": [
+              "4R4T"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          }
+        ],
+        "new_only_early_member_count": 21,
+        "official_K_changed": false,
+        "selected_sequence_count": 340,
+        "structure_count": 624
+      },
+      "structural_pb_pass_early_added": {
+        "baseline_structures": 573,
+        "cluster_count": 228,
+        "delta_vs_baseline_573": 31,
+        "early_added_pdb_ids": [
+          "2Y2F",
+          "2YC3",
+          "2YCM",
+          "3AJK",
+          "3HP9",
+          "3I51",
+          "3IU8",
+          "3IU9",
+          "3L1B",
+          "3LSB",
+          "3LSC",
+          "3N7S",
+          "3NKS",
+          "3NYE",
+          "3O5X",
+          "3P2H",
+          "3P89",
+          "3PVU",
+          "3QCH",
+          "3QCJ",
+          "3QCK",
+          "3QCL",
+          "3QIN",
+          "3QIO",
+          "3S0B",
+          "3S9I",
+          "3SAD",
+          "3SK2",
+          "3T3Y",
+          "3U05",
+          "3U08",
+          "3U0U",
+          "3WK7",
+          "3WK8",
+          "3WK9",
+          "3WKA",
+          "3WKB",
+          "3WKD",
+          "3WMC",
+          "3WN4",
+          "4A6W",
+          "4AGZ",
+          "4AH0",
+          "4AH1",
+          "4AZT",
+          "4BE2",
+          "4BN7",
+          "4BQW",
+          "4CG8",
+          "4CG9",
+          "4CGA",
+          "4CIB",
+          "4CZH",
+          "4EIP",
+          "4F6O",
+          "4F6P",
+          "4FXM",
+          "4G3F",
+          "4IE5",
+          "4IJ0",
+          "4IKT",
+          "4ITD",
+          "4JF2",
+          "4JZR",
+          "4LV4",
+          "4LX5",
+          "4LX6",
+          "4MR8",
+          "4MS1",
+          "4NAK",
+          "4NAL",
+          "4NCW",
+          "4NEM",
+          "4NF4",
+          "4O5W",
+          "4O5X",
+          "4PM0",
+          "4PNI",
+          "4R4T",
+          "4U3B",
+          "4U3D",
+          "4UAL"
+        ],
+        "early_structures_added": 82,
+        "new_criterion_applied": false,
+        "new_only_cluster_count": 31,
+        "new_only_clusters": [
+          {
+            "cluster_id": "span_b_selected_f0a852dda353e8f6",
+            "early_member_pdb_ids": [
+              "2Y2F"
+            ],
+            "members": [
+              "2Y2F"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_88d5432ca03c8ac7",
+            "early_member_pdb_ids": [
+              "3HP9"
+            ],
+            "members": [
+              "3HP9"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_0c2584049ffbde2c",
+            "early_member_pdb_ids": [
+              "3I51"
+            ],
+            "members": [
+              "3I51"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_88b5d2c8a13cfc7a",
+            "early_member_pdb_ids": [
+              "3IU8",
+              "3IU9",
+              "4A6W",
+              "4IKT"
+            ],
+            "members": [
+              "3IU8",
+              "3IU9",
+              "4A6W",
+              "4IKT"
+            ],
+            "n_early_members": 4,
+            "new_only_vs_573_baseline": true,
+            "size": 4
+          },
+          {
+            "cluster_id": "span_b_selected_1bab1e79be4a2370",
+            "early_member_pdb_ids": [
+              "3LSB",
+              "3LSC"
+            ],
+            "members": [
+              "3LSB",
+              "3LSC"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_920cc2c46b18716f",
+            "early_member_pdb_ids": [
+              "3N7S"
+            ],
+            "members": [
+              "3N7S"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_534a63e4150e318b",
+            "early_member_pdb_ids": [
+              "3NKS"
+            ],
+            "members": [
+              "3NKS"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_6b9191abdaee5d77",
+            "early_member_pdb_ids": [
+              "3NYE"
+            ],
+            "members": [
+              "3NYE"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_bf9bb2ef3c3056f2",
+            "early_member_pdb_ids": [
+              "3O5X"
+            ],
+            "members": [
+              "3O5X"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_49b464d60a17c5a3",
+            "early_member_pdb_ids": [
+              "3P2H"
+            ],
+            "members": [
+              "3P2H"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_add1de14bbe945b5",
+            "early_member_pdb_ids": [
+              "3PVU"
+            ],
+            "members": [
+              "3PVU"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_e1ee8fbf7fe9f86c",
+            "early_member_pdb_ids": [
+              "3S0B"
+            ],
+            "members": [
+              "3S0B"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_9c500f41df6f8d59",
+            "early_member_pdb_ids": [
+              "3SK2"
+            ],
+            "members": [
+              "3SK2"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_2c92fa08c70e0197",
+            "early_member_pdb_ids": [
+              "4AZT"
+            ],
+            "members": [
+              "4AZT"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_565252439dd85ac9",
+            "early_member_pdb_ids": [
+              "4BE2"
+            ],
+            "members": [
+              "4BE2"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_bbceeeae7d4d2a68",
+            "early_member_pdb_ids": [
+              "4BN7"
+            ],
+            "members": [
+              "4BN7"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_e34d38362de049ac",
+            "early_member_pdb_ids": [
+              "4CIB"
+            ],
+            "members": [
+              "4CIB"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_cd82d32353896c09",
+            "early_member_pdb_ids": [
+              "4CZH"
+            ],
+            "members": [
+              "4CZH"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_5016a8287049468f",
+            "early_member_pdb_ids": [
+              "4EIP"
+            ],
+            "members": [
+              "4EIP"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_475ddaa918fef78f",
+            "early_member_pdb_ids": [
+              "4F6O",
+              "4F6P"
+            ],
+            "members": [
+              "4F6O",
+              "4F6P"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_d0d6ce620b5112ae",
+            "early_member_pdb_ids": [
+              "4FXM"
+            ],
+            "members": [
+              "4FXM"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_177c494b3c30758c",
+            "early_member_pdb_ids": [
+              "4G3F"
+            ],
+            "members": [
+              "4G3F"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_143583b09d69e741",
+            "early_member_pdb_ids": [
+              "4JF2"
+            ],
+            "members": [
+              "4JF2"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_67ff5746d6802a1d",
+            "early_member_pdb_ids": [
+              "4LV4"
+            ],
+            "members": [
+              "4LV4"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_9c2ee77090d5ad64",
+            "early_member_pdb_ids": [
+              "4LX5",
+              "4LX6"
+            ],
+            "members": [
+              "4LX5",
+              "4LX6"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_1dddddbbf9e5b351",
+            "early_member_pdb_ids": [
+              "4MR8",
+              "4MS1"
+            ],
+            "members": [
+              "4MR8",
+              "4MS1"
+            ],
+            "n_early_members": 2,
+            "new_only_vs_573_baseline": true,
+            "size": 2
+          },
+          {
+            "cluster_id": "span_b_selected_11e5670c8a42d0ae",
+            "early_member_pdb_ids": [
+              "4NCW"
+            ],
+            "members": [
+              "4NCW"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_d36e2befc4d6ba7d",
+            "early_member_pdb_ids": [
+              "4NEM"
+            ],
+            "members": [
+              "4NEM"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_d945f4a9adeaf012",
+            "early_member_pdb_ids": [
+              "4PNI"
+            ],
+            "members": [
+              "4PNI"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_6d88b1d6cc6b2df9",
+            "early_member_pdb_ids": [
+              "4R4T"
+            ],
+            "members": [
+              "4R4T"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          },
+          {
+            "cluster_id": "span_b_selected_f0d6f6513dd96742",
+            "early_member_pdb_ids": [
+              "4UAL"
+            ],
+            "members": [
+              "4UAL"
+            ],
+            "n_early_members": 1,
+            "new_only_vs_573_baseline": true,
+            "size": 1
+          }
+        ],
+        "new_only_early_member_count": 38,
+        "official_K_changed": false,
+        "selected_sequence_count": 365,
+        "structure_count": 655
+      }
+    },
+    "selected_structure_sequences_only": true,
+    "self_span_graph_stats": {
+      "invalid_rows": 0,
+      "qualified_rows": 768,
+      "rows": 3391,
+      "self_rows": 506,
+      "unique_undirected_edges": 768
+    }
+  },
+  "stage": "step11_stage2_5_2_w3",
+  "status": "READY_FOR_CENTRAL_REVIEW",
+  "w2_dual_verification": {
+    "all_checks_fail_closed_on_missing_or_mismatch": true,
+    "commits": {
+      "followup": "7d2fb5d5c523ad05541b47c8eed2f1055a27a7da",
+      "old": "81cc4916417178b130b46ca5f477165614ab0311"
+    },
+    "failure_vs_missing_inputs_distinguished": true,
+    "followup_alt_counts": {
+      "alternative_hits": 7233,
+      "alternative_pdbs": 2179,
+      "alternative_reference_alt_rows": 3529,
+      "updated_cases": 97,
+      "updated_clusters": 53,
+      "updated_hits": 431
+    },
+    "followup_bundle_sha256": "d8929a593f5050a7a6936d49b48d9f2d3b78ee895e0b7132e3df008d920b0836",
+    "followup_control_panel": {
+      "by_group": {
+        "domain_matched_pocket_discordant_negative": {
+          "call_counts": {
+            "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 1,
+            "WEAK_DOMAIN_NO_POCKET_SUPPORT": 1
+          },
+          "n": 2,
+          "successes": 1
+        },
+        "nonhomolog_negative": {
+          "call_counts": {
+            "NO_DOMAIN_HIT": 2
+          },
+          "n": 2,
+          "successes": 2
+        },
+        "positive_homolog": {
+          "call_counts": {
+            "SUPPORTED_DOMAIN_POCKET_OVERLAP": 5
+          },
+          "n": 5,
+          "successes": 5
+        }
+      },
+      "failure_ids": [
+        "N_10"
+      ],
+      "failures": [
+        {
+          "ca_rmsd_angstrom": "5.028837",
+          "expected_match": 0,
+          "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "gate_pass": 0,
+          "group": "domain_matched_pocket_discordant_negative",
+          "observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "pair_id": "N_10",
+          "primary_pocket_overlap": "0.000000",
+          "query_pdb": "3CS9",
+          "recomputed_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "reference_pdb": "1OPL",
+          "unresolved_reason": "NA"
+        }
+      ],
+      "n_pass": 8,
+      "n_total": 9,
+      "panel_gate_pass": false,
+      "rows": [
+        {
+          "ca_rmsd_angstrom": "0.348151",
+          "expected_match": 1,
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "gate_pass": 1,
+          "group": "positive_homolog",
+          "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "pair_id": "P_07",
+          "primary_pocket_overlap": "0.631841",
+          "query_pdb": "1BN1",
+          "recomputed_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "reference_pdb": "2H15",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "1.054372",
+          "expected_match": 1,
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "gate_pass": 1,
+          "group": "positive_homolog",
+          "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "pair_id": "P_08",
+          "primary_pocket_overlap": "0.880435",
+          "query_pdb": "1U72",
+          "recomputed_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "reference_pdb": "4M6J",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "0.187704",
+          "expected_match": 1,
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "gate_pass": 1,
+          "group": "positive_homolog",
+          "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "pair_id": "P_09",
+          "primary_pocket_overlap": "0.740113",
+          "query_pdb": "4EY6",
+          "recomputed_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "reference_pdb": "4EY5",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "0.943521",
+          "expected_match": 1,
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "gate_pass": 1,
+          "group": "positive_homolog",
+          "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "pair_id": "P_10",
+          "primary_pocket_overlap": "0.729592",
+          "query_pdb": "1ATP",
+          "recomputed_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "reference_pdb": "1Q8W",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "0.443513",
+          "expected_match": 1,
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "gate_pass": 1,
+          "group": "positive_homolog",
+          "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "pair_id": "P_11",
+          "primary_pocket_overlap": "0.976378",
+          "query_pdb": "1EC0",
+          "recomputed_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "reference_pdb": "1HVR",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "NA",
+          "expected_match": 1,
+          "expected_primary_call": "NO_DOMAIN_HIT",
+          "gate_pass": 1,
+          "group": "nonhomolog_negative",
+          "observed_call": "NO_DOMAIN_HIT",
+          "pair_id": "N_08",
+          "primary_pocket_overlap": "NA",
+          "query_pdb": "1A6M",
+          "recomputed_observed_call": "NO_DOMAIN_HIT",
+          "reference_pdb": "1GX8",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "NA",
+          "expected_match": 1,
+          "expected_primary_call": "NO_DOMAIN_HIT",
+          "gate_pass": 1,
+          "group": "nonhomolog_negative",
+          "observed_call": "NO_DOMAIN_HIT",
+          "pair_id": "N_09",
+          "primary_pocket_overlap": "NA",
+          "query_pdb": "1PRO",
+          "recomputed_observed_call": "NO_DOMAIN_HIT",
+          "reference_pdb": "5CYT",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "5.028837",
+          "expected_match": 0,
+          "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "gate_pass": 0,
+          "group": "domain_matched_pocket_discordant_negative",
+          "observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "pair_id": "N_10",
+          "primary_pocket_overlap": "0.000000",
+          "query_pdb": "3CS9",
+          "recomputed_observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "reference_pdb": "1OPL",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "0.695902",
+          "expected_match": 1,
+          "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "gate_pass": 1,
+          "group": "domain_matched_pocket_discordant_negative",
+          "observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "pair_id": "N_11",
+          "primary_pocket_overlap": "0.000000",
+          "query_pdb": "1H9Z",
+          "recomputed_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "reference_pdb": "1N5U",
+          "unresolved_reason": "NA"
+        }
+      ]
+    },
+    "followup_controls_passed": false,
+    "followup_files_sha256": {
+      "REPORT.ko.md": "7a5b24aa8b607f10436809109417b484c55cf9f5fd2df2c32175e0fd9011e923",
+      "alternative_hit_results.tsv": "54746f3c60a45f5768b1432e4635ec2c261246a97a07e2708036703144962adc",
+      "alternative_reference_alt_results.tsv": "9df1ae07dbf4b9aef546630e9a83b44f0236b3408b9d8c33898b113d36e8ce5a",
+      "control_ligand_positions.tsv": "e80390aeca2fc99b920ef6c43434209fc1ca10df509e9479919b8c9174632eb8",
+      "followup_summary.json": "6921f3f94caf48f82276f7ee1250f29adcb42e73c697d3d707af469226387de8",
+      "new_control_results.tsv": "dc72e483c6bf26d73ff3c76bbc316341b0d054c1eb41a771bf31381717e4c9ff",
+      "p02_p03_diagnostics.json": "3edd519a6ae1642274e4b0b2847e6266388d2fe01ca99e4c4714fbe42025a611",
+      "p02_p03_diagnostics.tsv": "30be1862a67459db0b58c85558335bae163c86cdfada26f0c45a52b349c8d32f",
+      "pocket_audit_summary.json": "6921f3f94caf48f82276f7ee1250f29adcb42e73c697d3d707af469226387de8",
+      "pre_registration.json": "e64afc52ad014388fc36f6aec3d406e924c11466ddb31c4cdf4d2e8ee4ac98d1",
+      "updated_case_results.tsv": "46c68f595b7df95e9f76db9df87c62e9b1717fb528d461e1ead5dad7e585fbe5",
+      "updated_cluster_results.tsv": "ff5b90623c6bfe991b245b5e2615d4915090b811d15edb680c7b539d08d324a0",
+      "updated_hit_calls.tsv": "106c452f4a8460a153a228fd4ee3d9b0d05d002c636ee5926a0a7c920e70962d"
+    },
+    "followup_schema_family": "followup_B",
+    "old_bundle_sha256": "d084e1d99d2140d9c447b7c7914e4ce128029a1920447c895ec8b86641cc4890",
+    "old_case_call_counts": {
+      "EVALUATED_NO_SUPPORTED_OVERLAP": 32,
+      "INDETERMINATE_OVERLAP": 5,
+      "SUPPORTED_OVERLAP": 7,
+      "UNRESOLVED": 53
+    },
+    "old_control_panel": {
+      "by_group": {
+        "domain_matched_pocket_discordant_negative": {
+          "call_counts": {
+            "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 1
+          },
+          "n": 1,
+          "successes": 1
+        },
+        "nonhomolog_negative": {
+          "call_counts": {
+            "NO_DOMAIN_HIT": 6
+          },
+          "n": 6,
+          "successes": 6
+        },
+        "positive_homolog": {
+          "call_counts": {
+            "INDETERMINATE_WEAK_DOMAIN_POCKET": 1,
+            "PARTIAL_DOMAIN_POCKET_OVERLAP": 1,
+            "SUPPORTED_DOMAIN_POCKET_OVERLAP": 4
+          },
+          "n": 6,
+          "successes": 4
+        }
+      },
+      "failure_ids": [
+        "P_02",
+        "P_03"
+      ],
+      "failures": [
+        {
+          "ca_rmsd_angstrom": "0.946281",
+          "expected_match": 0,
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "gate_pass": 0,
+          "group": "positive_homolog",
+          "observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "pair_id": "P_02",
+          "primary_pocket_overlap": "0.265873",
+          "query_pdb": "4DFR",
+          "recomputed_observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "reference_pdb": "1RX2",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "4.084668",
+          "expected_match": 0,
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "gate_pass": 0,
+          "group": "positive_homolog",
+          "observed_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "pair_id": "P_03",
+          "primary_pocket_overlap": "0.885350",
+          "query_pdb": "1M17",
+          "recomputed_observed_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "reference_pdb": "4HJO",
+          "unresolved_reason": "NA"
+        }
+      ],
+      "n_pass": 11,
+      "n_total": 13,
+      "panel_gate_pass": false,
+      "rows": [
+        {
+          "ca_rmsd_angstrom": "0.941959",
+          "expected_match": 1,
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "gate_pass": 1,
+          "group": "positive_homolog",
+          "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "pair_id": "P_01",
+          "primary_pocket_overlap": "0.931818",
+          "query_pdb": "3PTB",
+          "recomputed_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "reference_pdb": "1A0J",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "0.946281",
+          "expected_match": 0,
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "gate_pass": 0,
+          "group": "positive_homolog",
+          "observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "pair_id": "P_02",
+          "primary_pocket_overlap": "0.265873",
+          "query_pdb": "4DFR",
+          "recomputed_observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "reference_pdb": "1RX2",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "4.084668",
+          "expected_match": 0,
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "gate_pass": 0,
+          "group": "positive_homolog",
+          "observed_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "pair_id": "P_03",
+          "primary_pocket_overlap": "0.885350",
+          "query_pdb": "1M17",
+          "recomputed_observed_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "reference_pdb": "4HJO",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "0.342218",
+          "expected_match": 1,
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "gate_pass": 1,
+          "group": "positive_homolog",
+          "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "pair_id": "P_04",
+          "primary_pocket_overlap": "1.000000",
+          "query_pdb": "1HSG",
+          "recomputed_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "reference_pdb": "4PHV",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "2.626274",
+          "expected_match": 1,
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "gate_pass": 1,
+          "group": "positive_homolog",
+          "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "pair_id": "P_05",
+          "primary_pocket_overlap": "0.923077",
+          "query_pdb": "3PTB",
+          "recomputed_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "reference_pdb": "1DWB",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "2.129651",
+          "expected_match": 1,
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "gate_pass": 1,
+          "group": "positive_homolog",
+          "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "pair_id": "P_06",
+          "primary_pocket_overlap": "0.644928",
+          "query_pdb": "1DWB",
+          "recomputed_observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "reference_pdb": "1F0R",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "NA",
+          "expected_match": 1,
+          "expected_primary_call": "NO_DOMAIN_HIT",
+          "gate_pass": 1,
+          "group": "nonhomolog_negative",
+          "observed_call": "NO_DOMAIN_HIT",
+          "pair_id": "N_01",
+          "primary_pocket_overlap": "NA",
+          "query_pdb": "1STP",
+          "recomputed_observed_call": "NO_DOMAIN_HIT",
+          "reference_pdb": "1MBN",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "NA",
+          "expected_match": 1,
+          "expected_primary_call": "NO_DOMAIN_HIT",
+          "gate_pass": 1,
+          "group": "nonhomolog_negative",
+          "observed_call": "NO_DOMAIN_HIT",
+          "pair_id": "N_02",
+          "primary_pocket_overlap": "NA",
+          "query_pdb": "1FKB",
+          "recomputed_observed_call": "NO_DOMAIN_HIT",
+          "reference_pdb": "7TIM",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "NA",
+          "expected_match": 1,
+          "expected_primary_call": "NO_DOMAIN_HIT",
+          "gate_pass": 1,
+          "group": "nonhomolog_negative",
+          "observed_call": "NO_DOMAIN_HIT",
+          "pair_id": "N_03",
+          "primary_pocket_overlap": "NA",
+          "query_pdb": "1RBP",
+          "recomputed_observed_call": "NO_DOMAIN_HIT",
+          "reference_pdb": "1CYO",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "NA",
+          "expected_match": 1,
+          "expected_primary_call": "NO_DOMAIN_HIT",
+          "gate_pass": 1,
+          "group": "nonhomolog_negative",
+          "observed_call": "NO_DOMAIN_HIT",
+          "pair_id": "N_04",
+          "primary_pocket_overlap": "NA",
+          "query_pdb": "1GKY",
+          "recomputed_observed_call": "NO_DOMAIN_HIT",
+          "reference_pdb": "1BLS",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "NA",
+          "expected_match": 1,
+          "expected_primary_call": "NO_DOMAIN_HIT",
+          "gate_pass": 1,
+          "group": "nonhomolog_negative",
+          "observed_call": "NO_DOMAIN_HIT",
+          "pair_id": "N_05",
+          "primary_pocket_overlap": "NA",
+          "query_pdb": "1K3U",
+          "recomputed_observed_call": "NO_DOMAIN_HIT",
+          "reference_pdb": "1AKE",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "NA",
+          "expected_match": 1,
+          "expected_primary_call": "NO_DOMAIN_HIT",
+          "gate_pass": 1,
+          "group": "nonhomolog_negative",
+          "observed_call": "NO_DOMAIN_HIT",
+          "pair_id": "N_06",
+          "primary_pocket_overlap": "NA",
+          "query_pdb": "4MDH",
+          "recomputed_observed_call": "NO_DOMAIN_HIT",
+          "reference_pdb": "1KZN",
+          "unresolved_reason": "NA"
+        },
+        {
+          "ca_rmsd_angstrom": "0.544026",
+          "expected_match": 1,
+          "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "gate_pass": 1,
+          "group": "domain_matched_pocket_discordant_negative",
+          "observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "pair_id": "N_07",
+          "primary_pocket_overlap": "0.000000",
+          "query_pdb": "2BXD",
+          "recomputed_observed_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "reference_pdb": "2BXG",
+          "unresolved_reason": "NA"
+        }
+      ]
+    },
+    "old_controls_passed": false,
+    "old_files_sha256": {
+      "REPORT.ko.md": "2cfc876eb5ad0c7863f1bfc8b9219093b0c5b9249c38f2faa522e285f3574c4f",
+      "pocket_audit_summary.json": "e808be561bbc96f6391fa0c36a3f002cde679fdc8d51523ff98d2437ffc813f6",
+      "pocket_cases.tsv": "e6a193cdb84198ef85a922b1f5c2af37bc56f62525125ab5266e7e55e7f94e9d",
+      "pocket_clusters.tsv": "de42396b83798ebb88eca8afd257ace6130a9ab97f4e010a930000df87a8046d",
+      "pocket_controls.tsv": "edf250ea4f4a8d9d1b9fdfc9a6ffbbc58cdf8788366896df52ac4ff026851fbd",
+      "pocket_hits.tsv": "332b401f443ddb0746432ab11471206c201dce5596f104fcdad705c680600b8d",
+      "pre_registration.json": "1bb2522cb31b19c8dfcb88a3fd22c00af16019f645a9003442cd77d4418b1824",
+      "pre_registration_amendment_1.json": "b42f5be169ae4392926aa78bcdc0847c89869f9c129de7b34b664250eb597c53"
+    },
+    "old_hit_call_counts": {
+      "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 38,
+      "INDETERMINATE_WEAK_DOMAIN_POCKET": 2,
+      "NONCONTACT_CANDIDATE_CHAIN": 1,
+      "PARTIAL_DOMAIN_POCKET_OVERLAP": 9,
+      "SUPPORTED_DOMAIN_POCKET_OVERLAP": 16,
+      "UNRESOLVED_DATA": 210,
+      "WEAK_DOMAIN_NO_POCKET_SUPPORT": 155
+    },
+    "old_pocket_counts": {
+      "affected_primary_clusters": 53,
+      "cases": 97,
+      "clusters": 53,
+      "hits": 431,
+      "losing_all_members_clusters": 49
+    },
+    "old_schema_family": "old_A",
+    "pocket_integrity_verified": true
+  }
+}

@@ -1,0 +1,281 @@
+{
+  "schema_id": "betelgeuze.step11_stage2_5_w2_pocket_audit_pre_registration/1.0.0",
+  "stage": "STEP11_STAGE2_5_W2_INDEPENDENT_DOMAIN_POCKET_CONTROL_AUDIT",
+  "preregistered_at_utc": "2026-12-27T12:53:30Z",
+  "preregistered_before_borderline_structural_pocket_metrics": true,
+  "objective": "Independently verify the 97 domain_review_97 structures from frozen Stage 2.4 data using actual two-sided PDB coordinates, explicit ligand/chain/residue determination, separate aligned-domain and binding-contact-residue and pocket-overlap metrics, and a pre-specified real positive/negative control panel. Report per-case scope, uncertainty, sensitivity, cluster impact, and honest UNKNOWN where evidence is insufficient. Do not use sequence substitution.",
+  "protocol": {
+    "path": "docs/protocols/SEALED_R5_PROTOCOL_V2_2.md",
+    "sha256": "2af45af5fc5e18be81229c8b41536f91001cdf5a2ce684d9184b4f1b7bd4f0d3"
+  },
+  "frozen_scope": {
+    "review_tsv": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_4/domain_review_97.tsv",
+      "sha256": "26293d471595d83f667fc3b3f234c6e5f8fec9ff948bb9fe8c05fa8ff6814499",
+      "rows": 97
+    },
+    "all_573_tsv": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_4/all_573.tsv",
+      "sha256": "e1fe64876f949bbfefa3587b4467bd4a85591da06336ad73818ae73d16fec6e2"
+    },
+    "stage2_4_report": {
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_4/REPORT.ko.md",
+      "sha256": "7d8d442d14e4ab1106b22580f6c3f05e309c08d0f5276a197f68f71329c4be89"
+    },
+    "domain30_source": "frozen W3 MMseqs2 global_span_search.tsv, mode span only; candidate query hashes are all polymer-chain query hashes owned by the 97 structures; qualifying rows require alnlen >= 50 and fident >= 0.30 (no sequence substitution).",
+    "expected_review_rows": 97,
+    "expected_domain_hit_rows": 312,
+    "expected_unique_query_hashes": 65,
+    "expected_unique_reference_sequences": 266,
+    "expected_reference_target_universe": 4775,
+    "expected_review_primary_clusters_affected": 53,
+    "expected_review_primary_clusters_losing_all_members": 49
+  },
+  "input_provenance": {
+    "w3_global_span_search_tsv": {
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_2/w3_leakage/mmseqs/global_span_search.tsv",
+      "sha256": "fa0c8c0d2ebd4e32aee398afa3b641a46f71adfca7638c4b8071e9b264083f93"
+    },
+    "w3_global_span_meta": {
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_2/w3_leakage/mmseqs/global_span_search.meta.json",
+      "sha256": "0303d329a8162cb17150c1337a3ffd3e4d6650ea37cc54ba88ca5dcd81d73073"
+    },
+    "w3_candidate_query_fasta": {
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_2/w3_leakage/sequences/global_candidate_query.fasta",
+      "sha256": "f89b2c332f491d3bce4fd20b46492c40162c024c389d73eb1758663613a1620e"
+    },
+    "w3_target_fasta": {
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_2/w3_leakage/sequences/global_candidate_plus_reference_target.fasta",
+      "sha256": "78dd86a55b99b354d18d21dde8f3593e8f056b35a4ee643bf5637687f96338a6"
+    },
+    "w2_detail": {
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_2/w2_structural_pb_1801_detail.json",
+      "sha256": "36fc6c11586f8509097ce6bf56e04f65568b64961aa3c855d6433d49d655de93"
+    },
+    "prior_rcsb_metadata": {
+      "path": "/home/betelgeuze/.betelgeuze/sealed_r5_vault/work/prior_rcsb_metadata.json",
+      "sha256": "6027eaee402163b4402e8e831635046a860cf870d603fd7113a27d1a310d69d9"
+    },
+    "ref_full_fasta": {
+      "path": "/home/betelgeuze/.betelgeuze/sealed_r5_vault/work/ref_full.fasta",
+      "sha256": "c116310396247680d71b387358f4664b7485bb7854931dfa8536343dd078e9d6"
+    },
+    "ref_full_map": {
+      "path": "/home/betelgeuze/.betelgeuze/sealed_r5_vault/work/ref_full_map.json",
+      "sha256": "d8467871ccec46361bfea4c6b227e5e34678d21774f18b43d4a72b76a0669190"
+    },
+    "g4_pool_sequences": {
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/pool_ligands_sequences.json",
+      "sha256": "401b2e1dbb1184ce1ca8de017f6f430b7f50227d8fd2acca08cbc7854821ec71"
+    },
+    "g4_rcsb_comp_rdkit": {
+      "path": "/home/betelgeuze/.betelgeuze/benchmarks/g4_bindingdb_ccby/cache/rcsb_comp_rdkit.json",
+      "sha256": "757c2b912b10d5f41df30a5170bb942e124264f0686ab0ed550759af2a14d6f9"
+    },
+    "mmseqs_binary": {
+      "path": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+      "sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+      "release": "15-6f452",
+      "max_threads": 2
+    }
+  },
+  "prior_structure_resolution": {
+    "reference_sequences": "all 4,775 unique full reference sequences from ref_full.fasta / ref_full_map.json",
+    "mapping_sources": [
+      "non-G4 and cross-cohort references: prior_rcsb_metadata.json entries keyed by PDB ID, sequences hashed with sha256",
+      "G4-BindingDB-pool and cross-cohort references: g4_pool_sequences.json valid_pdb_rows target_sequence_hashes -> pdb_ids"
+    ],
+    "mapping_rule": "candidate prior PDB IDs for a reference sequence = sorted union of uppercase IDs from all applicable mapping sources; all 4,775 reference sequences are checked for mapping availability",
+    "primary_prior_pdb_rule": "lexicographically smallest mapped uppercase PDB ID for the reference sequence",
+    "alternative_prior_pdbs": "reported as un-evaluated alternative representatives; not used to cherry-pick a result",
+    "cache_lookup_order": "rr7_mmcif, sealed_r5_vault/candidates, g4_bindingdb_ccby/rcsb_cc0; missing primary prior coordinates fetched as gz CIF from https://files.rcsb.org/download/<PDB>.cif.gz into the Stage 2.5 W2 cache after pre-registration",
+    "primary_prior_id_multiplicity": "if multiple reference sequences map to the same selected prior PDB ID, each hit row is evaluated against that actual PDB but its reference sequence must match the selected reference chain; mismatch => UNRESOLVED_DATA, never silent substitution"
+  },
+  "control_panel": {
+    "selection_policy": "Selected and CIF hashes recorded before any of the 97 borderline structural/pocket metrics. Controls are actual PDB coordinates, disjoint from the 97 structures and from all mapped prior PDB IDs. HSA pair is a separate pocket-discordant same-domain negative.",
+    "disjointness": {
+      "all_control_pdbs_disjoint_from_97": true,
+      "all_control_pdbs_disjoint_from_mapped_prior_ids": true,
+      "control_pdb_count": 24
+    },
+    "positive_homolog_pairs": [
+      {"pair_id": "P_01", "query_pdb": "3PTB", "reference_pdb": "1A0J", "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP", "rationale": "bovine trypsin; benzamidine at the same active-site pocket"},
+      {"pair_id": "P_02", "query_pdb": "4DFR", "reference_pdb": "1RX2", "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP", "rationale": "E. coli DHFR; methotrexate vs NADPH/folate same active site"},
+      {"pair_id": "P_03", "query_pdb": "1M17", "reference_pdb": "4HJO", "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP", "rationale": "EGFR kinase; same inhibitor AQ4 in the ATP site"},
+      {"pair_id": "P_04", "query_pdb": "1HSG", "reference_pdb": "4PHV", "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP", "rationale": "HIV-1 protease; two active-site inhibitors"},
+      {"pair_id": "P_05", "query_pdb": "3PTB", "reference_pdb": "1DWB", "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP", "rationale": "trypsin vs thrombin, divergent serine-protease homologs, both with benzamidine"},
+      {"pair_id": "P_06", "query_pdb": "1DWB", "reference_pdb": "1F0R", "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP", "rationale": "thrombin vs factor Xa, divergent serine-protease homologs, benzamidine vs RPR208815 in the S1/active-site region"}
+    ],
+    "nonhomolog_negative_pairs": [
+      {"pair_id": "N_01", "query_pdb": "1STP", "reference_pdb": "1MBN", "expected_primary_call": "NO_DOMAIN_HIT", "rationale": "streptavidin/biotin vs myoglobin/heme, unrelated folds"},
+      {"pair_id": "N_02", "query_pdb": "1FKB", "reference_pdb": "7TIM", "expected_primary_call": "NO_DOMAIN_HIT", "rationale": "FKBP12/rapamycin vs triosephosphate isomerase/PGH, unrelated"},
+      {"pair_id": "N_03", "query_pdb": "1RBP", "reference_pdb": "1CYO", "expected_primary_call": "NO_DOMAIN_HIT", "rationale": "retinol-binding protein vs cytochrome b5, unrelated"},
+      {"pair_id": "N_04", "query_pdb": "1GKY", "reference_pdb": "1BLS", "expected_primary_call": "NO_DOMAIN_HIT", "rationale": "guanylate kinase vs beta-lactamase, unrelated"},
+      {"pair_id": "N_05", "query_pdb": "1K3U", "reference_pdb": "1AKE", "expected_primary_call": "NO_DOMAIN_HIT", "rationale": "tryptophan synthase vs adenylate kinase, unrelated"},
+      {"pair_id": "N_06", "query_pdb": "4MDH", "reference_pdb": "1KZN", "expected_primary_call": "NO_DOMAIN_HIT", "rationale": "malate dehydrogenase vs DNA gyrase B 24 kDa domain, unrelated"}
+    ],
+    "domain_matched_pocket_discordant_negative_pairs": [
+      {"pair_id": "N_07", "query_pdb": "2BXD", "reference_pdb": "2BXG", "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP", "rationale": "human serum albumin with warfarin at Sudlow site I vs ibuprofen at Sudlow site II; identical domain sequence, spatially disjoint pockets"}
+    ],
+    "control_cif_sha256": {
+      "1A0J": "0a806546b1c6b78359f86ba1ebca7ca31373d3b70410857c9bb617c5e716efde",
+      "1AKE": "a27e22d37ee7dfdb48ba8941467a92889a1932281459cb2d472ad2aea79b9927",
+      "1BLS": "252d03d82a7174ee42a8d2cfd9720d4da195d4da1723f675493835d7b95680b5",
+      "1CYO": "e8dd53d8a97ed96a35fd8fabfec64aed462b49d8dc9ea76882c4a794a9f57649",
+      "1DWB": "1b945c4e7c3f089622ac633691909394172754bc3a188b6a4b95f47f970af092",
+      "1F0R": "a9028e86615b77ae33b9fdc590f82d16451924fa925d6cb5f3c8de15ab06efd5",
+      "1FKB": "93e0dea57a2b48df4206a39b3563f61df4b46dfade65df5d7bca14629437ec6c",
+      "1GKY": "b40f23973d423c7dc36375c04134298783fedec8e232524268614c8a98b133c4",
+      "1HSG": "4406bfd675bc07d1628b17f411a83f71a8dbf44d2965dfa6b74e6cc8e1c13f91",
+      "1K3U": "fe442dd6548978130188bd8f747e722b10f512cfdef62af769fc6107d4d34ecb",
+      "1KZN": "c9f6a03453ddbf1d4843fe720493dc770f0958ecf78822cf5fa0cf95b82b7393",
+      "1M17": "f2f436040d63ec645626359cf5330e42565b97b1f7ef3363332a2f75426d759f",
+      "1MBN": "6413c995aac59bc65bf7283dc50f99b74303444245a827bfafc1109e63e76c50",
+      "1RBP": "c277e52df225a5ccafed21040e6b4ad7e906a9b79411f34f3d05ba819c561db6",
+      "1RX2": "ae18cbd92c8fc5c9cc355d16a1e8ad351cc59ebf60fc316d4edb2952035224bb",
+      "1STP": "dfc2ec2b215b1ae5441487725a094a1ffbf3886b890028206267902f6335fd9e",
+      "2BXD": "9635a55b6e05009afe8f7fafdbf5f279e7c9c1a4ca9116d28efae2515e7ca2de",
+      "2BXG": "c71b89d3de6fee6cb7ecf8a3ee928089c3fc2c0a486fabecc3c58b1995e131dd",
+      "3PTB": "86281a7d2c37f82793a01d110f63448129f74e02cec3b04dd38344715c746b29",
+      "4DFR": "f4e3ee489a2c2bd1460fd4f9fe9241c87a1b2d7d92b57f66b73d3a541e1ace85",
+      "4HJO": "391217cffb1e59d83d669653ecbd710d0ee8ca65d5bc147375365b6257a6d81e",
+      "4MDH": "a5d6ab84b9675ce969a969711355d34afcfacf526efee60cb5ed3aea11caa87e",
+      "4PHV": "ad1d3f2bec191e3c86b3fc71184e8224b7774928e94541599b96aef8fe1ae663",
+      "7TIM": "32fdd2b44a5a1804582a9b6b073a427c9d7a631195d21297a987d3adb78a68d3"
+    },
+    "validation_gate": {
+      "positive_required_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP for all 6 pairs",
+      "nonhomolog_negative_required": "NO_DOMAIN_HIT_OR_NO_SUPPORTED for all 6 pairs; NO_DOMAIN_HIT expected",
+      "pocket_discordant_negative_required_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP for N_07",
+      "failure_policy": "Report the measured control outcomes and failures honestly; do not tune criteria to make controls pass. If any required control call fails, the control panel is marked FAIL and the affected interpretation is explicitly qualified."
+    }
+  },
+  "chain_and_ligand_eligibility": {
+    "polymer_chain": "MMCIF polymer chain (entity type Polymer) with canonical observed amino-acid sequence; non-polymer residues are never polymer chains.",
+    "non_polymer_ligand_candidates": "non-polymer residue (entity type NonPolymer), not water, heavy_atom_count >= 6, contains at least one carbon atom, and CCD not in excluded_additive_ccds.",
+    "excluded_additive_ccds": [
+      "HOH", "DOD", "WAT", "GOL", "EDO", "PGE", "PG4", "1PE", "P6G", "PEG", "MPD", "DMS", "DMSO", "TRS",
+      "EPE", "HEP", "MES", "BIS", "ADA", "FMT", "ACT", "SO4", "PO4", "NA", "K", "MG", "ZN", "CA", "MN", "FE",
+      "CU", "NI", "CD", "HG", "BR", "CL", "LI", "IOD", "NO3", "NH4", "AZI", "SCN", "CNS", "CO3", "BCT",
+      "NAG", "NDG", "BMA", "MAN", "FUC", "FUL", "GAL", "GLC", "GLB", "GLA", "SIA", "XYS", "XYL", "RAM", "RHA",
+      "TRE", "SUC", "FRU", "MAL", "LAG"
+    ],
+    "heavy_atom_definition": "all non-hydrogen atoms present in the selected model; alternate conformers are retained as present. No hydrogens are counted.",
+    "candidate_primary_ligand": "fixed from frozen W2 contacts.chosen_ligand; identify the actual non-polymer residue in the candidate CIF by ligand_ccd, ligand_label_asym_id, and ligand_seqid, and record ligand_chain/auth_asym_id. If that residue is absent or ambiguous, mark the hit UNRESOLVED_DATA. Do not substitute another ligand for the candidate.",
+    "candidate_selected_chain": "among candidate polymer chains whose observed/entity sequence maps to a W3 query sequence owned by the candidate PDB, choose the chain with the largest number of contact residues to the fixed candidate chosen ligand (tie: lexicographically smallest auth_asym_id). If no chain matches candidate query sequence or the candidate ligand is unresolved => UNRESOLVED_DATA. If the selected query chain has 0 contact residues to the chosen ligand, record 0 contacts: the chain-level pocket is empty (NONCONTACT_CANDIDATE_CHAIN unless unresolved).",
+    "prior_primary_ligand_and_chain": "restrict polymer chains to those whose observed sequence matches the mapped reference full sequence under the sequence mapping rule; jointly enumerate eligible ligand residues and matching chains with at least one 5.0 A contact; choose the pair maximizing (contact_residue_count, ligand_heavy_atom_count), tie-break by lexicographically smallest auth_asym_id, CCD, and ligand seqid. If no eligible ligand/chain with >=1 contact exists => UNRESOLVED_DATA (no fallback to excluded solvents).",
+    "control_primary_ligand_and_chain": "same objective joint chain/ligand selection over all polymer chains; choose the pair maximizing (contact_residue_count, ligand_heavy_atom_count), then lexicographic chain/CCD/seqid. This rule is applied identically to positive, nonhomolog negative, and HSA discordant negative pairs.",
+    "contact_cutoff_angstrom": 5.0,
+    "contact_residue_definition": "a polymer-chain residue is a contact residue if any of its non-hydrogen atoms is within <= 5.0 A Euclidean distance of any non-hydrogen atom of the selected ligand residue. Both sides are computed independently on their own actual coordinates and ligand.",
+    "ligand_choice_sensitivity": "if a second-ranked eligible ligand exists for a prior/control structure, evaluate it as a secondary sensitivity metric; primary call always uses the pre-registered first-ranked ligand. If candidate W2 ligand is fixed, no ligand substitution sensitivity is allowed."
+  },
+  "sequence_and_residue_mapping": {
+    "full_query_sequence": "for the 97 frozen cases, the W3 query sequence (sha256 cs_<hash>) owned by that structure; for controls, the selected chain's full observed sequence.",
+    "full_reference_sequence": "for prior hits, the mapped 4,775-reference full sequence; for controls, the selected reference chain's full observed sequence.",
+    "observed_to_full_mapping": "extract resolved polymer residues and one-letter sequence per chain. Align observed sequence to full sequence using Biopython PairwiseAligner global with match score 2, mismatch score -1, gap open -2, gap extend -0.5. Accept a chain as matching full sequence only if aligned non-X residues have zero mismatches against the full sequence and the observed residues cover at least 50% of the full sequence. Map resolved CIF residues to full-sequence 0-based positions through this alignment. Multiple matching chains are allowed only through the joint ligand selection rule.",
+    "structural_alignment": "re-run pinned MMseqs2 15-6f452 with exactly the frozen W3 global_span_search parameters for each frozen hit pair (and for each control pair): --min-seq-id 0.25 -c 0.0 --cov-mode 0 -s 7.5 --max-seqs 20000 -e 10.0 --threads 2. Obtain both original-format fields and alignment-string columns qseq,tseq,qaln,taln with qstart,qend,tstart,tend, fident, alnlen.",
+    "frozen_row_validation": "for each of the 312 frozen rows, first verify the frozen row qualifies (fident >= 0.30, int(alnlen) >= 50; frozen alnlen is authoritative for the frozen threshold). Re-run alignment strings; require rounded fident agreement within 0.0006 and exact equality of qstart,qend,tstart,tend. If extended vs original alnlen differs (observed MMseqs behavior when alignment columns are requested), use frozen/original alnlen for threshold and qaln/taln only for residue mapping. Any endpoint/fident mismatch => UNRESOLVED_DATA; never fabricate alignment.",
+    "residue_pair_mapping": "traverse qaln/taln columns. A non-gap qaln character k-th corresponds sequentially to full query sequence 1-based positions qstart..qend; a non-gap taln character m-th corresponds to positions tstart..tend. A resolved C-alpha/residue pair exists only when both aligned full positions map to resolved CIF residues in the selected chains. Contact status is always determined on the actual selected-chain residues.",
+    "mmseqs_controls": "for each control pair, run the same MMseqs2 parameters on selected chain sequences (one query, one target); filter fident >= 0.30 and int(alnlen) >= 50. If none -> NO_DOMAIN_HIT. Otherwise choose the row maximizing (bits, -evalue, fident, alnlen) and require endpoint/fident validation on the alignment-string rerun; mismatch => UNRESOLVED_DATA."
+  },
+  "structural_metrics_and_primary_criteria": {
+    "ca_alignment": "superpose all resolved aligned C-alpha pairs using Kabsch optimal rotation+translation (no reflection) with unit weights. Report n_resolved_ca_pairs, alignment_fraction_resolved (n_resolved_ca_pairs / max(frozen_or_original_alnlen,1)), ca_rmsd_angstrom, and fraction_of_resolved_ca_pairs_within_5A.",
+    "domain_structurally_supported": {
+      "min_resolved_ca_pairs": 40,
+      "min_resolved_fraction_of_alignment": 0.50,
+      "max_ca_rmsd_angstrom": 4.0,
+      "min_fraction_resolved_ca_pairs_within_5A": 0.60,
+      "ca_pair_distance_threshold_angstrom": 5.0,
+      "rule": "all four conditions must hold; otherwise domain_structurally_supported=false"
+    },
+    "contact_residue_metrics": {
+      "n_query_contacts": "contact residues on selected query/candidate chain",
+      "n_reference_contacts": "contact residues on selected reference/prior chain",
+      "n_aligned_pair_both_contact": "resolved aligned residue pairs where both residues are contact residues",
+      "contact_pair_recall_query": "n_aligned_pair_both_contact / n_query_contacts (if denominator 0 => 0.0)",
+      "contact_pair_recall_reference": "n_aligned_pair_both_contact / n_reference_contacts",
+      "contact_jaccard_aligned": "n_aligned_pair_both_contact / (n_query_contacts + n_reference_contacts - n_aligned_pair_both_contact)",
+      "note": "reported separately from domain structural support and from pocket overlap; never used to define whether the domain alignment is structurally supported."
+    },
+    "pocket_overlap_metrics": {
+      "pocket_atom_set": "all non-hydrogen atoms of the side's selected-chain contact residues within 5.0 A of that side's selected ligand",
+      "pocket_atom_distance_threshold_angstrom": 3.0,
+      "query_to_reference_atom_fraction": "fraction of query pocket heavy atoms with minimum distance <= 3.0 A to any reference pocket heavy atom after Kabsch superposition",
+      "reference_to_query_atom_fraction": "fraction of reference pocket heavy atoms with minimum distance <= 3.0 A to any query pocket heavy atom after superposition",
+      "primary_pocket_overlap": "min(query_to_reference_atom_fraction, reference_to_query_atom_fraction)",
+      "pocket_overlap_scale": "0.0 to 1.0; compute with scipy cKDTree exact Euclidean distances",
+      "supported_overlap_threshold": 0.50,
+      "partial_overlap_lower_threshold": 0.20,
+      "interpretation": ">=0.50 supported pocket overlap; 0.20 to <0.50 partial/indeterminate pocket overlap; <0.20 no pocket overlap"
+    }
+  },
+  "per_hit_classification": {
+    "order": "first structural/ligand/alignment eligibility, then noncontact candidate, then domain structural support and pocket overlap",
+    "calls": {
+      "UNRESOLVED_DATA": "structure, candidate ligand, selected chain, reference chain, sequence mapping, or MMseqs alignment validation fails; exact reason recorded",
+      "NONCONTACT_CANDIDATE_CHAIN": "candidate chain is resolved and sequence-matched but has zero contact residues to candidate chosen ligand; domain alignment may still be reported but pocket overlap is not interpretable",
+      "SUPPORTED_DOMAIN_POCKET_OVERLAP": "domain_structurally_supported=true and primary_pocket_overlap >= 0.50",
+      "PARTIAL_DOMAIN_POCKET_OVERLAP": "domain_structurally_supported=true and 0.20 <= primary_pocket_overlap < 0.50",
+      "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": "domain_structurally_supported=true and primary_pocket_overlap < 0.20",
+      "INDETERMINATE_WEAK_DOMAIN_POCKET": "domain_structurally_supported=false and primary_pocket_overlap >= 0.50 (unexpected combination; conservatively indeterminate)",
+      "WEAK_DOMAIN_NO_POCKET_SUPPORT": "domain_structurally_supported=false and primary_pocket_overlap < 0.50 (no supported evidence)"
+    }
+  },
+  "case_aggregation": {
+    "unit": "PDB structure from domain_review_97.tsv; all qualifying hit rows (across all its owned query hashes and 312 frozen ref rows) are evaluated and aggregated without dropping noncontact rows",
+    "priority": [
+      "SUPPORTED_OVERLAP if at least one hit is SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "INDETERMINATE_OVERLAP if no supported and at least one hit is PARTIAL_DOMAIN_POCKET_OVERLAP or INDETERMINATE_WEAK_DOMAIN_POCKET",
+      "UNRESOLVED if no supported/indeterminate and at least one hit is UNRESOLVED_DATA",
+      "NONCONTACT_CHAIN_ONLY if all evaluated hits are NONCONTACT_CANDIDATE_CHAIN and at least one hit exists",
+      "EVALUATED_NO_SUPPORTED_OVERLAP otherwise (only DOMAIN_ALIGNED_NO_POCKET_OVERLAP and/or WEAK_DOMAIN_NO_POCKET_SUPPORT, optionally mixed with NONCONTACT_CANDIDATE_CHAIN)"
+    ],
+    "reporting_rule": "report per-hit counts by call and per-case all call components, worst and best pocket overlap, both-sided contact overlap, domain metrics, and explicit UNKNOWN/indeterminate status; do not collapse distinct components.",
+    "cluster_impact": "use frozen primary cluster membership from Stage 2.4 all_573.tsv; report affected primary clusters (53 expected), clusters losing all members (49 expected), and sensitivity of cluster outcomes under supported/indeterminate/unresolved/weak calls using the frozen graph partition without rebuilding graphs."
+  },
+  "statistics": {
+    "proportion_intervals": "two-sided 95% Clopper-Pearson exact binomial intervals for counts/denominators; for zero events report exact upper bound, never 0-0; denominators always reported with numerators",
+    "control_metrics": "per-class control success counts and 95% Clopper-Pearson intervals (positive 6, nonhomolog negative 6, HSA discordant 1); report raw counts and exact calls; no population FDR claim from controls",
+    "cluster_bootstrap": {
+      "seed": 20261227,
+      "replicates": 10000,
+      "unit": "primary cluster from frozen Stage 2.4 primary partition (49 clusters lose all members, 53 affected); resample clusters with replacement, report percentile 2.5 and 97.5 intervals for case-level supported/indeterminate/no-supported proportions and counts",
+      "note": "descriptive bootstrap only; no causal or population inference"
+    },
+    "no_optional_stopping": "all 312 frozen hit rows and all 97 cases are evaluated; no hit-level selection based on outcome"
+  },
+  "pre_registered_sensitivity_analysis": {
+    "radius_sensitivity_angstrom": [2.5, 3.0, 3.5],
+    "pocket_overlap_thresholds": [0.30, 0.50, 0.70],
+    "contact_cutoff_sensitivity_angstrom": [4.0, 5.0, 6.0],
+    "ca_rmsd_sensitivity_angstrom": [3.0, 4.0, 5.0],
+    "domain_support_rule_sensitivity": "re-evaluate with the alternative CA pair fraction thresholds 0.50 and 0.70 and minimum resolved pairs 30/40/50; primary call unchanged",
+    "secondary_ligand_rule": "for prior/control with a second-ranked eligible ligand, evaluate the second-ranked ligand while keeping the primary chain; report direction and count of call changes; primary call only uses pre-registered primary ligand",
+    "reporting_rule": "sensitivity results are explicitly secondary and never replace the frozen primary result or Stage 2.4 primary partition"
+  },
+  "scope_and_claim_boundaries": [
+    "The 97 structures are the complete frozen Stage 2.4 domain_review_97 set selected because they pass frozen primary v2.2 but have frozen W3 domain30 local hits; this is not a random population sample and no global FDR is estimated.",
+    "Structural and pocket evidence is conditional on the frozen W3/MMseqs2 hit set (312 rows), selected actual PDB coordinates, chain/ligand objective selection rule, and pre-registered 5.0 A contact / 3.0 A pocket / Kabsch thresholds.",
+    "A NO_SUPPORTED call means no pre-registered structural pocket-overlap support was detected; it does not prove biological non-homology, absence of every possible binding mode, docking success, or denominator-wide all-pairs certainty.",
+    "Actual coordinates are used on both sides; missing/unresolved/ambiguous components are reported as UNRESOLVED_DATA/UNKNOWN, never filled by sequence substitution or inferred coordinates.",
+    "No training, sealing, model inference, docking, affinity prediction, network modification of original caches, or changes to historical Stage 2.2-2.4 evidence/protocol are performed; original input caches remain read-only.",
+    "Controls are pre-specified real PDB examples, not tuned on the 97 outcomes; their small panel size limits statistical generalization and is reported as such."
+  ],
+  "outputs": {
+    "evidence_directory": "benchmarks/docking_search_v2/evidence/step11_stage2_5/w2",
+    "module": "benchmarks/docking_search_v2/step11_stage2_5_w2_pocket_audit.py",
+    "tests": "tests/unit/test_step11_stage2_5_w2_pocket_audit.py",
+    "large_cache": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5/w2",
+    "planned_files": [
+      "pre_registration.json",
+      "pocket_audit_summary.json",
+      "pocket_hits.tsv",
+      "pocket_cases.tsv",
+      "pocket_controls.tsv",
+      "pocket_clusters.tsv",
+      "REPORT.ko.md"
+    ],
+    "preregistration_immutability": "This file and its SHA-256 are recorded before the first borderline structural/pocket metric computation; any later change requires a new attached version, never silent editing.",
+    "claim_labels": "Report explicit claim labels: primary result is conditional on frozen W3 domain30 hits and pre-registered structural/pocket rules; no all-pairs global pairwise search completeness claim and no sealed training authorization."
+  }
+}

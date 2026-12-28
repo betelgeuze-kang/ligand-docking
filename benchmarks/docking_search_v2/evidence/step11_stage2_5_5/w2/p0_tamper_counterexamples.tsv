@@ -1,0 +1,14 @@
+case_id	mutation	rehashed_manifest	expected_exit_nonzero	observed_exit_code	semantic_check
+baseline_committed_evidence	none	n/a	False	0	PASS
+gate_flip_manifest_untouched	S_03 gate_pass False->True	no	True	1	SHA-256 manifest hash mismatch
+gate_flip_rehashed_manifest	S_03 gate_pass False->True	yes	True	1	gate recomputation + committed provenance
+position_domain_flag_only	S_03:Q1xR1 domain_structurally_supported False->True	no	True	1	SHA-256 manifest hash mismatch
+position_domain_flag_rehashed	S_03:Q1xR1 domain_structurally_supported False->True	yes	True	1	position call recomputation + committed provenance
+summary_pass_count_rehashed	panel_summary.overall.pass_count 13->14	yes	True	1	independent summary recomputation + committed provenance
+dropped_position_row_rehashed	drop one position_results.tsv row (96->95)	yes	True	1	completeness 96 check + committed provenance
+alignment_cache_count_rehashed	alignment_cache[first].original_rows += 1	yes	True	1	alignment_cache consistency + committed provenance
+semantic_gate_flip_only	paired rehashed case semantic_gate_flip_only	yes	n/a (in-process AuditError)	AuditError	pair gate recomputation mismatch for S_03: True != False
+semantic_domain_flag_only	paired rehashed case semantic_domain_flag_only	yes	n/a (in-process AuditError)	AuditError	position call recomputation mismatch for S_03 2VDB|0|A|I|NPS|1591||blank/5DBY|0|A|C|NPS|602||blank: WEAK_DOMAIN_NO_POCKET_SUPPORT != DOMAIN_ALIGNED_NO_POCKET_OVERLAP
+semantic_summary_pass_count_only	paired rehashed case semantic_summary_pass_count_only	yes	n/a (in-process AuditError)	AuditError	summary field mismatch after independent recomputation: overall
+semantic_dropped_position_only	paired rehashed case semantic_dropped_position_only	yes	n/a (in-process AuditError)	AuditError	position count mismatch for S_03: 0 != 1
+semantic_alignment_cache_count_only	paired rehashed case semantic_alignment_cache_count_only	yes	n/a (in-process AuditError)	AuditError	alignment_cache count mismatch for A_01/original_rows

@@ -1,0 +1,6 @@
+reason,validity_bucket,stored_record_reason_counts,stored_all_hit_reason_counts,summary_occurrences_all_activities,summary_unique_activities_all,summary_occurrences_invalid_only_activities,summary_unique_activities_invalid_only,summary_occurrences_secondary_in_valid_activities,summary_unique_valid_activities_with_secondary_reason,comparison_hit_occurrences,comparison_hit_unique_activities,comparison_hit_occurrences_from_invalid_activities,comparison_hit_occurrences_from_valid_activities,activity_denominator_all,activity_denominator_invalid_only,comparison_denominator_all
+no_target_sequence_match_in_cif,invalid,907,918,918,129,907,119,11,10,918,129,907,11,406,369,969
+no_ligand_pdb_mapping,invalid,246,0,246,246,246,246,0,0,0,0,0,0,406,369,969
+ligand_element_composition_mismatch,invalid,10,10,10,5,10,5,0,0,10,5,10,0,406,369,969
+no_ligand_contacting_chain_sequence_match,invalid,4,4,4,4,4,4,0,0,4,4,4,0,406,369,969
+valid_strict_3d_ligand_target_contact,valid,37,37,0,0,0,0,0,0,37,37,0,37,406,369,969

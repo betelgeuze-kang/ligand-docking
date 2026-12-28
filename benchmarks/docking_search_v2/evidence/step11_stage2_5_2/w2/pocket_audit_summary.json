@@ -1,0 +1,765 @@
+{
+  "central_acceptance_separate": true,
+  "central_approval_artifact_issued": false,
+  "control_denominators": {
+    "all_panels_combined_total_pairs": 31,
+    "all_panels_combined_total_pdbs": 60,
+    "combined_old13_new9_total_pairs": 22,
+    "fresh_stage252_total_pairs": 9,
+    "fresh_stage252_total_pdbs": 18,
+    "new9_total_pairs": 9,
+    "new9_total_pdbs": 18,
+    "old13_total_pairs": 13,
+    "old13_total_pdbs": 24
+  },
+  "control_panels": {
+    "old13_plus_new9": {
+      "fail_pairs": 3,
+      "note": "frozen combined22 denominator unchanged; fresh9 reported separately",
+      "pass_pairs": 19,
+      "total_pairs": 22
+    },
+    "old13_plus_new9_plus_fresh9": {
+      "fail_pairs": 4,
+      "note": "all 31 pairs retained; never drop failing pair; combine only with explicit panel labels",
+      "pass_pairs": 27,
+      "total_pairs": 31
+    }
+  },
+  "diagnostics": {
+    "all_numeric_and_call_reproductions_match": true,
+    "cause_analysis": {
+      "N_10": {
+        "failure_domain": "decision_criterion_and_control_expectation_mismatch",
+        "findings": [
+          "CA RMSD 5.028837 A > 4.0 A, so domain_structurally_supported is false; pocket overlap 0.0 falls below the supported/partial thresholds.",
+          "The expected call DOMAIN_ALIGNED_NO_POCKET_OVERLAP requires a structurally supported domain, so the frozen engine returns WEAK_DOMAIN_NO_POCKET_SUPPORT (precedence).",
+          "Both domain alignment and pocket discordance contribute; the frozen gate expectation and frozen engine precedence are documented without modification."
+        ]
+      },
+      "P_02": {
+        "failure_domain": "control_expectation_and_ligand_role_selection",
+        "findings": [
+          "The frozen old control expectation SUPPORTED_DOMAIN_POCKET_OVERLAP fails for both 1RX2 NAP and FOL under the old ligand ranking rule because 1RX2 has multiple ligands and the ranked reference ligand differs from the ligand intended by role.",
+          "MTX (drug_or_inhibitor) vs NAP (cofactor_nucleotide_or_redox) gives primary_pocket_overlap 0.265873 (PARTIAL), while MTX vs the 1RX2 FOL (substrate_or_product) gives overlap 0.872928 (SUPPORTED).",
+          "This is not a coordinate or alignment failure: CA RMSD 0.946281 A, 159 resolved CA pairs, alignment fraction 0.816+ and contact overlap are reproducible from actual coordinates.",
+          "Correct scientific handling is to keep the frozen failure and report ligand role/selection divergence; no threshold/ligand substitution is applied."
+        ]
+      },
+      "P_03": {
+        "failure_domain": "decision_criterion_boundary",
+        "findings": [
+          "CA RMSD 4.084668 A exceeds the frozen 4.0 A threshold by 0.084668 A; domain_structurally_supported is false.",
+          "Pocket overlap 0.885350 is above 0.5, so the call is forced to INDETERMINATE_WEAK_DOMAIN_POCKET rather than SUPPORTED_DOMAIN_POCKET_OVERLAP.",
+          "No threshold change is permitted; this is an honest boundary failure of the frozen criterion."
+        ]
+      }
+    },
+    "rows": [
+      {
+        "alignment_fraction_resolved": 1.0,
+        "ca_rmsd_angstrom": 0.9462811942306046,
+        "ca_rmsd_threshold_gap_angstrom": null,
+        "diagnostic_id": "P_02_MTX_NAP",
+        "domain_structurally_supported": true,
+        "domain_vs_pocket_statement": null,
+        "expected_ligand_role_check": {
+          "n_eligible_ligands_in_1RX2": 2,
+          "n_target_ccd_ligands_FOL": 1,
+          "n_target_ccd_ligands_NAP": 1,
+          "query_MTX": "drug_or_inhibitor",
+          "reference_FOL": "substrate_or_product",
+          "reference_NAP": "cofactor_nucleotide_or_redox",
+          "selected_chain": "A",
+          "selected_reference_ligand_by_old_rule": "NAP"
+        },
+        "fraction_ca_within_5A": 1.0,
+        "frozen_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "metrics_match_frozen": true,
+        "n_both_contact": 8,
+        "n_resolved_ca_pairs": 159,
+        "observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "overlap_threshold_comparison": null,
+        "pair_id": "P_02",
+        "primary_pocket_overlap": 0.26587301587301587,
+        "query_ligand_role": "drug_or_inhibitor",
+        "query_to_reference_pocket_fraction": 0.3475609756097561,
+        "reference_ligand_role": "cofactor_nucleotide_or_redox",
+        "reference_to_query_pocket_fraction": 0.26587301587301587,
+        "selected_reference_chain": "A",
+        "selected_reference_ligand_ccd": "NAP",
+        "unresolved_reason": null
+      },
+      {
+        "alignment_fraction_resolved": 1.0,
+        "ca_rmsd_angstrom": 0.9462811942306046,
+        "ca_rmsd_threshold_gap_angstrom": null,
+        "diagnostic_id": "P_02_MTX_FOL",
+        "domain_structurally_supported": true,
+        "domain_vs_pocket_statement": null,
+        "expected_ligand_role_check": {
+          "query_MTX": "drug_or_inhibitor",
+          "reference_FOL": "substrate_or_product",
+          "selected_chain": "A",
+          "selected_reference_ligand_by_old_rule": "FOL"
+        },
+        "fraction_ca_within_5A": 1.0,
+        "frozen_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "metrics_match_frozen": true,
+        "n_both_contact": 18,
+        "n_resolved_ca_pairs": 159,
+        "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "overlap_threshold_comparison": null,
+        "pair_id": "P_02",
+        "primary_pocket_overlap": 0.8729281767955801,
+        "query_ligand_role": "drug_or_inhibitor",
+        "query_to_reference_pocket_fraction": 0.975609756097561,
+        "reference_ligand_role": "substrate_or_product",
+        "reference_to_query_pocket_fraction": 0.8729281767955801,
+        "selected_reference_chain": "A",
+        "selected_reference_ligand_ccd": "FOL",
+        "unresolved_reason": null
+      },
+      {
+        "alignment_fraction_resolved": 0.9858156028368794,
+        "ca_rmsd_angstrom": 4.084668013473905,
+        "ca_rmsd_threshold_gap_angstrom": 0.08466799999999974,
+        "diagnostic_id": "P_03_AQ4_AQ4",
+        "domain_structurally_supported": false,
+        "domain_vs_pocket_statement": null,
+        "expected_ligand_role_check": null,
+        "fraction_ca_within_5A": 0.8812949640287769,
+        "frozen_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "metrics_match_frozen": true,
+        "n_both_contact": 17,
+        "n_resolved_ca_pairs": 278,
+        "observed_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "overlap_threshold_comparison": {
+          "ca_rmsd_threshold_gap": 0.08466799999999974,
+          "domain_structurally_supported": false,
+          "max_ca_rmsd_threshold": 4.0,
+          "overlap_supported": true,
+          "overlap_supported_threshold": 0.5,
+          "primary_pocket_overlap": 0.8853503184713376
+        },
+        "pair_id": "P_03",
+        "primary_pocket_overlap": 0.8853503184713376,
+        "query_ligand_role": "drug_or_inhibitor",
+        "query_to_reference_pocket_fraction": 0.8853503184713376,
+        "reference_ligand_role": "drug_or_inhibitor",
+        "reference_to_query_pocket_fraction": 0.92,
+        "selected_reference_chain": "A",
+        "selected_reference_ligand_ccd": "AQ4",
+        "unresolved_reason": null
+      },
+      {
+        "alignment_fraction_resolved": 0.9850746268656716,
+        "ca_rmsd_angstrom": 5.028837117483532,
+        "ca_rmsd_threshold_gap_angstrom": null,
+        "diagnostic_id": "N_10_NIL_MYR",
+        "domain_structurally_supported": false,
+        "domain_vs_pocket_statement": {
+          "call_mismatch_reason": "domain_structurally_supported is false (CA RMSD 5.028837 A > 4.0 threshold); the observed call is WEAK_DOMAIN_NO_POCKET_SUPPORT rather than DOMAIN_ALIGNED_NO_POCKET_OVERLAP; pocket overlap is 0.0.",
+          "domain_structurally_supported": false,
+          "expected_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT"
+        },
+        "expected_ligand_role_check": null,
+        "fraction_ca_within_5A": 0.9356060606060606,
+        "frozen_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "metrics_match_frozen": true,
+        "n_both_contact": 0,
+        "n_resolved_ca_pairs": 264,
+        "observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+        "overlap_threshold_comparison": null,
+        "pair_id": "N_10",
+        "primary_pocket_overlap": 0.0,
+        "query_ligand_role": "drug_or_inhibitor",
+        "query_to_reference_pocket_fraction": 0.0,
+        "reference_ligand_role": "lipid_or_acyl_or_retinoid",
+        "reference_to_query_pocket_fraction": 0.0,
+        "selected_reference_chain": "A",
+        "selected_reference_ligand_ccd": "MYR",
+        "unresolved_reason": null
+      }
+    ]
+  },
+  "fresh_control_summary": {
+    "failing_pair_ids": [
+      "N_15"
+    ],
+    "failure_analysis": {
+      "failed_pair_ids": [
+        "N_15"
+      ],
+      "failure_policy": "Retain failures in the pre-registered denominator; report the exact observed coordinates and calls; do not tune thresholds, replace controls, or rerun with altered expectations.",
+      "failures": [
+        {
+          "ca_rmsd_angstrom": 0.28900009550891337,
+          "expected_match": false,
+          "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "failure_interpretation": "Observed SUPPORTED_DOMAIN_POCKET_OVERLAP disagrees with pre-registered expected DOMAIN_ALIGNED_NO_POCKET_OVERLAP; actual coordinate metrics are retained and no threshold, ligand, or panel change was made.",
+          "gate_pass": false,
+          "group": "domain_matched_pocket_discordant_negative",
+          "n_both_contact": 7,
+          "n_resolved_ca_pairs": 582,
+          "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "overlap_above_supported_threshold": true,
+          "overlap_margin_above_supported_threshold": 0.014705882352941124,
+          "pair_id": "N_15",
+          "primary_pocket_overlap": 0.5147058823529411,
+          "query_contact_residues": 16,
+          "query_ligand_ccd": "SWF",
+          "query_pdb": "1HA2",
+          "rationale": "human serum albumin with S-warfarin at Sudlow site I vs indomethacin at Sudlow site II; identical HSA domain, spatially disjoint pockets; MYR secondary ligand excluded by explicit target CCD",
+          "reference_contact_residues": 15,
+          "reference_ligand_ccd": "IMN",
+          "reference_pdb": "2BXM",
+          "supported_overlap_threshold": 0.5
+        }
+      ],
+      "n_failed": 1,
+      "schema_id": "stage11_stage2_5_2_w2_fresh_failure_analysis_v1"
+    },
+    "group_counts": {
+      "domain_matched_pocket_discordant_negative": {
+        "expected_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "fail": 1,
+        "pass": 1,
+        "total": 2
+      },
+      "nonhomolog_negative": {
+        "expected_call": "NO_DOMAIN_HIT",
+        "fail": 0,
+        "pass": 3,
+        "total": 3
+      },
+      "positive_homolog": {
+        "expected_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "fail": 0,
+        "pass": 4,
+        "total": 4
+      }
+    },
+    "observed_call_counts": {
+      "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 1,
+      "NO_DOMAIN_HIT": 3,
+      "SUPPORTED_DOMAIN_POCKET_OVERLAP": 5
+    },
+    "panel_gate_pass": false,
+    "pass_pairs": 8,
+    "total_pairs": 9
+  },
+  "fresh_disjointness_audit": {
+    "all_disjoint": true,
+    "control_cif_sha256": {
+      "1B8Y": "67c0244e7750a8a16b2a3ba027a138c4448c5bc7bfd082ff1ba644c4bee661bc",
+      "1BZP": "66b8f824f0d6039ac012bea86cb92fa1ef07be4cc03922e88485b748a32375e5",
+      "1CIM": "976ad7715646376bfdec6fe77e8d40cd597e8cadd286d97fd500e6d8a48f8580",
+      "1CX2": "bb3284b5a2705b0885dd2f5b6934e5c90af767fc2958f151e6601901a81def5d",
+      "1D4S": "0a8d41be038a3bd923299692b199db88a329bdf31cd60ddf3d4ce8b2e4341f5a",
+      "1ERE": "f117a5d7cadaa87f13af1617fdb51adfd90f006c4c0ae1777108cf5899ce7c3e",
+      "1ERR": "fae6948f0e178011eeae25925d4ecd20d9df7b54d8f7f10054dcfb38e9a893aa",
+      "1H4W": "c49280510b9e0b3be3474ab14a5744d8d2518780e4eb92faf11d85fb8455c532",
+      "1HA2": "7afe4ccb10422b157f47931ac086f853c60fb46ed005aaf9aa33f6cbdd4824a5",
+      "1HHO": "57cdf456dfa407c22b09058de0ad283014e642047510dbcab39b74dd88728448",
+      "1HXW": "7a70b444bea468971cd3aacccbe34999cb81a03ded50b10f915ff459aac1e37d",
+      "1S3V": "61d556bca8228afc64b0d6e263e81675572234d56665a5c8a695191724e4b8c7",
+      "2BXC": "e585881f3bb82137efec0b81b361c5a506468f89405226e5f1289877600a1d55",
+      "2BXF": "8acc3279a60976865a0dfb67ce8a9caf41940b83f388a548f733067597e27b19",
+      "2BXM": "02b39474fc483fe81d2914714f8957280694b53ca3f6da84698eb2257fc70c14",
+      "2WEJ": "ce149a40d6d94fae8ddd085bb05b4c0de114a571bcb250bacb391836b22b5011",
+      "2ZJM": "2a321a3244dbdc60fcfe97a7fca48707079bd334a645131e4c0daf7ea549485a",
+      "3LN1": "13e2cb4f0dfb6937595d0755288127b801b665a8546c1325b0ba70b5e51ced83"
+    },
+    "fresh_pdbs": [
+      "1B8Y",
+      "1BZP",
+      "1CIM",
+      "1CX2",
+      "1D4S",
+      "1ERE",
+      "1ERR",
+      "1H4W",
+      "1HA2",
+      "1HHO",
+      "1HXW",
+      "1S3V",
+      "2BXC",
+      "2BXF",
+      "2BXM",
+      "2WEJ",
+      "2ZJM",
+      "3LN1"
+    ],
+    "frozen_universe_size": 2318,
+    "overlap": []
+  },
+  "frozen_baseline": {
+    "counts": {
+      "alternative_pairs": 7233,
+      "alternative_pdbs": 2179,
+      "case_calls": {
+        "EVALUATED_NO_SUPPORTED_OVERLAP": 33,
+        "INDETERMINATE_OVERLAP": 10,
+        "SUPPORTED_OVERLAP": 7,
+        "UNRESOLVED": 47
+      },
+      "cases": 97,
+      "clusters": 53,
+      "combined22_pass": 19,
+      "combined22_total": 22,
+      "hit_instances": 431,
+      "new9_fail": [
+        "N_10"
+      ],
+      "new9_panel_pass": 8,
+      "new9_total": 9,
+      "old13_fail": [
+        "P_02",
+        "P_03"
+      ],
+      "old13_panel_pass": 11,
+      "old13_total": 13,
+      "reference_alt_pairs": 3529,
+      "unresolved_cases": 47,
+      "unresolved_roster_frozen": true
+    },
+    "hashes_verified": {
+      "followup_alternative_hits_tsv": {
+        "bytes": 4946312,
+        "n_rows": 7233,
+        "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/alternative_hit_results.tsv",
+        "sha256": "54746f3c60a45f5768b1432e4635ec2c261246a97a07e2708036703144962adc"
+      },
+      "followup_module": {
+        "bytes": 151659,
+        "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_1_w2_followup.py",
+        "sha256": "2b57a0c06933f310a476d84e584137521c1be39a7e1f8e5114375935f5b28b35"
+      },
+      "followup_new_controls_tsv": {
+        "bytes": 5421,
+        "n_rows": 9,
+        "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/new_control_results.tsv",
+        "sha256": "dc72e483c6bf26d73ff3c76bbc316341b0d054c1eb41a771bf31381717e4c9ff"
+      },
+      "followup_pre_registration": {
+        "bytes": 209175,
+        "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/pre_registration.json",
+        "sha256": "e64afc52ad014388fc36f6aec3d406e924c11466ddb31c4cdf4d2e8ee4ac98d1"
+      },
+      "followup_updated_cases_tsv": {
+        "bytes": 24154,
+        "n_rows": 97,
+        "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/updated_case_results.tsv",
+        "sha256": "46c68f595b7df95e9f76db9df87c62e9b1717fb528d461e1ead5dad7e585fbe5"
+      },
+      "followup_updated_hits_tsv": {
+        "bytes": 168335,
+        "n_rows": 431,
+        "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/updated_hit_calls.tsv",
+        "sha256": "106c452f4a8460a153a228fd4ee3d9b0d05d002c636ee5926a0a7c920e70962d"
+      },
+      "old_controls_tsv": {
+        "bytes": 5429,
+        "n_rows": 13,
+        "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/evidence/step11_stage2_5/w2/pocket_controls.tsv",
+        "sha256": "edf250ea4f4a8d9d1b9fdfc9a6ffbbc58cdf8788366896df52ac4ff026851fbd"
+      },
+      "old_module": {
+        "bytes": 159228,
+        "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/step11_stage2_5_w2_pocket_audit.py",
+        "sha256": "8ece2801bcf8515df280f98ec00d3fb0c49d90321a8def45c45242f63bfd50ec"
+      },
+      "old_pre_registration": {
+        "bytes": 27654,
+        "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/evidence/step11_stage2_5/w2/pre_registration.json",
+        "sha256": "1bb2522cb31b19c8dfcb88a3fd22c00af16019f645a9003442cd77d4418b1824"
+      },
+      "old_summary_json": {
+        "bytes": 284178,
+        "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/evidence/step11_stage2_5/w2/pocket_audit_summary.json",
+        "sha256": "e808be561bbc96f6391fa0c36a3f002cde679fdc8d51523ff98d2437ffc813f6"
+      },
+      "protocol": {
+        "bytes": 4968,
+        "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/docs/protocols/SEALED_R5_PROTOCOL_V2_2.md",
+        "sha256": "2af45af5fc5e18be81229c8b41536f91001cdf5a2ce684d9184b4f1b7bd4f0d3"
+      }
+    }
+  },
+  "generated_at_utc": "2026-12-27T17:03:42+00:00",
+  "non_sealing_guard": {
+    "G4_STATUS": "BLOCKED",
+    "G6_STATUS": "BLOCKED",
+    "STAGE2_TRAINING_AUTHORIZED": false,
+    "central_approval_artifact_issued": false,
+    "claim_flags": {
+      "calibrated": false,
+      "claim_safe": false,
+      "product_qualified": false,
+      "scientific_validity_green": false,
+      "scientifically_validated": false
+    },
+    "locked_v1_exists": false,
+    "locked_v1_path": "/home/betelgeuze/.betelgeuze/sealed_r5_vault/locked_v1",
+    "non_sealing_audit_only": true,
+    "stage252_w2_evidence_only": true,
+    "vault_sealed": false
+  },
+  "outputs": [
+    "pre_registration.json",
+    "sha256_manifest.json",
+    "control_registry.tsv",
+    "control_panel_denominators.json",
+    "CONTROL_TABLE_SPEC.ko.md",
+    "new_control_results.tsv",
+    "new_control_summary.json",
+    "p02_p03_diagnostics.json",
+    "p02_p03_diagnostics.tsv",
+    "unresolved47_roster.tsv",
+    "p1_cause_audit.tsv",
+    "p1_case_transitions.tsv",
+    "p1_cluster_impact.tsv",
+    "p1_sensitivity_summary.json",
+    "pocket_audit_summary.json",
+    "REPORT.ko.md"
+  ],
+  "p1_unresolved47": {
+    "cause_counts": {
+      "DOMAIN_WEAK_OR_STRUCTURAL": 78,
+      "MISSING_OR_AMBIGUOUS_COORDINATES": 1,
+      "NO_ALTERNATIVE_PDB": 12,
+      "OTHER_DOCUMENTED": 1,
+      "POCKET_DISCORDANT": 14,
+      "STRICT_CHAIN_MAPPING_FAILED": 60
+    },
+    "cluster_rows": 53,
+    "clusters_changed": 0,
+    "finding": "No new strict primary confirmation exists: strict selection succeeds for only 1/4,848 unresolved47 alt rows and yields 0 resolved CA pairs. Tolerant evidence yields non-UNRESOLVED calls for 4 named cases as sensitivity only; it is not substituted into primary outcomes. Primary transition matrix remains diagonal 7/10/47/33.",
+    "hit_count": 166,
+    "mapping_verification": {
+      "all_selected_evidence_match": true,
+      "mismatch_count": 0,
+      "parse_failures": [],
+      "rows_checked": 4848,
+      "selected_evidence_rows_verified": 10,
+      "unique_pdbs_verified": 1588,
+      "unique_reference_alt_pairs": 1944
+    },
+    "representative_calls_after": {
+      "EVALUATED_NO_SUPPORTED_OVERLAP": 33,
+      "INDETERMINATE_OVERLAP": 10,
+      "SUPPORTED_OVERLAP": 7,
+      "UNRESOLVED": 47
+    },
+    "roster_count": 47,
+    "sensitivity": {
+      "denominators": {
+        "alternative_hit_rows": 7233,
+        "alternative_pdbs": 2179,
+        "reference_alt_pairs": 3529,
+        "unresolved47_alt_pdbs": 1588,
+        "unresolved47_alt_rows": 4848,
+        "unresolved47_hit_rows_with_alternatives": 61,
+        "unresolved47_reference_alt_pairs": 1944
+      },
+      "not_primary": true,
+      "strict": {
+        "new_confirmable_cases": 0,
+        "primary_case_call_changes": 0,
+        "primary_hit_call_changes": 0,
+        "resolved_rows_all": 63,
+        "resolved_rows_unresolved47": 0,
+        "selection_success_rows_all": 64,
+        "selection_success_rows_unresolved47": 1,
+        "strict_call_counts_all": {
+          "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 1,
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": 5,
+          "PARTIAL_DOMAIN_POCKET_OVERLAP": 42,
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 12,
+          "UNRESOLVED_DATA": 7170,
+          "WEAK_DOMAIN_NO_POCKET_SUPPORT": 3
+        }
+      },
+      "tolerant_examples": [
+        {
+          "alt_pdb_id": "2O9I",
+          "frozen_row_index": "21947",
+          "pdb_id": "6MYO",
+          "tolerant_ca_rmsd_angstrom": "15.474757",
+          "tolerant_call": "NONCONTACT_CANDIDATE_CHAIN",
+          "tolerant_primary_pocket_overlap": "NA",
+          "tolerant_selected_chain": "A",
+          "tolerant_selected_ligand_ccd": "444",
+          "tolerant_selected_ligand_role": "other_nonpolymer_eligible"
+        },
+        {
+          "alt_pdb_id": "2YDV",
+          "frozen_row_index": "17715",
+          "pdb_id": "6HLP",
+          "tolerant_ca_rmsd_angstrom": "3.433126",
+          "tolerant_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "tolerant_primary_pocket_overlap": "0.614350",
+          "tolerant_selected_chain": "A",
+          "tolerant_selected_ligand_ccd": "NEC",
+          "tolerant_selected_ligand_role": "other_nonpolymer_eligible"
+        },
+        {
+          "alt_pdb_id": "3SRC",
+          "frozen_row_index": "9836",
+          "pdb_id": "9H04",
+          "tolerant_ca_rmsd_angstrom": "10.645728",
+          "tolerant_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "tolerant_primary_pocket_overlap": "0.000000",
+          "tolerant_selected_chain": "B",
+          "tolerant_selected_ligand_ccd": "28N",
+          "tolerant_selected_ligand_role": "other_nonpolymer_eligible"
+        },
+        {
+          "alt_pdb_id": "3SRC",
+          "frozen_row_index": "9836",
+          "pdb_id": "9H06",
+          "tolerant_ca_rmsd_angstrom": "10.662554",
+          "tolerant_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "tolerant_primary_pocket_overlap": "0.000000",
+          "tolerant_selected_chain": "B",
+          "tolerant_selected_ligand_ccd": "28N",
+          "tolerant_selected_ligand_role": "other_nonpolymer_eligible"
+        },
+        {
+          "alt_pdb_id": "4WKT",
+          "frozen_row_index": "9835",
+          "pdb_id": "9H04",
+          "tolerant_ca_rmsd_angstrom": "10.594909",
+          "tolerant_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "tolerant_primary_pocket_overlap": "0.000000",
+          "tolerant_selected_chain": "C",
+          "tolerant_selected_ligand_ccd": "BUB",
+          "tolerant_selected_ligand_role": "other_nonpolymer_eligible"
+        },
+        {
+          "alt_pdb_id": "4WKT",
+          "frozen_row_index": "9835",
+          "pdb_id": "9H06",
+          "tolerant_ca_rmsd_angstrom": "10.611979",
+          "tolerant_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "tolerant_primary_pocket_overlap": "0.000000",
+          "tolerant_selected_chain": "C",
+          "tolerant_selected_ligand_ccd": "BUB",
+          "tolerant_selected_ligand_role": "other_nonpolymer_eligible"
+        },
+        {
+          "alt_pdb_id": "5G53",
+          "frozen_row_index": "17715",
+          "pdb_id": "6HLP",
+          "tolerant_ca_rmsd_angstrom": "3.418063",
+          "tolerant_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "tolerant_primary_pocket_overlap": "0.636771",
+          "tolerant_selected_chain": "A",
+          "tolerant_selected_ligand_ccd": "NEC",
+          "tolerant_selected_ligand_role": "other_nonpolymer_eligible"
+        },
+        {
+          "alt_pdb_id": "6GDG",
+          "frozen_row_index": "17715",
+          "pdb_id": "6HLP",
+          "tolerant_ca_rmsd_angstrom": "3.541863",
+          "tolerant_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "tolerant_primary_pocket_overlap": "0.636771",
+          "tolerant_selected_chain": "A",
+          "tolerant_selected_ligand_ccd": "NEC",
+          "tolerant_selected_ligand_role": "other_nonpolymer_eligible"
+        },
+        {
+          "alt_pdb_id": "7UM6",
+          "frozen_row_index": "17741",
+          "pdb_id": "6HLP",
+          "tolerant_ca_rmsd_angstrom": "4.198855",
+          "tolerant_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "tolerant_primary_pocket_overlap": "0.641256",
+          "tolerant_selected_chain": "A",
+          "tolerant_selected_ligand_ccd": "H8G",
+          "tolerant_selected_ligand_role": "other_nonpolymer_eligible"
+        }
+      ],
+      "tolerant_summary": {
+        "not_primary": true,
+        "resolved_non_unresolved_rows_all": 199,
+        "selection_success_rows_all": 200,
+        "tolerant_call_counts_all": {
+          "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 1,
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": 70,
+          "NONCONTACT_CANDIDATE_CHAIN": 1,
+          "PARTIAL_DOMAIN_POCKET_OVERLAP": 76,
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 43,
+          "UNRESOLVED_DATA": 7034,
+          "WEAK_DOMAIN_NO_POCKET_SUPPORT": 8
+        },
+        "unresolved47_cases_count": 4,
+        "unresolved47_cases_with_non_unresolved_tolerant_alt": [
+          "6HLP",
+          "6MYO",
+          "9H04",
+          "9H06"
+        ],
+        "unresolved47_non_unresolved_rows": 9,
+        "unresolved47_tolerant_call_counts": {
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": 1,
+          "NONCONTACT_CANDIDATE_CHAIN": 1,
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 3,
+          "UNRESOLVED_DATA": 4839,
+          "WEAK_DOMAIN_NO_POCKET_SUPPORT": 4
+        }
+      }
+    },
+    "stage251_case_call_counts": {
+      "EVALUATED_NO_SUPPORTED_OVERLAP": 33,
+      "INDETERMINATE_OVERLAP": 10,
+      "SUPPORTED_OVERLAP": 7,
+      "UNRESOLVED": 47
+    },
+    "stage252_case_call_counts": {
+      "EVALUATED_NO_SUPPORTED_OVERLAP": 33,
+      "INDETERMINATE_OVERLAP": 10,
+      "SUPPORTED_OVERLAP": 7,
+      "UNRESOLVED": 47
+    },
+    "strict_new_confirmable_cases": 0,
+    "transition_matrix": {
+      "EVALUATED_NO_SUPPORTED_OVERLAP": {
+        "EVALUATED_NO_SUPPORTED_OVERLAP": 33,
+        "INDETERMINATE_OVERLAP": 0,
+        "SUPPORTED_OVERLAP": 0,
+        "UNRESOLVED": 0
+      },
+      "INDETERMINATE_OVERLAP": {
+        "EVALUATED_NO_SUPPORTED_OVERLAP": 0,
+        "INDETERMINATE_OVERLAP": 10,
+        "SUPPORTED_OVERLAP": 0,
+        "UNRESOLVED": 0
+      },
+      "SUPPORTED_OVERLAP": {
+        "EVALUATED_NO_SUPPORTED_OVERLAP": 0,
+        "INDETERMINATE_OVERLAP": 0,
+        "SUPPORTED_OVERLAP": 7,
+        "UNRESOLVED": 0
+      },
+      "UNRESOLVED": {
+        "EVALUATED_NO_SUPPORTED_OVERLAP": 0,
+        "INDETERMINATE_OVERLAP": 0,
+        "SUPPORTED_OVERLAP": 0,
+        "UNRESOLVED": 47
+      }
+    },
+    "transition_matrix_baseline_to_stage251": {
+      "EVALUATED_NO_SUPPORTED_OVERLAP": {
+        "EVALUATED_NO_SUPPORTED_OVERLAP": 32,
+        "INDETERMINATE_OVERLAP": 0,
+        "SUPPORTED_OVERLAP": 0,
+        "UNRESOLVED": 0
+      },
+      "INDETERMINATE_OVERLAP": {
+        "EVALUATED_NO_SUPPORTED_OVERLAP": 0,
+        "INDETERMINATE_OVERLAP": 5,
+        "SUPPORTED_OVERLAP": 0,
+        "UNRESOLVED": 0
+      },
+      "SUPPORTED_OVERLAP": {
+        "EVALUATED_NO_SUPPORTED_OVERLAP": 0,
+        "INDETERMINATE_OVERLAP": 0,
+        "SUPPORTED_OVERLAP": 7,
+        "UNRESOLVED": 0
+      },
+      "UNRESOLVED": {
+        "EVALUATED_NO_SUPPORTED_OVERLAP": 1,
+        "INDETERMINATE_OVERLAP": 5,
+        "SUPPORTED_OVERLAP": 0,
+        "UNRESOLVED": 47
+      }
+    },
+    "transition_matrix_baseline_to_stage252": {
+      "EVALUATED_NO_SUPPORTED_OVERLAP": {
+        "EVALUATED_NO_SUPPORTED_OVERLAP": 32,
+        "INDETERMINATE_OVERLAP": 0,
+        "SUPPORTED_OVERLAP": 0,
+        "UNRESOLVED": 0
+      },
+      "INDETERMINATE_OVERLAP": {
+        "EVALUATED_NO_SUPPORTED_OVERLAP": 0,
+        "INDETERMINATE_OVERLAP": 5,
+        "SUPPORTED_OVERLAP": 0,
+        "UNRESOLVED": 0
+      },
+      "SUPPORTED_OVERLAP": {
+        "EVALUATED_NO_SUPPORTED_OVERLAP": 0,
+        "INDETERMINATE_OVERLAP": 0,
+        "SUPPORTED_OVERLAP": 7,
+        "UNRESOLVED": 0
+      },
+      "UNRESOLVED": {
+        "EVALUATED_NO_SUPPORTED_OVERLAP": 1,
+        "INDETERMINATE_OVERLAP": 5,
+        "SUPPORTED_OVERLAP": 0,
+        "UNRESOLVED": 47
+      }
+    },
+    "transition_matrix_stage251_to_stage252": {
+      "EVALUATED_NO_SUPPORTED_OVERLAP": {
+        "EVALUATED_NO_SUPPORTED_OVERLAP": 33,
+        "INDETERMINATE_OVERLAP": 0,
+        "SUPPORTED_OVERLAP": 0,
+        "UNRESOLVED": 0
+      },
+      "INDETERMINATE_OVERLAP": {
+        "EVALUATED_NO_SUPPORTED_OVERLAP": 0,
+        "INDETERMINATE_OVERLAP": 10,
+        "SUPPORTED_OVERLAP": 0,
+        "UNRESOLVED": 0
+      },
+      "SUPPORTED_OVERLAP": {
+        "EVALUATED_NO_SUPPORTED_OVERLAP": 0,
+        "INDETERMINATE_OVERLAP": 0,
+        "SUPPORTED_OVERLAP": 7,
+        "UNRESOLVED": 0
+      },
+      "UNRESOLVED": {
+        "EVALUATED_NO_SUPPORTED_OVERLAP": 0,
+        "INDETERMINATE_OVERLAP": 0,
+        "SUPPORTED_OVERLAP": 0,
+        "UNRESOLVED": 47
+      }
+    }
+  },
+  "pre_registration": {
+    "bytes": 27608,
+    "path": "/home/betelgeuze/분자동역학/.worktrees/step6-wave1-w2/benchmarks/docking_search_v2/evidence/step11_stage2_5_2/w2/pre_registration.json",
+    "sha256": "b9f900e50c9ded9759907ab344a1679689960975719b6ceea9fb4b11f4ec3460"
+  },
+  "pre_registration_commit": "c955b38a12526c3ca400ec33a6bc7ce00110d3c2",
+  "pre_registration_sha256": "b9f900e50c9ded9759907ab344a1679689960975719b6ceea9fb4b11f4ec3460",
+  "ready_for_central_review": true,
+  "schema_id": "stage11_stage2_5_2_w2_summary_v1",
+  "stage": "step11_stage2_5_2_w2",
+  "status": "READY_FOR_CENTRAL_REVIEW",
+  "status_notes": [
+    "Fresh 9-pair pre-registered control gate failed for N_15 (1/9 fail); retained honestly with exact metrics.",
+    "No threshold, ligand, control-panel, or expectation changes were made.",
+    "Stage 2.5.2 P1 strict primary outcomes are unchanged: 7 SUPPORTED / 10 INDETERMINATE / 47 UNRESOLVED / 33 EVALUATED_NO_SUPPORTED_OVERLAP.",
+    "Central acceptance is separate; no central approval artifact is issued."
+  ],
+  "timings_seconds": {
+    "diagnostics_eval": 9.934,
+    "fresh_control_eval": 19.069,
+    "p1_audit": 3.734,
+    "setup_hash_verification": 0.23,
+    "total": 33.021
+  },
+  "w3_contract": {
+    "approval_rule": "No central approval artifact is issued; this table is evidence-only and may be consumed by W3.",
+    "denominator_file": "control_panel_denominators.json: fixed 13/9/22 counts by group and pass/fail, source artifact hashes, explicit control IDs.",
+    "hash_file": "sha256_manifest.json: every committed evidence file plus frozen upstream inputs, with path/sha256/bytes.",
+    "primary_machine_table": "control_registry.tsv: one row per 22 old+new control pairs, with control_uid, panel_id, pair_id, group, expected/observed calls, expected_match, gate_pass, query/reference PDB/chain/ligand CCD, source_commit, source_evidence_path, source_pre_registration_path, source row/file SHA-256; plus fixes columns; denormalized but stable.",
+    "schema_document": "CONTROL_TABLE_SPEC.ko.md: rules for joining by (panel_id,pair_id), interpreting gate_pass/expected_match, and preserving denominators when combining old13 + new9 + Stage2.5.2 fresh controls."
+  }
+}

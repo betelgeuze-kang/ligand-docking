@@ -1,0 +1,6 @@
+group	n_pairs	gate_pass_count	gate_pass_rate	gate_pass_denominator	label_match_count	label_match_rate	label_agreement_denominator	structural_pair_count	target_group_count	unique_uniprot_accession_count	failed_pair_ids	label_mismatch_pair_ids
+ambiguous_multi_position	3	2	0.6666666666666666	3	2	0.6666666666666666	3	3	3	3	"[""M56_A02""]"	"[""M56_A02""]"
+multiposition_positive_site_matched	2	2	1.0	2	0	0.0	2	2	2	2	[]	"[""M56_P01"",""M56_P02""]"
+single_position_positive	1	1	1.0	1	1	1.0	1	1	1	2	[]	[]
+domain_matched_pocket_discordant_negative	1	0	0.0	1	0	0.0	1	1	1	1	"[""M56_N01""]"	"[""M56_N01""]"
+nonhomolog_negative	1	1	1.0	1	1	1.0	1	1	1	2	[]	[]

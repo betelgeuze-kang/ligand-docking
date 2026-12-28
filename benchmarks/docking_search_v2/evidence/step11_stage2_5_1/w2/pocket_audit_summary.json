@@ -1,0 +1,1659 @@
+{
+  "alternative_evaluation": {
+    "followup_scope": {
+      "input_old_unresolved_rows": 210,
+      "n_alt_pdbs": 2179,
+      "n_hit_alt_pairs": 7233,
+      "n_ref_alt_pairs": 3529,
+      "n_resolved_rows_with_alternatives": 191,
+      "n_resolved_rows_without_alternatives": 19,
+      "unique_query_reference_hash_pairs_in_unresolved_rows": 155,
+      "unique_reference_hashes_in_unresolved_rows": 140,
+      "unresolved_reasons": {
+        "prior_selection_failed:no_eligible_prior_ligand_in_structure": 12,
+        "prior_selection_failed:no_prior_chain_matches_reference_full_sequence": 198
+      }
+    },
+    "global": {
+      "n_alt_pdbs": 2179,
+      "n_alt_pdbs_hashed": 2179,
+      "n_alt_pdbs_with_strict_selection_success": 28,
+      "n_alt_pdbs_with_tolerant_selection_success": 57,
+      "n_alt_ref_pairs_strict_selection_ok": 28,
+      "n_alt_ref_pairs_tolerant_only_mapping": 107,
+      "n_alt_ref_pairs_tolerant_selection_ok": 135,
+      "n_hit_alt_pairs": 7233,
+      "n_old_unresolved_hits": 210,
+      "n_old_unresolved_rows_with_alternatives": 191,
+      "n_old_unresolved_rows_without_alternatives": 19,
+      "n_parse_failures": 0,
+      "n_ref_alt_pairs": 3529,
+      "secondary_call_changes": 20,
+      "secondary_pairs_evaluated": 50,
+      "strict_pair_call_distribution": {
+        "intervals_95": {
+          "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": {
+            "lower_95": 3.5003129647640345e-06,
+            "proportion": 0.00013825521913452232,
+            "successes": 1,
+            "trials": 7233,
+            "upper_95": 0.0007700653838471083,
+            "zero_event_rule": false
+          },
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": {
+            "lower_95": 0.00022449235134934707,
+            "proportion": 0.0006912760956726117,
+            "successes": 5,
+            "trials": 7233,
+            "upper_95": 0.0016124642876771723,
+            "zero_event_rule": false
+          },
+          "NONCONTACT_CANDIDATE_CHAIN": {
+            "lower_95": 0.0,
+            "proportion": 0.0,
+            "successes": 0,
+            "trials": 7233,
+            "upper_95": 0.0005098768059088888,
+            "zero_event_rule": true
+          },
+          "NO_DOMAIN_HIT": {
+            "lower_95": 0.0,
+            "proportion": 0.0,
+            "successes": 0,
+            "trials": 7233,
+            "upper_95": 0.0005098768059088888,
+            "zero_event_rule": true
+          },
+          "PARTIAL_DOMAIN_POCKET_OVERLAP": {
+            "lower_95": 0.004188082861774582,
+            "proportion": 0.005806719203649938,
+            "successes": 42,
+            "trials": 7233,
+            "upper_95": 0.007840976888147295,
+            "zero_event_rule": false
+          },
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": {
+            "lower_95": 0.0008575464727877546,
+            "proportion": 0.0016590626296142678,
+            "successes": 12,
+            "trials": 7233,
+            "upper_95": 0.002896253265561401,
+            "zero_event_rule": false
+          },
+          "UNRESOLVED_DATA": {
+            "lower_95": 0.9888696046686657,
+            "proportion": 0.9912899211945251,
+            "successes": 7170,
+            "trials": 7233,
+            "upper_95": 0.9933006308099255,
+            "zero_event_rule": false
+          },
+          "WEAK_DOMAIN_NO_POCKET_SUPPORT": {
+            "lower_95": 8.554281880424258e-05,
+            "proportion": 0.00041476565740356696,
+            "successes": 3,
+            "trials": 7233,
+            "upper_95": 0.0012116380977417586,
+            "zero_event_rule": false
+          }
+        },
+        "raw_counts": {
+          "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 1,
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": 5,
+          "NONCONTACT_CANDIDATE_CHAIN": 0,
+          "NO_DOMAIN_HIT": 0,
+          "PARTIAL_DOMAIN_POCKET_OVERLAP": 42,
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 12,
+          "UNRESOLVED_DATA": 7170,
+          "WEAK_DOMAIN_NO_POCKET_SUPPORT": 3
+        },
+        "total": 7233
+      },
+      "strict_pair_call_distribution_by_selected_ligand_role": {
+        "cofactor_nucleotide_or_redox": {
+          "intervals_95": {
+            "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": {
+              "lower_95": 0.0,
+              "proportion": 0.0,
+              "successes": 0,
+              "trials": 40,
+              "upper_95": 0.08809730287880237,
+              "zero_event_rule": true
+            },
+            "INDETERMINATE_WEAK_DOMAIN_POCKET": {
+              "lower_95": 0.0,
+              "proportion": 0.0,
+              "successes": 0,
+              "trials": 40,
+              "upper_95": 0.08809730287880237,
+              "zero_event_rule": true
+            },
+            "NONCONTACT_CANDIDATE_CHAIN": {
+              "lower_95": 0.0,
+              "proportion": 0.0,
+              "successes": 0,
+              "trials": 40,
+              "upper_95": 0.08809730287880237,
+              "zero_event_rule": true
+            },
+            "NO_DOMAIN_HIT": {
+              "lower_95": 0.0,
+              "proportion": 0.0,
+              "successes": 0,
+              "trials": 40,
+              "upper_95": 0.08809730287880237,
+              "zero_event_rule": true
+            },
+            "PARTIAL_DOMAIN_POCKET_OVERLAP": {
+              "lower_95": 0.9119026971211976,
+              "proportion": 1.0,
+              "successes": 40,
+              "trials": 40,
+              "upper_95": 1.0,
+              "zero_event_rule": false
+            },
+            "SUPPORTED_DOMAIN_POCKET_OVERLAP": {
+              "lower_95": 0.0,
+              "proportion": 0.0,
+              "successes": 0,
+              "trials": 40,
+              "upper_95": 0.08809730287880237,
+              "zero_event_rule": true
+            },
+            "UNRESOLVED_DATA": {
+              "lower_95": 0.0,
+              "proportion": 0.0,
+              "successes": 0,
+              "trials": 40,
+              "upper_95": 0.08809730287880237,
+              "zero_event_rule": true
+            },
+            "WEAK_DOMAIN_NO_POCKET_SUPPORT": {
+              "lower_95": 0.0,
+              "proportion": 0.0,
+              "successes": 0,
+              "trials": 40,
+              "upper_95": 0.08809730287880237,
+              "zero_event_rule": true
+            }
+          },
+          "raw_counts": {
+            "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 0,
+            "INDETERMINATE_WEAK_DOMAIN_POCKET": 0,
+            "NONCONTACT_CANDIDATE_CHAIN": 0,
+            "NO_DOMAIN_HIT": 0,
+            "PARTIAL_DOMAIN_POCKET_OVERLAP": 40,
+            "SUPPORTED_DOMAIN_POCKET_OVERLAP": 0,
+            "UNRESOLVED_DATA": 0,
+            "WEAK_DOMAIN_NO_POCKET_SUPPORT": 0
+          },
+          "total": 40
+        },
+        "other_nonpolymer_eligible": {
+          "intervals_95": {
+            "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": {
+              "lower_95": 0.0010543524454697472,
+              "proportion": 0.041666666666666664,
+              "successes": 1,
+              "trials": 24,
+              "upper_95": 0.2112016834569731,
+              "zero_event_rule": false
+            },
+            "INDETERMINATE_WEAK_DOMAIN_POCKET": {
+              "lower_95": 0.07131861719805496,
+              "proportion": 0.20833333333333334,
+              "successes": 5,
+              "trials": 24,
+              "upper_95": 0.42151284363725267,
+              "zero_event_rule": false
+            },
+            "NONCONTACT_CANDIDATE_CHAIN": {
+              "lower_95": 0.0,
+              "proportion": 0.0,
+              "successes": 0,
+              "trials": 24,
+              "upper_95": 0.14247359772252563,
+              "zero_event_rule": true
+            },
+            "NO_DOMAIN_HIT": {
+              "lower_95": 0.0,
+              "proportion": 0.0,
+              "successes": 0,
+              "trials": 24,
+              "upper_95": 0.14247359772252563,
+              "zero_event_rule": true
+            },
+            "PARTIAL_DOMAIN_POCKET_OVERLAP": {
+              "lower_95": 0.010256341281250149,
+              "proportion": 0.08333333333333333,
+              "successes": 2,
+              "trials": 24,
+              "upper_95": 0.26997280155760356,
+              "zero_event_rule": false
+            },
+            "SUPPORTED_DOMAIN_POCKET_OVERLAP": {
+              "lower_95": 0.29124177983621197,
+              "proportion": 0.5,
+              "successes": 12,
+              "trials": 24,
+              "upper_95": 0.708758220163788,
+              "zero_event_rule": false
+            },
+            "UNRESOLVED_DATA": {
+              "lower_95": 0.0010543524454697472,
+              "proportion": 0.041666666666666664,
+              "successes": 1,
+              "trials": 24,
+              "upper_95": 0.2112016834569731,
+              "zero_event_rule": false
+            },
+            "WEAK_DOMAIN_NO_POCKET_SUPPORT": {
+              "lower_95": 0.02655931498624894,
+              "proportion": 0.125,
+              "successes": 3,
+              "trials": 24,
+              "upper_95": 0.3236113581888329,
+              "zero_event_rule": false
+            }
+          },
+          "raw_counts": {
+            "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 1,
+            "INDETERMINATE_WEAK_DOMAIN_POCKET": 5,
+            "NONCONTACT_CANDIDATE_CHAIN": 0,
+            "NO_DOMAIN_HIT": 0,
+            "PARTIAL_DOMAIN_POCKET_OVERLAP": 2,
+            "SUPPORTED_DOMAIN_POCKET_OVERLAP": 12,
+            "UNRESOLVED_DATA": 1,
+            "WEAK_DOMAIN_NO_POCKET_SUPPORT": 3
+          },
+          "total": 24
+        }
+      },
+      "strict_selection_success_pairs": 64,
+      "tolerant_only_ref_alt_pairs": 107,
+      "tolerant_pair_call_distribution": {
+        "intervals_95": {
+          "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": {
+            "lower_95": 3.5003129647640345e-06,
+            "proportion": 0.00013825521913452232,
+            "successes": 1,
+            "trials": 7233,
+            "upper_95": 0.0007700653838471083,
+            "zero_event_rule": false
+          },
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": {
+            "lower_95": 0.007551921130941594,
+            "proportion": 0.009677865339416563,
+            "successes": 70,
+            "trials": 7233,
+            "upper_95": 0.012211790318682383,
+            "zero_event_rule": false
+          },
+          "NONCONTACT_CANDIDATE_CHAIN": {
+            "lower_95": 3.5003129647640345e-06,
+            "proportion": 0.00013825521913452232,
+            "successes": 1,
+            "trials": 7233,
+            "upper_95": 0.0007700653838471083,
+            "zero_event_rule": false
+          },
+          "NO_DOMAIN_HIT": {
+            "lower_95": 0.0,
+            "proportion": 0.0,
+            "successes": 0,
+            "trials": 7233,
+            "upper_95": 0.0005098768059088888,
+            "zero_event_rule": true
+          },
+          "PARTIAL_DOMAIN_POCKET_OVERLAP": {
+            "lower_95": 0.008287316352576641,
+            "proportion": 0.010507396654223696,
+            "successes": 76,
+            "trials": 7233,
+            "upper_95": 0.013134157285391397,
+            "zero_event_rule": false
+          },
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": {
+            "lower_95": 0.0043056501770440455,
+            "proportion": 0.00594497442278446,
+            "successes": 43,
+            "trials": 7233,
+            "upper_95": 0.007999575906949337,
+            "zero_event_rule": false
+          },
+          "UNRESOLVED_DATA": {
+            "lower_95": 0.9684527172160784,
+            "proportion": 0.97248721139223,
+            "successes": 7034,
+            "trials": 7233,
+            "upper_95": 0.9761345444465421,
+            "zero_event_rule": false
+          },
+          "WEAK_DOMAIN_NO_POCKET_SUPPORT": {
+            "lower_95": 0.00047762743323219437,
+            "proportion": 0.0011060417530761786,
+            "successes": 8,
+            "trials": 7233,
+            "upper_95": 0.0021781737565551482,
+            "zero_event_rule": false
+          }
+        },
+        "raw_counts": {
+          "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 1,
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": 70,
+          "NONCONTACT_CANDIDATE_CHAIN": 1,
+          "NO_DOMAIN_HIT": 0,
+          "PARTIAL_DOMAIN_POCKET_OVERLAP": 76,
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 43,
+          "UNRESOLVED_DATA": 7034,
+          "WEAK_DOMAIN_NO_POCKET_SUPPORT": 8
+        },
+        "total": 7233
+      },
+      "tolerant_selection_success_pairs": 200
+    }
+  },
+  "baseline_reproduction": {
+    "affected_primary_clusters": 53,
+    "baseline_replay_exact": true,
+    "case_call_counts": {
+      "EVALUATED_NO_SUPPORTED_OVERLAP": 32,
+      "INDETERMINATE_OVERLAP": 5,
+      "SUPPORTED_OVERLAP": 7,
+      "UNRESOLVED": 53
+    },
+    "comparisons": {
+      "old_pre_registration_sha256": "1bb2522cb31b19c8dfcb88a3fd22c00af16019f645a9003442cd77d4418b1824",
+      "old_prior_selection_plan_sha256": "d9c942080950f160b1223e87ed2173a0819ec1ca2b7c2ba7696c2d7c24d962f9",
+      "old_summary_sha256": "e808be561bbc96f6391fa0c36a3f002cde679fdc8d51523ff98d2437ffc813f6",
+      "pocket_cases_tsv_exact": true,
+      "pocket_clusters_tsv_exact": true,
+      "pocket_controls_tsv_exact": true,
+      "pocket_hits_tsv_exact": true
+    },
+    "hit_call_counts": {
+      "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 38,
+      "INDETERMINATE_WEAK_DOMAIN_POCKET": 2,
+      "NONCONTACT_CANDIDATE_CHAIN": 1,
+      "PARTIAL_DOMAIN_POCKET_OVERLAP": 9,
+      "SUPPORTED_DOMAIN_POCKET_OVERLAP": 16,
+      "UNRESOLVED_DATA": 210,
+      "WEAK_DOMAIN_NO_POCKET_SUPPORT": 155
+    },
+    "losing_all_members_primary_clusters": 49,
+    "old_control_failures": [
+      {
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "group": "positive_homolog",
+        "observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+        "pair_id": "P_02"
+      },
+      {
+        "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+        "group": "positive_homolog",
+        "observed_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+        "pair_id": "P_03"
+      }
+    ],
+    "old_control_n_gate_pass": 11,
+    "old_control_pair_count": 13,
+    "old_control_panel_gate_pass": false,
+    "unresolved_reason_counts": {
+      "prior_selection_failed:no_eligible_prior_ligand_in_structure": 12,
+      "prior_selection_failed:no_prior_chain_matches_reference_full_sequence": 198
+    }
+  },
+  "claim_labels": {
+    "alternative_prior_evaluation": "exhaustive_over_2179_mapped_alternatives_only",
+    "baseline_preservation": "exact_reproduction_verified",
+    "new_control_gate": "failed_reported",
+    "old_control_gate": "failed_preserved_unchanged",
+    "p02_p03": "diagnostic_only_no_reclassification",
+    "sealing_training_inference_docking": "forbidden_unchanged"
+  },
+  "handoff_alias": {
+    "filename": "pocket_audit_summary.json",
+    "note": "Supplementary identical copy of followup_summary.json for central handoff; the pre-registered planned file remains followup_summary.json and no pre-registered rule changed."
+  },
+  "limitations": [
+    "Alternative evaluation covers exactly the 2179 pre-registered mapped alternative PDB IDs (3529 ref-alt and 7233 hit-alt pairs); it is not a general prior-universe or alternate-binding-mode proof.",
+    "Missing/unparseable structures, chain/ligand mapping failures, and absent coordinates remain UNRESOLVED/UNKNOWN; no sequence or coordinate substitution was performed.",
+    "The new control panel is small (9 pairs); reported intervals are two-sided 95% Clopper-Pearson exact intervals, not population FDR control.",
+    "Tolerant chain mapping and best/worst-evidence summaries are sensitivity-only and never replace the pre-registered strict representative evaluation.",
+    "This follow-up preserves the non-sealing guard and does not authorize training, inference, docking, vault access, or claim updates."
+  ],
+  "new_controls": {
+    "combined_descriptive_only": {
+      "n_gate_pass": 19,
+      "n_pairs": 22,
+      "note": "descriptive only; the pre-registered follow-up gate is the new 9-pair panel alone, and old 13-pair panel remains failed",
+      "overall_interval_95": {
+        "lower_95": 0.6508779027425919,
+        "proportion": 0.8636363636363636,
+        "successes": 19,
+        "trials": 22,
+        "upper_95": 0.9709441488712534,
+        "zero_event_rule": false
+      }
+    },
+    "new_panel": {
+      "by_group": {
+        "domain_matched_pocket_discordant_negative": {
+          "call_counts": {
+            "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 1,
+            "WEAK_DOMAIN_NO_POCKET_SUPPORT": 1
+          },
+          "expected_matches": 1,
+          "gate_pass_interval": {
+            "lower_95": 0.01257911709342505,
+            "proportion": 0.5,
+            "successes": 1,
+            "trials": 2,
+            "upper_95": 0.9874208829065749,
+            "zero_event_rule": false
+          },
+          "n": 2,
+          "successes": 1
+        },
+        "nonhomolog_negative": {
+          "call_counts": {
+            "NO_DOMAIN_HIT": 2
+          },
+          "expected_matches": 2,
+          "gate_pass_interval": {
+            "lower_95": 0.15811388300841897,
+            "proportion": 1.0,
+            "successes": 2,
+            "trials": 2,
+            "upper_95": 1.0,
+            "zero_event_rule": false
+          },
+          "n": 2,
+          "successes": 2
+        },
+        "positive_homolog": {
+          "call_counts": {
+            "SUPPORTED_DOMAIN_POCKET_OVERLAP": 5
+          },
+          "expected_matches": 5,
+          "gate_pass_interval": {
+            "lower_95": 0.4781762498950185,
+            "proportion": 1.0,
+            "successes": 5,
+            "trials": 5,
+            "upper_95": 1.0,
+            "zero_event_rule": false
+          },
+          "n": 5,
+          "successes": 5
+        }
+      },
+      "disjointness": {
+        "all_new_control_pdbs_disjoint_from_2179_alt_prior_pdbs": true,
+        "all_new_control_pdbs_disjoint_from_24_old_control_pdbs": true,
+        "all_new_control_pdbs_disjoint_from_266_reference_mapped_prior_id_set": true,
+        "all_new_control_pdbs_disjoint_from_review_97": true,
+        "n_review_pdbs": 97,
+        "new_control_pdb_count": 18
+      },
+      "failures": [
+        {
+          "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+          "group": "domain_matched_pocket_discordant_negative",
+          "observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "pair_id": "N_10",
+          "unresolved_reason": null
+        }
+      ],
+      "n_gate_pass": 8,
+      "n_pairs": 9,
+      "overall_interval_95": {
+        "lower_95": 0.517503485082663,
+        "proportion": 0.8888888888888888,
+        "successes": 8,
+        "trials": 9,
+        "upper_95": 0.9971908632534008,
+        "zero_event_rule": false
+      },
+      "pre_registered_gate_pass": false
+    },
+    "old_panel_preserved": {
+      "failures": [
+        {
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "group": "positive_homolog",
+          "observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "pair_id": "P_02"
+        },
+        {
+          "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "group": "positive_homolog",
+          "observed_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "pair_id": "P_03"
+        }
+      ],
+      "gate_pass": false,
+      "n_gate_pass": 11,
+      "n_pairs": 13,
+      "overall_interval_95": {
+        "lower_95": 0.5455289443234422,
+        "proportion": 0.8461538461538461,
+        "successes": 11,
+        "trials": 13,
+        "upper_95": 0.9807933280174715,
+        "zero_event_rule": false
+      }
+    }
+  },
+  "non_sealing_guard": {
+    "G4_STATUS": "BLOCKED",
+    "G6_STATUS": "BLOCKED",
+    "STAGE2_TRAINING_AUTHORIZED": false,
+    "claim_flags": {
+      "calibrated": false,
+      "claim_safe": false,
+      "product_qualified": false,
+      "scientific_validity_green": false,
+      "scientifically_validated": false
+    },
+    "locked_v1_exists": false,
+    "locked_v1_path": "/home/betelgeuze/.betelgeuze/sealed_r5_vault/locked_v1",
+    "non_sealing_audit_only": true,
+    "vault_sealed": false
+  },
+  "output_files": [
+    "pre_registration.json",
+    "followup_summary.json",
+    "alternative_hit_results.tsv",
+    "alternative_reference_alt_results.tsv",
+    "updated_hit_calls.tsv",
+    "updated_case_results.tsv",
+    "updated_cluster_results.tsv",
+    "new_control_results.tsv",
+    "control_ligand_positions.tsv",
+    "p02_p03_diagnostics.tsv",
+    "p02_p03_diagnostics.json",
+    "REPORT.ko.md"
+  ],
+  "output_hashes": {
+    "REPORT.ko.md": "7a5b24aa8b607f10436809109417b484c55cf9f5fd2df2c32175e0fd9011e923",
+    "alternative_hit_results.tsv": "54746f3c60a45f5768b1432e4635ec2c261246a97a07e2708036703144962adc",
+    "alternative_reference_alt_results.tsv": "9df1ae07dbf4b9aef546630e9a83b44f0236b3408b9d8c33898b113d36e8ce5a",
+    "control_ligand_positions.tsv": "e80390aeca2fc99b920ef6c43434209fc1ca10df509e9479919b8c9174632eb8",
+    "new_control_results.tsv": "dc72e483c6bf26d73ff3c76bbc316341b0d054c1eb41a771bf31381717e4c9ff",
+    "p02_p03_diagnostics.json": "3edd519a6ae1642274e4b0b2847e6266388d2fe01ca99e4c4714fbe42025a611",
+    "p02_p03_diagnostics.tsv": "30be1862a67459db0b58c85558335bae163c86cdfada26f0c45a52b349c8d32f",
+    "pre_registration.json": "e64afc52ad014388fc36f6aec3d406e924c11466ddb31c4cdf4d2e8ee4ac98d1",
+    "updated_case_results.tsv": "46c68f595b7df95e9f76db9df87c62e9b1717fb528d461e1ead5dad7e585fbe5",
+    "updated_cluster_results.tsv": "ff5b90623c6bfe991b245b5e2615d4915090b811d15edb680c7b539d08d324a0",
+    "updated_hit_calls.tsv": "106c452f4a8460a153a228fd4ee3d9b0d05d002c636ee5926a0a7c920e70962d"
+  },
+  "p02_p03_diagnostics": {
+    "P_02": {
+      "baseline_reproduction": {
+        "metrics_match": true,
+        "old_expected_call_matches": true,
+        "old_observed_call_matches": true,
+        "pair_id": "P_02"
+      },
+      "diagnostic_conclusion": "The old primary pair MTX vs NAP reproduces the observed PARTIAL_DOMAIN_POCKET_OVERLAP; FOL is an alternative eligible ligand in the same old-selected reference chain and its diagnostic overlap is reported separately. No primary call is changed and no ligand substitution is made.",
+      "n_boundary_grid": 0,
+      "n_grid_calls_supported": 0,
+      "n_pair_results": 2,
+      "old_expected_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "old_observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "query_pdb": "4DFR",
+      "reference_pdb": "1RX2"
+    },
+    "P_03": {
+      "baseline_reproduction": {
+        "metrics_match": true,
+        "old_domain_support_matches": true,
+        "old_observed_call_matches": true,
+        "pair_id": "P_03"
+      },
+      "diagnostic_conclusion": "The old primary pair AQ4 vs AQ4 reproduces the observed INDETERMINATE_WEAK_DOMAIN_POCKET because CA RMSD exceeds the 4.0 A primary threshold while pocket overlap is high. The pre-registered boundary grid is diagnostic only; no threshold is changed and no primary reclassification is made.",
+      "n_boundary_grid": 18,
+      "n_grid_calls_supported": 6,
+      "n_pair_results": 1,
+      "old_expected_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "old_observed_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+      "query_pdb": "1M17",
+      "reference_pdb": "4HJO"
+    }
+  },
+  "pre_registration": {
+    "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/pre_registration.json",
+    "sha256": "e64afc52ad014388fc36f6aec3d406e924c11466ddb31c4cdf4d2e8ee4ac98d1"
+  },
+  "reproducibility": {
+    "command": "python3 benchmarks/docking_search_v2/step11_stage2_5_1_w2_followup.py",
+    "large_cache": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_1/w2",
+    "pre_registration_sha256": "e64afc52ad014388fc36f6aec3d406e924c11466ddb31c4cdf4d2e8ee4ac98d1",
+    "protocol_sha256": "2af45af5fc5e18be81229c8b41536f91001cdf5a2ce684d9184b4f1b7bd4f0d3",
+    "source_caches": {
+      "alt_cif_dir": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_1/w2/prior_cif",
+      "control_cif_dir": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_1/w2/control_cif",
+      "old_cache_root": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5/w2"
+    }
+  },
+  "schema_id": "betelgeuze.step11_stage2_5_1_w2_followup_summary/1.0.0",
+  "stage": "STEP11_STAGE2_5_1_W2_FOLLOWUP_ALTERNATIVE_PRIOR_AND_CONTROL_REMEDIATION_AUDIT",
+  "updated_results": {
+    "baseline": {
+      "case_call_distribution": {
+        "intervals_95": {
+          "EVALUATED_NO_SUPPORTED_OVERLAP": {
+            "lower_95": 0.2377568466569484,
+            "proportion": 0.32989690721649484,
+            "successes": 32,
+            "trials": 97,
+            "upper_95": 0.4327408563773423,
+            "zero_event_rule": false
+          },
+          "INDETERMINATE_OVERLAP": {
+            "lower_95": 0.016946501884193794,
+            "proportion": 0.05154639175257732,
+            "successes": 5,
+            "trials": 97,
+            "upper_95": 0.11620330341903198,
+            "zero_event_rule": false
+          },
+          "NONCONTACT_CHAIN_ONLY": {
+            "lower_95": 0.0,
+            "proportion": 0.0,
+            "successes": 0,
+            "trials": 97,
+            "upper_95": 0.03731563690873607,
+            "zero_event_rule": true
+          },
+          "SUPPORTED_OVERLAP": {
+            "lower_95": 0.02950516545735962,
+            "proportion": 0.07216494845360824,
+            "successes": 7,
+            "trials": 97,
+            "upper_95": 0.14304845576806904,
+            "zero_event_rule": false
+          },
+          "UNRESOLVED": {
+            "lower_95": 0.4420816835642214,
+            "proportion": 0.5463917525773195,
+            "successes": 53,
+            "trials": 97,
+            "upper_95": 0.6477927327303705,
+            "zero_event_rule": false
+          }
+        },
+        "raw_counts": {
+          "EVALUATED_NO_SUPPORTED_OVERLAP": 32,
+          "INDETERMINATE_OVERLAP": 5,
+          "NONCONTACT_CHAIN_ONLY": 0,
+          "SUPPORTED_OVERLAP": 7,
+          "UNRESOLVED": 53
+        },
+        "total": 97
+      },
+      "hit_call_distribution": {
+        "intervals_95": {
+          "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": {
+            "lower_95": 0.0631474886414869,
+            "proportion": 0.08816705336426914,
+            "successes": 38,
+            "trials": 431,
+            "upper_95": 0.1190073536437758,
+            "zero_event_rule": false
+          },
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": {
+            "lower_95": 0.000562465346102037,
+            "proportion": 0.004640371229698376,
+            "successes": 2,
+            "trials": 431,
+            "upper_95": 0.01666132312935354,
+            "zero_event_rule": false
+          },
+          "NONCONTACT_CANDIDATE_CHAIN": {
+            "lower_95": 5.8740288606347944e-05,
+            "proportion": 0.002320185614849188,
+            "successes": 1,
+            "trials": 431,
+            "upper_95": 0.012858894773719624,
+            "zero_event_rule": false
+          },
+          "NO_DOMAIN_HIT": {
+            "lower_95": 0.0,
+            "proportion": 0.0,
+            "successes": 0,
+            "trials": 431,
+            "upper_95": 0.008522362060695819,
+            "zero_event_rule": true
+          },
+          "PARTIAL_DOMAIN_POCKET_OVERLAP": {
+            "lower_95": 0.009591826966560637,
+            "proportion": 0.02088167053364269,
+            "successes": 9,
+            "trials": 431,
+            "upper_95": 0.03926866313651343,
+            "zero_event_rule": false
+          },
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": {
+            "lower_95": 0.02136519203512583,
+            "proportion": 0.037122969837587005,
+            "successes": 16,
+            "trials": 431,
+            "upper_95": 0.05958648898563634,
+            "zero_event_rule": false
+          },
+          "UNRESOLVED_DATA": {
+            "lower_95": 0.4391183398149446,
+            "proportion": 0.4872389791183295,
+            "successes": 210,
+            "trials": 431,
+            "upper_95": 0.5355359259283772,
+            "zero_event_rule": false
+          },
+          "WEAK_DOMAIN_NO_POCKET_SUPPORT": {
+            "lower_95": 0.3142628876214723,
+            "proportion": 0.35962877030162416,
+            "successes": 155,
+            "trials": 431,
+            "upper_95": 0.40693649963323814,
+            "zero_event_rule": false
+          }
+        },
+        "raw_counts": {
+          "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 38,
+          "INDETERMINATE_WEAK_DOMAIN_POCKET": 2,
+          "NONCONTACT_CANDIDATE_CHAIN": 1,
+          "NO_DOMAIN_HIT": 0,
+          "PARTIAL_DOMAIN_POCKET_OVERLAP": 9,
+          "SUPPORTED_DOMAIN_POCKET_OVERLAP": 16,
+          "UNRESOLVED_DATA": 210,
+          "WEAK_DOMAIN_NO_POCKET_SUPPORT": 155
+        },
+        "total": 431
+      },
+      "n_affected_primary_clusters": 53,
+      "n_clusters_all_cases_resolved_no_supported": 16,
+      "n_clusters_any_supported": 4,
+      "n_clusters_any_unresolved": 30,
+      "n_clusters_losing_all_members": 49
+    },
+    "scenario_cluster_summary": {
+      "best_evidence": {
+        "intervals_95": {
+          "indeterminate": {
+            "lower_95": 0.03134680572865309,
+            "proportion": 0.09433962264150944,
+            "successes": 5,
+            "trials": 53,
+            "upper_95": 0.20658532500501053,
+            "zero_event_rule": false
+          },
+          "resolved_no_supported": {
+            "lower_95": 0.19918664683163417,
+            "proportion": 0.32075471698113206,
+            "successes": 17,
+            "trials": 53,
+            "upper_95": 0.4631612287715606,
+            "zero_event_rule": false
+          },
+          "supported": {
+            "lower_95": 0.03134680572865309,
+            "proportion": 0.09433962264150944,
+            "successes": 5,
+            "trials": 53,
+            "upper_95": 0.20658532500501053,
+            "zero_event_rule": false
+          },
+          "unresolved": {
+            "lower_95": 0.35061843971063966,
+            "proportion": 0.49056603773584906,
+            "successes": 26,
+            "trials": 53,
+            "upper_95": 0.6316046060317981,
+            "zero_event_rule": false
+          }
+        },
+        "raw_counts": {
+          "indeterminate": 5,
+          "resolved_no_supported": 17,
+          "supported": 5,
+          "unresolved": 26
+        },
+        "total": 53
+      },
+      "representative": {
+        "intervals_95": {
+          "indeterminate": {
+            "lower_95": 0.04269639493627369,
+            "proportion": 0.11320754716981132,
+            "successes": 6,
+            "trials": 53,
+            "upper_95": 0.23028991637086313,
+            "zero_event_rule": false
+          },
+          "resolved_no_supported": {
+            "lower_95": 0.19918664683163417,
+            "proportion": 0.32075471698113206,
+            "successes": 17,
+            "trials": 53,
+            "upper_95": 0.4631612287715606,
+            "zero_event_rule": false
+          },
+          "supported": {
+            "lower_95": 0.020946031439044985,
+            "proportion": 0.07547169811320754,
+            "successes": 4,
+            "trials": 53,
+            "upper_95": 0.18210783638486017,
+            "zero_event_rule": false
+          },
+          "unresolved": {
+            "lower_95": 0.35061843971063966,
+            "proportion": 0.49056603773584906,
+            "successes": 26,
+            "trials": 53,
+            "upper_95": 0.6316046060317981,
+            "zero_event_rule": false
+          }
+        },
+        "raw_counts": {
+          "indeterminate": 6,
+          "resolved_no_supported": 17,
+          "supported": 4,
+          "unresolved": 26
+        },
+        "total": 53
+      },
+      "tolerant_best_evidence": {
+        "intervals_95": {
+          "indeterminate": {
+            "lower_95": 0.03134680572865309,
+            "proportion": 0.09433962264150944,
+            "successes": 5,
+            "trials": 53,
+            "upper_95": 0.20658532500501053,
+            "zero_event_rule": false
+          },
+          "resolved_no_supported": {
+            "lower_95": 0.23143094687129986,
+            "proportion": 0.3584905660377358,
+            "successes": 19,
+            "trials": 53,
+            "upper_95": 0.5019667760094333,
+            "zero_event_rule": false
+          },
+          "supported": {
+            "lower_95": 0.03134680572865309,
+            "proportion": 0.09433962264150944,
+            "successes": 5,
+            "trials": 53,
+            "upper_95": 0.20658532500501053,
+            "zero_event_rule": false
+          },
+          "unresolved": {
+            "lower_95": 0.3156152838640986,
+            "proportion": 0.4528301886792453,
+            "successes": 24,
+            "trials": 53,
+            "upper_95": 0.5955017082732814,
+            "zero_event_rule": false
+          }
+        },
+        "raw_counts": {
+          "indeterminate": 5,
+          "resolved_no_supported": 19,
+          "supported": 5,
+          "unresolved": 24
+        },
+        "total": 53
+      },
+      "worst_evidence": {
+        "intervals_95": {
+          "indeterminate": {
+            "lower_95": 0.020946031439044985,
+            "proportion": 0.07547169811320754,
+            "successes": 4,
+            "trials": 53,
+            "upper_95": 0.18210783638486017,
+            "zero_event_rule": false
+          },
+          "resolved_no_supported": {
+            "lower_95": 0.18340201618215216,
+            "proportion": 0.3018867924528302,
+            "successes": 16,
+            "trials": 53,
+            "upper_95": 0.44343401583957703,
+            "zero_event_rule": false
+          },
+          "supported": {
+            "lower_95": 0.020946031439044985,
+            "proportion": 0.07547169811320754,
+            "successes": 4,
+            "trials": 53,
+            "upper_95": 0.18210783638486017,
+            "zero_event_rule": false
+          },
+          "unresolved": {
+            "lower_95": 0.40449829172671853,
+            "proportion": 0.5471698113207547,
+            "successes": 29,
+            "trials": 53,
+            "upper_95": 0.6843847161359013,
+            "zero_event_rule": false
+          }
+        },
+        "raw_counts": {
+          "indeterminate": 4,
+          "resolved_no_supported": 16,
+          "supported": 4,
+          "unresolved": 29
+        },
+        "total": 53
+      }
+    },
+    "scenarios": {
+      "best_evidence": {
+        "case_call_distribution": {
+          "intervals_95": {
+            "EVALUATED_NO_SUPPORTED_OVERLAP": {
+              "lower_95": 0.24704118276814296,
+              "proportion": 0.3402061855670103,
+              "successes": 33,
+              "trials": 97,
+              "upper_95": 0.44342158376059115,
+              "zero_event_rule": false
+            },
+            "INDETERMINATE_OVERLAP": {
+              "lower_95": 0.04330957266983088,
+              "proportion": 0.09278350515463918,
+              "successes": 9,
+              "trials": 97,
+              "upper_95": 0.16883618943899065,
+              "zero_event_rule": false
+            },
+            "NONCONTACT_CHAIN_ONLY": {
+              "lower_95": 0.0,
+              "proportion": 0.0,
+              "successes": 0,
+              "trials": 97,
+              "upper_95": 0.03731563690873607,
+              "zero_event_rule": true
+            },
+            "SUPPORTED_OVERLAP": {
+              "lower_95": 0.036280249820163264,
+              "proportion": 0.08247422680412371,
+              "successes": 8,
+              "trials": 97,
+              "upper_95": 0.1560526968026658,
+              "zero_event_rule": false
+            },
+            "UNRESOLVED": {
+              "lower_95": 0.38179339353674163,
+              "proportion": 0.4845360824742268,
+              "successes": 47,
+              "trials": 97,
+              "upper_95": 0.5882482462766228,
+              "zero_event_rule": false
+            }
+          },
+          "raw_counts": {
+            "EVALUATED_NO_SUPPORTED_OVERLAP": 33,
+            "INDETERMINATE_OVERLAP": 9,
+            "NONCONTACT_CHAIN_ONLY": 0,
+            "SUPPORTED_OVERLAP": 8,
+            "UNRESOLVED": 47
+          },
+          "total": 97
+        },
+        "changed_cases": [
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "6FKD",
+            "updated_case_call": "SUPPORTED_OVERLAP"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "6KGO",
+            "updated_case_call": "INDETERMINATE_OVERLAP"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "6KGP",
+            "updated_case_call": "INDETERMINATE_OVERLAP"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "6KGQ",
+            "updated_case_call": "INDETERMINATE_OVERLAP"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "6KGR",
+            "updated_case_call": "INDETERMINATE_OVERLAP"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "9O26",
+            "updated_case_call": "EVALUATED_NO_SUPPORTED_OVERLAP"
+          }
+        ],
+        "cluster_statistics": {
+          "delta_clusters_all_resolved_no_supported_vs_baseline": 1,
+          "delta_clusters_any_supported_vs_baseline": 1,
+          "n_affected_primary_clusters": 53,
+          "n_clusters_all_cases_resolved_no_supported": 17,
+          "n_clusters_any_indeterminate": 6,
+          "n_clusters_any_supported": 5,
+          "n_clusters_any_unresolved": 27
+        },
+        "hit_call_distribution": {
+          "intervals_95": {
+            "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": {
+              "lower_95": 0.0631474886414869,
+              "proportion": 0.08816705336426914,
+              "successes": 38,
+              "trials": 431,
+              "upper_95": 0.1190073536437758,
+              "zero_event_rule": false
+            },
+            "INDETERMINATE_WEAK_DOMAIN_POCKET": {
+              "lower_95": 0.0025343149017281936,
+              "proportion": 0.009280742459396751,
+              "successes": 4,
+              "trials": 431,
+              "upper_95": 0.023590800075366406,
+              "zero_event_rule": false
+            },
+            "NONCONTACT_CANDIDATE_CHAIN": {
+              "lower_95": 5.8740288606347944e-05,
+              "proportion": 0.002320185614849188,
+              "successes": 1,
+              "trials": 431,
+              "upper_95": 0.012858894773719624,
+              "zero_event_rule": false
+            },
+            "NO_DOMAIN_HIT": {
+              "lower_95": 0.0,
+              "proportion": 0.0,
+              "successes": 0,
+              "trials": 431,
+              "upper_95": 0.008522362060695819,
+              "zero_event_rule": true
+            },
+            "PARTIAL_DOMAIN_POCKET_OVERLAP": {
+              "lower_95": 0.032261915039519924,
+              "proportion": 0.05104408352668213,
+              "successes": 22,
+              "trials": 431,
+              "upper_95": 0.0762640538898125,
+              "zero_event_rule": false
+            },
+            "SUPPORTED_DOMAIN_POCKET_OVERLAP": {
+              "lower_95": 0.032261915039519924,
+              "proportion": 0.05104408352668213,
+              "successes": 22,
+              "trials": 431,
+              "upper_95": 0.0762640538898125,
+              "zero_event_rule": false
+            },
+            "UNRESOLVED_DATA": {
+              "lower_95": 0.3865197619504367,
+              "proportion": 0.43387470997679817,
+              "successes": 187,
+              "trials": 431,
+              "upper_95": 0.48214348989978034,
+              "zero_event_rule": false
+            },
+            "WEAK_DOMAIN_NO_POCKET_SUPPORT": {
+              "lower_95": 0.3187459739373547,
+              "proportion": 0.3642691415313225,
+              "successes": 157,
+              "trials": 431,
+              "upper_95": 0.41166979721762975,
+              "zero_event_rule": false
+            }
+          },
+          "raw_counts": {
+            "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 38,
+            "INDETERMINATE_WEAK_DOMAIN_POCKET": 4,
+            "NONCONTACT_CANDIDATE_CHAIN": 1,
+            "NO_DOMAIN_HIT": 0,
+            "PARTIAL_DOMAIN_POCKET_OVERLAP": 22,
+            "SUPPORTED_DOMAIN_POCKET_OVERLAP": 22,
+            "UNRESOLVED_DATA": 187,
+            "WEAK_DOMAIN_NO_POCKET_SUPPORT": 157
+          },
+          "total": 431
+        },
+        "n_baseline_unresolved_cases_now_resolved": 6,
+        "n_baseline_unresolved_hits_now_resolved": 23,
+        "n_cases_changed_from_baseline": 6,
+        "n_hits_changed_from_baseline": 23
+      },
+      "representative": {
+        "case_call_distribution": {
+          "intervals_95": {
+            "EVALUATED_NO_SUPPORTED_OVERLAP": {
+              "lower_95": 0.24704118276814296,
+              "proportion": 0.3402061855670103,
+              "successes": 33,
+              "trials": 97,
+              "upper_95": 0.44342158376059115,
+              "zero_event_rule": false
+            },
+            "INDETERMINATE_OVERLAP": {
+              "lower_95": 0.05055528636635584,
+              "proportion": 0.10309278350515463,
+              "successes": 10,
+              "trials": 97,
+              "upper_95": 0.18142885333696318,
+              "zero_event_rule": false
+            },
+            "NONCONTACT_CHAIN_ONLY": {
+              "lower_95": 0.0,
+              "proportion": 0.0,
+              "successes": 0,
+              "trials": 97,
+              "upper_95": 0.03731563690873607,
+              "zero_event_rule": true
+            },
+            "SUPPORTED_OVERLAP": {
+              "lower_95": 0.02950516545735962,
+              "proportion": 0.07216494845360824,
+              "successes": 7,
+              "trials": 97,
+              "upper_95": 0.14304845576806904,
+              "zero_event_rule": false
+            },
+            "UNRESOLVED": {
+              "lower_95": 0.38179339353674163,
+              "proportion": 0.4845360824742268,
+              "successes": 47,
+              "trials": 97,
+              "upper_95": 0.5882482462766228,
+              "zero_event_rule": false
+            }
+          },
+          "raw_counts": {
+            "EVALUATED_NO_SUPPORTED_OVERLAP": 33,
+            "INDETERMINATE_OVERLAP": 10,
+            "NONCONTACT_CHAIN_ONLY": 0,
+            "SUPPORTED_OVERLAP": 7,
+            "UNRESOLVED": 47
+          },
+          "total": 97
+        },
+        "changed_cases": [
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "6FKD",
+            "updated_case_call": "INDETERMINATE_OVERLAP"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "6KGO",
+            "updated_case_call": "INDETERMINATE_OVERLAP"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "6KGP",
+            "updated_case_call": "INDETERMINATE_OVERLAP"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "6KGQ",
+            "updated_case_call": "INDETERMINATE_OVERLAP"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "6KGR",
+            "updated_case_call": "INDETERMINATE_OVERLAP"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "9O26",
+            "updated_case_call": "EVALUATED_NO_SUPPORTED_OVERLAP"
+          }
+        ],
+        "cluster_statistics": {
+          "delta_clusters_all_resolved_no_supported_vs_baseline": 1,
+          "delta_clusters_any_supported_vs_baseline": 0,
+          "n_affected_primary_clusters": 53,
+          "n_clusters_all_cases_resolved_no_supported": 17,
+          "n_clusters_any_indeterminate": 7,
+          "n_clusters_any_supported": 4,
+          "n_clusters_any_unresolved": 27
+        },
+        "hit_call_distribution": {
+          "intervals_95": {
+            "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": {
+              "lower_95": 0.0631474886414869,
+              "proportion": 0.08816705336426914,
+              "successes": 38,
+              "trials": 431,
+              "upper_95": 0.1190073536437758,
+              "zero_event_rule": false
+            },
+            "INDETERMINATE_WEAK_DOMAIN_POCKET": {
+              "lower_95": 0.0025343149017281936,
+              "proportion": 0.009280742459396751,
+              "successes": 4,
+              "trials": 431,
+              "upper_95": 0.023590800075366406,
+              "zero_event_rule": false
+            },
+            "NONCONTACT_CANDIDATE_CHAIN": {
+              "lower_95": 5.8740288606347944e-05,
+              "proportion": 0.002320185614849188,
+              "successes": 1,
+              "trials": 431,
+              "upper_95": 0.012858894773719624,
+              "zero_event_rule": false
+            },
+            "NO_DOMAIN_HIT": {
+              "lower_95": 0.0,
+              "proportion": 0.0,
+              "successes": 0,
+              "trials": 431,
+              "upper_95": 0.008522362060695819,
+              "zero_event_rule": true
+            },
+            "PARTIAL_DOMAIN_POCKET_OVERLAP": {
+              "lower_95": 0.03412544392458057,
+              "proportion": 0.05336426914153132,
+              "successes": 23,
+              "trials": 431,
+              "upper_95": 0.0789991858196712,
+              "zero_event_rule": false
+            },
+            "SUPPORTED_DOMAIN_POCKET_OVERLAP": {
+              "lower_95": 0.030410364692935805,
+              "proportion": 0.048723897911832945,
+              "successes": 21,
+              "trials": 431,
+              "upper_95": 0.0735176243204231,
+              "zero_event_rule": false
+            },
+            "UNRESOLVED_DATA": {
+              "lower_95": 0.3865197619504367,
+              "proportion": 0.43387470997679817,
+              "successes": 187,
+              "trials": 431,
+              "upper_95": 0.48214348989978034,
+              "zero_event_rule": false
+            },
+            "WEAK_DOMAIN_NO_POCKET_SUPPORT": {
+              "lower_95": 0.3187459739373547,
+              "proportion": 0.3642691415313225,
+              "successes": 157,
+              "trials": 431,
+              "upper_95": 0.41166979721762975,
+              "zero_event_rule": false
+            }
+          },
+          "raw_counts": {
+            "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 38,
+            "INDETERMINATE_WEAK_DOMAIN_POCKET": 4,
+            "NONCONTACT_CANDIDATE_CHAIN": 1,
+            "NO_DOMAIN_HIT": 0,
+            "PARTIAL_DOMAIN_POCKET_OVERLAP": 23,
+            "SUPPORTED_DOMAIN_POCKET_OVERLAP": 21,
+            "UNRESOLVED_DATA": 187,
+            "WEAK_DOMAIN_NO_POCKET_SUPPORT": 157
+          },
+          "total": 431
+        },
+        "n_baseline_unresolved_cases_now_resolved": 6,
+        "n_baseline_unresolved_hits_now_resolved": 23,
+        "n_cases_changed_from_baseline": 6,
+        "n_hits_changed_from_baseline": 23
+      },
+      "tolerant_best_evidence": {
+        "case_call_distribution": {
+          "intervals_95": {
+            "EVALUATED_NO_SUPPORTED_OVERLAP": {
+              "lower_95": 0.26575534987335897,
+              "proportion": 0.36082474226804123,
+              "successes": 35,
+              "trials": 97,
+              "upper_95": 0.46464039760762893,
+              "zero_event_rule": false
+            },
+            "INDETERMINATE_OVERLAP": {
+              "lower_95": 0.04330957266983088,
+              "proportion": 0.09278350515463918,
+              "successes": 9,
+              "trials": 97,
+              "upper_95": 0.16883618943899065,
+              "zero_event_rule": false
+            },
+            "NONCONTACT_CHAIN_ONLY": {
+              "lower_95": 0.0002609742700242055,
+              "proportion": 0.010309278350515464,
+              "successes": 1,
+              "trials": 97,
+              "upper_95": 0.056104154105091876,
+              "zero_event_rule": false
+            },
+            "SUPPORTED_OVERLAP": {
+              "lower_95": 0.04330957266983088,
+              "proportion": 0.09278350515463918,
+              "successes": 9,
+              "trials": 97,
+              "upper_95": 0.16883618943899065,
+              "zero_event_rule": false
+            },
+            "UNRESOLVED": {
+              "lower_95": 0.3424286726840991,
+              "proportion": 0.44329896907216493,
+              "successes": 43,
+              "trials": 97,
+              "upper_95": 0.5477252734874093,
+              "zero_event_rule": false
+            }
+          },
+          "raw_counts": {
+            "EVALUATED_NO_SUPPORTED_OVERLAP": 35,
+            "INDETERMINATE_OVERLAP": 9,
+            "NONCONTACT_CHAIN_ONLY": 1,
+            "SUPPORTED_OVERLAP": 9,
+            "UNRESOLVED": 43
+          },
+          "total": 97
+        },
+        "changed_cases": [
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "6FKD",
+            "updated_case_call": "SUPPORTED_OVERLAP"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "6HLP",
+            "updated_case_call": "SUPPORTED_OVERLAP"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "6KGO",
+            "updated_case_call": "INDETERMINATE_OVERLAP"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "6KGP",
+            "updated_case_call": "INDETERMINATE_OVERLAP"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "6KGQ",
+            "updated_case_call": "INDETERMINATE_OVERLAP"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "6KGR",
+            "updated_case_call": "INDETERMINATE_OVERLAP"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "6MYO",
+            "updated_case_call": "NONCONTACT_CHAIN_ONLY"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "9H04",
+            "updated_case_call": "EVALUATED_NO_SUPPORTED_OVERLAP"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "9H06",
+            "updated_case_call": "EVALUATED_NO_SUPPORTED_OVERLAP"
+          },
+          {
+            "baseline_case_call": "UNRESOLVED",
+            "pdb_id": "9O26",
+            "updated_case_call": "EVALUATED_NO_SUPPORTED_OVERLAP"
+          }
+        ],
+        "cluster_statistics": {
+          "delta_clusters_all_resolved_no_supported_vs_baseline": 3,
+          "delta_clusters_any_supported_vs_baseline": 1,
+          "n_affected_primary_clusters": 53,
+          "n_clusters_all_cases_resolved_no_supported": 19,
+          "n_clusters_any_indeterminate": 6,
+          "n_clusters_any_supported": 5,
+          "n_clusters_any_unresolved": 24
+        },
+        "hit_call_distribution": {
+          "intervals_95": {
+            "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": {
+              "lower_95": 0.0631474886414869,
+              "proportion": 0.08816705336426914,
+              "successes": 38,
+              "trials": 431,
+              "upper_95": 0.1190073536437758,
+              "zero_event_rule": false
+            },
+            "INDETERMINATE_WEAK_DOMAIN_POCKET": {
+              "lower_95": 0.04939021575340195,
+              "proportion": 0.07192575406032482,
+              "successes": 31,
+              "trials": 431,
+              "upper_95": 0.10054158423416225,
+              "zero_event_rule": false
+            },
+            "NONCONTACT_CANDIDATE_CHAIN": {
+              "lower_95": 0.000562465346102037,
+              "proportion": 0.004640371229698376,
+              "successes": 2,
+              "trials": 431,
+              "upper_95": 0.01666132312935354,
+              "zero_event_rule": false
+            },
+            "NO_DOMAIN_HIT": {
+              "lower_95": 0.0,
+              "proportion": 0.0,
+              "successes": 0,
+              "trials": 431,
+              "upper_95": 0.008522362060695819,
+              "zero_event_rule": true
+            },
+            "PARTIAL_DOMAIN_POCKET_OVERLAP": {
+              "lower_95": 0.032261915039519924,
+              "proportion": 0.05104408352668213,
+              "successes": 22,
+              "trials": 431,
+              "upper_95": 0.0762640538898125,
+              "zero_event_rule": false
+            },
+            "SUPPORTED_DOMAIN_POCKET_OVERLAP": {
+              "lower_95": 0.05721343951719048,
+              "proportion": 0.08120649651972157,
+              "successes": 35,
+              "trials": 431,
+              "upper_95": 0.11113015100798551,
+              "zero_event_rule": false
+            },
+            "UNRESOLVED_DATA": {
+              "lower_95": 0.2852363444847957,
+              "proportion": 0.3294663573085847,
+              "successes": 142,
+              "trials": 431,
+              "upper_95": 0.3760570468934794,
+              "zero_event_rule": false
+            },
+            "WEAK_DOMAIN_NO_POCKET_SUPPORT": {
+              "lower_95": 0.32772573472635186,
+              "proportion": 0.37354988399071926,
+              "successes": 161,
+              "trials": 431,
+              "upper_95": 0.4211228571047927,
+              "zero_event_rule": false
+            }
+          },
+          "raw_counts": {
+            "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 38,
+            "INDETERMINATE_WEAK_DOMAIN_POCKET": 31,
+            "NONCONTACT_CANDIDATE_CHAIN": 2,
+            "NO_DOMAIN_HIT": 0,
+            "PARTIAL_DOMAIN_POCKET_OVERLAP": 22,
+            "SUPPORTED_DOMAIN_POCKET_OVERLAP": 35,
+            "UNRESOLVED_DATA": 142,
+            "WEAK_DOMAIN_NO_POCKET_SUPPORT": 161
+          },
+          "total": 431
+        },
+        "n_baseline_unresolved_cases_now_resolved": 10,
+        "n_baseline_unresolved_hits_now_resolved": 68,
+        "n_cases_changed_from_baseline": 10,
+        "n_hits_changed_from_baseline": 68
+      },
+      "worst_evidence": {
+        "case_call_distribution": {
+          "intervals_95": {
+            "EVALUATED_NO_SUPPORTED_OVERLAP": {
+              "lower_95": 0.2377568466569484,
+              "proportion": 0.32989690721649484,
+              "successes": 32,
+              "trials": 97,
+              "upper_95": 0.4327408563773423,
+              "zero_event_rule": false
+            },
+            "INDETERMINATE_OVERLAP": {
+              "lower_95": 0.016946501884193794,
+              "proportion": 0.05154639175257732,
+              "successes": 5,
+              "trials": 97,
+              "upper_95": 0.11620330341903198,
+              "zero_event_rule": false
+            },
+            "NONCONTACT_CHAIN_ONLY": {
+              "lower_95": 0.0,
+              "proportion": 0.0,
+              "successes": 0,
+              "trials": 97,
+              "upper_95": 0.03731563690873607,
+              "zero_event_rule": true
+            },
+            "SUPPORTED_OVERLAP": {
+              "lower_95": 0.02950516545735962,
+              "proportion": 0.07216494845360824,
+              "successes": 7,
+              "trials": 97,
+              "upper_95": 0.14304845576806904,
+              "zero_event_rule": false
+            },
+            "UNRESOLVED": {
+              "lower_95": 0.4420816835642214,
+              "proportion": 0.5463917525773195,
+              "successes": 53,
+              "trials": 97,
+              "upper_95": 0.6477927327303705,
+              "zero_event_rule": false
+            }
+          },
+          "raw_counts": {
+            "EVALUATED_NO_SUPPORTED_OVERLAP": 32,
+            "INDETERMINATE_OVERLAP": 5,
+            "NONCONTACT_CHAIN_ONLY": 0,
+            "SUPPORTED_OVERLAP": 7,
+            "UNRESOLVED": 53
+          },
+          "total": 97
+        },
+        "changed_cases": [],
+        "cluster_statistics": {
+          "delta_clusters_all_resolved_no_supported_vs_baseline": 0,
+          "delta_clusters_any_supported_vs_baseline": 0,
+          "n_affected_primary_clusters": 53,
+          "n_clusters_all_cases_resolved_no_supported": 16,
+          "n_clusters_any_indeterminate": 5,
+          "n_clusters_any_supported": 4,
+          "n_clusters_any_unresolved": 30
+        },
+        "hit_call_distribution": {
+          "intervals_95": {
+            "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": {
+              "lower_95": 0.0631474886414869,
+              "proportion": 0.08816705336426914,
+              "successes": 38,
+              "trials": 431,
+              "upper_95": 0.1190073536437758,
+              "zero_event_rule": false
+            },
+            "INDETERMINATE_WEAK_DOMAIN_POCKET": {
+              "lower_95": 0.000562465346102037,
+              "proportion": 0.004640371229698376,
+              "successes": 2,
+              "trials": 431,
+              "upper_95": 0.01666132312935354,
+              "zero_event_rule": false
+            },
+            "NONCONTACT_CANDIDATE_CHAIN": {
+              "lower_95": 5.8740288606347944e-05,
+              "proportion": 0.002320185614849188,
+              "successes": 1,
+              "trials": 431,
+              "upper_95": 0.012858894773719624,
+              "zero_event_rule": false
+            },
+            "NO_DOMAIN_HIT": {
+              "lower_95": 0.0,
+              "proportion": 0.0,
+              "successes": 0,
+              "trials": 431,
+              "upper_95": 0.008522362060695819,
+              "zero_event_rule": true
+            },
+            "PARTIAL_DOMAIN_POCKET_OVERLAP": {
+              "lower_95": 0.009591826966560637,
+              "proportion": 0.02088167053364269,
+              "successes": 9,
+              "trials": 431,
+              "upper_95": 0.03926866313651343,
+              "zero_event_rule": false
+            },
+            "SUPPORTED_DOMAIN_POCKET_OVERLAP": {
+              "lower_95": 0.02136519203512583,
+              "proportion": 0.037122969837587005,
+              "successes": 16,
+              "trials": 431,
+              "upper_95": 0.05958648898563634,
+              "zero_event_rule": false
+            },
+            "UNRESOLVED_DATA": {
+              "lower_95": 0.4391183398149446,
+              "proportion": 0.4872389791183295,
+              "successes": 210,
+              "trials": 431,
+              "upper_95": 0.5355359259283772,
+              "zero_event_rule": false
+            },
+            "WEAK_DOMAIN_NO_POCKET_SUPPORT": {
+              "lower_95": 0.3142628876214723,
+              "proportion": 0.35962877030162416,
+              "successes": 155,
+              "trials": 431,
+              "upper_95": 0.40693649963323814,
+              "zero_event_rule": false
+            }
+          },
+          "raw_counts": {
+            "DOMAIN_ALIGNED_NO_POCKET_OVERLAP": 38,
+            "INDETERMINATE_WEAK_DOMAIN_POCKET": 2,
+            "NONCONTACT_CANDIDATE_CHAIN": 1,
+            "NO_DOMAIN_HIT": 0,
+            "PARTIAL_DOMAIN_POCKET_OVERLAP": 9,
+            "SUPPORTED_DOMAIN_POCKET_OVERLAP": 16,
+            "UNRESOLVED_DATA": 210,
+            "WEAK_DOMAIN_NO_POCKET_SUPPORT": 155
+          },
+          "total": 431
+        },
+        "n_baseline_unresolved_cases_now_resolved": 0,
+        "n_baseline_unresolved_hits_now_resolved": 0,
+        "n_cases_changed_from_baseline": 0,
+        "n_hits_changed_from_baseline": 0
+      }
+    }
+  }
+}

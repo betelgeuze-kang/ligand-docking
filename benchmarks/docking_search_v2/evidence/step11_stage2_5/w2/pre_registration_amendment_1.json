@@ -1,0 +1,17 @@
+{
+  "schema_id": "betelgeuze.step11_stage2_5_w2_pocket_audit_pre_registration_amendment/1.0.0",
+  "amendment": 1,
+  "amended_at_utc": "2026-12-27T12:56:30Z",
+  "original_pre_registration_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5/w2/pre_registration.json",
+  "original_pre_registration_sha256": "1bb2522cb31b19c8dfcb88a3fd22c00af16019f645a9003442cd77d4418b1824",
+  "status_before_any_borderline_structural_or_pocket_metrics": true,
+  "reason": "Clarification before running any 97-case structural/pocket calculation: a frozen domain30 hit row is indexed by its specific W3 query sequence hash. The candidate-side chain for that row must be a chain carrying that row's query sequence, not an arbitrary higher-contact chain with a different sequence. This is required to evaluate the actual candidate coordinates corresponding to the hit row. No pocket overlap, CA RMSD, contact-fraction, or case disposition has been computed yet.",
+  "replaces": {
+    "chain_and_ligand_eligibility.candidate_selected_chain": {
+      "old_text": "among candidate polymer chains whose observed/entity sequence maps to a W3 query sequence owned by the candidate PDB, choose the chain with the largest number of contact residues to the fixed candidate chosen ligand (tie: lexicographically smallest auth_asym_id). If no chain matches candidate query sequence or the candidate ligand is unresolved => UNRESOLVED_DATA. If the selected query chain has 0 contact residues to the chosen ligand, record 0 contacts: the chain-level pocket is empty (NONCONTACT_CANDIDATE_CHAIN unless unresolved).",
+      "new_text": "for each frozen hit row, the candidate query chain must carry that row's specific W3 query sequence hash (or an observed sequence mapping to it with zero non-X mismatches under the mapping rule). If multiple chains carry that query sequence, choose the chain with the largest number of contact residues to the fixed candidate chosen ligand within 5.0 A (tie: lexicographically smallest auth_asym_id). Verify that the chosen chain's W2 auth/query hash ownership is consistent with that query hash; otherwise UNRESOLVED_DATA. If no chain in the candidate CIF matches the row's query sequence, or the candidate ligand is unresolved => UNRESOLVED_DATA. If the chosen query chain has 0 contact residues to the chosen ligand, record 0 contacts and classify NONCONTACT_CANDIDATE_CHAIN (domain metrics may still be reported)."
+    }
+  },
+  "unchanged_primary_criteria": "All other pre-registered criteria, thresholds, controls, case aggregation order, statistics, and scope boundaries remain unchanged. Candidate ligand remains fixed by W2 chosen_ligand; no ligand substitution is allowed on the candidate side.",
+  "frozen_hit_scope_reminder": "312 frozen rows across 65 unique query hashes and 266 reference sequences; all owned chains remain in scope and noncontact hit rows are retained, never dropped."
+}

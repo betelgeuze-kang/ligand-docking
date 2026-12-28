@@ -1,0 +1,35 @@
+{
+  "schema_id": "betelgeuze.step11_stage2_5_8_w2_p0_1_manifest/1.0.0",
+  "task_id": "stage2_5_8_w2_p0_1_ledger_dynamic_reaggregation_v1",
+  "base_commit": "8313b42173444d5d37fd662f85c8a3e2d6c8f4cd",
+  "upstream_manifest_sha256": "8a758fb9a50e25c4b4e2122cb8fab157605c72ddadc89ab0ea145dcf1f57d7bf",
+  "upstream_source_sha256": {
+    "recomputed_position_ledger.tsv": "137ffc9ea96f7a50ff0c477d726429eb8e6911d9cb4795ce755f5b7bd2bb66a7",
+    "recomputed_pair_results.tsv": "478c27cedd70a57d6caf23c3c9a47c251e84cc86c4a1a7732998817ddc71bd27"
+  },
+  "central_crosscheck_source_sha256": "ec06aaa88b60a58e251183820a40b925b1c8990f10b607dbb7753d4761144002",
+  "file_count": 4,
+  "files": [
+    {
+      "path": "p0_1_coverage_aggregation.tsv",
+      "bytes": 2220,
+      "sha256": "8b680da6bab55ebbdaef133c8e679a052ed83749b582b2cee3f9bcf735c50a0d"
+    },
+    {
+      "path": "p0_1_coverage_aggregation.json",
+      "bytes": 13925,
+      "sha256": "5c0b8d4703050e1eb61ffce1bca99a4623bbd6d2a5896093e53555527164002b"
+    },
+    {
+      "path": "p0_1_central_coverage_crosscheck.json",
+      "bytes": 5928,
+      "sha256": "73f31d4feacb13a636b68a6e938537a2787eb3b53317b2e4827804d53820d35d"
+    },
+    {
+      "path": "p0_1_coverage_REPORT.ko.md",
+      "bytes": 3313,
+      "sha256": "9bcbcf8d7a616253bbe95f76e9d45ece17c11036552a26785fddb04eaca5a4f3"
+    }
+  ],
+  "self_hash_excluded_note": "manifest does not include its own hash"
+}

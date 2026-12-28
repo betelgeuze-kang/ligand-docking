@@ -1,0 +1,75 @@
+{
+  "denominators_sha256": "4f369dd13a50260efde33073ac54bbc43390ca38dd639386ee78f3caed97268b",
+  "followup_tables": {
+    "updated_case_results": {
+      "commit": "7d2fb5d5c523ad05541b47c8eed2f1055a27a7da",
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/updated_case_results.tsv",
+      "rows": 97,
+      "sha256": "46c68f595b7df95e9f76db9df87c62e9b1717fb528d461e1ead5dad7e585fbe5"
+    },
+    "updated_cluster_results": {
+      "commit": "7d2fb5d5c523ad05541b47c8eed2f1055a27a7da",
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/updated_cluster_results.tsv",
+      "rows": 53,
+      "sha256": "ff5b90623c6bfe991b245b5e2615d4915090b811d15edb680c7b539d08d324a0"
+    },
+    "updated_hit_calls": {
+      "commit": "7d2fb5d5c523ad05541b47c8eed2f1055a27a7da",
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/updated_hit_calls.tsv",
+      "rows": 431,
+      "sha256": "106c452f4a8460a153a228fd4ee3d9b0d05d002c636ee5926a0a7c920e70962d"
+    }
+  },
+  "fresh_summary_sha256": "60e1d7c3c1ca54b5665751b5c39a30363a1a169e6cca419a04eff84a8ee9599f",
+  "manifest_sha256": "ff509d1386a67d6bb60b6590172979acf1ace1737d690270b8c232df3d91cb70",
+  "manifest_verification": {
+    "entry_count": 48,
+    "external_entries_absent": [],
+    "external_entries_verified": 18,
+    "manifest_sha256": "ff509d1386a67d6bb60b6590172979acf1ace1737d690270b8c232df3d91cb70",
+    "manifest_verified": true,
+    "repo_entries_verified": 30,
+    "required_paths_present": true
+  },
+  "panel_hashes": {
+    "stage2_5_1_new9": {
+      "commit": "7d2fb5d5c523ad05541b47c8eed2f1055a27a7da",
+      "pre_registration_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/pre_registration.json",
+      "pre_registration_sha256": "e64afc52ad014388fc36f6aec3d406e924c11466ddb31c4cdf4d2e8ee4ac98d1",
+      "raw_results_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/new_control_results.tsv",
+      "source_results_sha256": "dc72e483c6bf26d73ff3c76bbc316341b0d054c1eb41a771bf31381717e4c9ff"
+    },
+    "stage2_5_2_fresh9": {
+      "commit": "75adb14861358ccccf818e8a825c717755914220",
+      "pre_registration_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_2/w2/pre_registration.json",
+      "pre_registration_sha256": "b9f900e50c9ded9759907ab344a1679689960975719b6ceea9fb4b11f4ec3460",
+      "raw_results_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_2/w2/new_control_results.tsv",
+      "source_results_sha256": "3543f2fb13b0cf3d3171451599024c2b40857862722154327c12d555eece8ac8"
+    },
+    "stage2_5_old13": {
+      "commit": "81cc4916417178b130b46ca5f477165614ab0311",
+      "pre_registration_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5/w2/pre_registration.json",
+      "pre_registration_sha256": "1bb2522cb31b19c8dfcb88a3fd22c00af16019f645a9003442cd77d4418b1824",
+      "raw_results_path": "benchmarks/docking_search_v2/evidence/step11_stage2_5/w2/pocket_controls.tsv",
+      "source_results_sha256": "edf250ea4f4a8d9d1b9fdfc9a6ffbbc58cdf8788366896df52ac4ff026851fbd"
+    }
+  },
+  "protocol_sha256": "2af45af5fc5e18be81229c8b41536f91001cdf5a2ce684d9184b4f1b7bd4f0d3",
+  "registry_sha256": "71fa1201e148c544c1787185103a79d7ca7768efa33ed7ff445e2ce86f8400a7",
+  "schema_id": "betelgeuze.step11_stage2_5_3.w3.panel_hashes/1.0.0",
+  "source_commits": {
+    "w2_followup": "7d2fb5d5c523ad05541b47c8eed2f1055a27a7da",
+    "w2_fresh": "75adb14861358ccccf818e8a825c717755914220",
+    "w2_fresh_prereg": "c955b38a12526c3ca400ec33a6bc7ce00110d3c2",
+    "w2_old": "81cc4916417178b130b46ca5f477165614ab0311"
+  },
+  "target_set_sha256": "8e7535339912499015823bca307ec9e4184ca56b49c760e33f374e2472cf1d12",
+  "w3_252_evidence_sha256": {
+    "central_and_structure_audit.json": "5ed84b55984a8d547e3cd078b4a5c15443e46d957235136365c80e23dc5e6a5a",
+    "early_candidates_293_corrected.tsv": "e73ef8f9095eda47215dfb3217689fe70a557e29fb35f7ce384326f7f4b4709f",
+    "early_candidates_293_structure.tsv": "d34b8f430f1a10683c1f9839112ec19a30a0a20db29e92ca5f3b648fe94226e8",
+    "prior_clear_correction_diff.tsv": "8af4dad92ec68edd77e36f6fcffdf8049618af3c34a0672557038082328bb144",
+    "span_b_selected_only_scenarios.tsv": "b8cf2edb209b74954a1710a89c1b143ce772cb9279e355c6a9ab38a059232062",
+    "w3_audit.json": "4b81e2a3c5466ea70e0d1f6a5dfe3f8c3005ccb3823c242e946fce4b861559f6"
+  }
+}

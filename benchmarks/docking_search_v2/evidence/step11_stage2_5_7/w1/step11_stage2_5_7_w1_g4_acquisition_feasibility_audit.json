@@ -1,0 +1,4103 @@
+{
+  "assertion_flags": {
+    "fifteen_group_ledger_reconciled": true,
+    "funnel_identities_all_passed": true,
+    "hypothetical_not_counted": true,
+    "input_hashes_all_verified": true,
+    "locked_v1_absent": true,
+    "no_actual_new_formal_gain": true,
+    "no_contract_license_change_applied": true,
+    "no_dev_row_promoted": true,
+    "no_duplicate_within_final15": true,
+    "no_leakage_threshold_relaxed": true,
+    "no_network_or_torch_in_generation_script": true,
+    "no_unexamined_existing_data_rows": true
+  },
+  "audit_status": "COMPLETE_RECONCILIATION_AND_DECISION_TABLE_NO_NEW_COLLECTION",
+  "base_commit_before_task5": "758461a2614cbe037a77317440bfbdcaf6bf26d8",
+  "bindingdb_conflict_union_supporting_S2": {
+    "baseline_conflicts": 16,
+    "overlap": 11,
+    "recovery_conflicts": 14,
+    "union": 19,
+    "union_by_assay": {
+      "Kd": 1,
+      "Ki": 18
+    }
+  },
+  "branch": "codex/step11-s25-w1-g4",
+  "chembl_conflict_groups_dropped": [
+    {
+      "assay_type": "Kd",
+      "conflict_reason": "log10_nM_std_gt_0.5",
+      "group_id": "CHEMBL-G4GROUP:0174f4242cf603c7",
+      "hypothetical_added_Kd_not_counted": 1,
+      "hypothetical_scenario_reference": "S2_hypothetical_resolve_all_known_conflicts_and_dev_rows",
+      "ligand_inchikey": "LSNAMSAWSQUHGB-UHFFFAOYSA-N",
+      "log10_nM_std": 0.647422522803647,
+      "median_nM": "",
+      "n_records": 2,
+      "note": "Dropped by dedup threshold; resolving primary values would require new primary-source verification, and even then ChEMBL license + leakage blockers remain. Never counted.",
+      "record_ids": [
+        "CHEMBL-ACT:16914331",
+        "CHEMBL-ACT:16915157"
+      ],
+      "remediation_without_new_data": false,
+      "requires_contract_change_even_if_resolved": true,
+      "status": "conflict_dropped",
+      "strict_3d_valid_pdb_ids": [
+        "6ELO"
+      ],
+      "target_chembl_id": "CHEMBL3880",
+      "target_sequence_sha256": "b04020d6a298b87e7e20c83b346f59825468dc2001355b699e4b91d67d9bea6c",
+      "value_nms": [
+        26.06,
+        513.83
+      ]
+    },
+    {
+      "assay_type": "Kd",
+      "conflict_reason": "log10_nM_std_gt_0.5",
+      "group_id": "CHEMBL-G4GROUP:9938f9c58d1cc97b",
+      "hypothetical_added_Kd_not_counted": 1,
+      "hypothetical_scenario_reference": "S2_hypothetical_resolve_all_known_conflicts_and_dev_rows",
+      "ligand_inchikey": "PLXOQMHGHDZMSX-AWEZNQCLSA-N",
+      "log10_nM_std": 0.6130249690940988,
+      "median_nM": "",
+      "n_records": 2,
+      "note": "Dropped by dedup threshold; resolving primary values would require new primary-source verification, and even then ChEMBL license + leakage blockers remain. Never counted.",
+      "record_ids": [
+        "CHEMBL-ACT:16914789",
+        "CHEMBL-ACT:16915091"
+      ],
+      "remediation_without_new_data": false,
+      "requires_contract_change_even_if_resolved": true,
+      "status": "conflict_dropped",
+      "strict_3d_valid_pdb_ids": [
+        "1F0S"
+      ],
+      "target_chembl_id": "CHEMBL244",
+      "target_sequence_sha256": "ea032885773058ac2c1adb9e98b95aa360b089ec83a35113d9152151e5f5e995",
+      "value_nms": [
+        83.1,
+        4.938
+      ]
+    },
+    {
+      "assay_type": "Kd",
+      "conflict_reason": "log10_nM_std_gt_0.5",
+      "group_id": "CHEMBL-G4GROUP:b0258cb9e5eae5c7",
+      "hypothetical_added_Kd_not_counted": 1,
+      "hypothetical_scenario_reference": "S2_hypothetical_resolve_all_known_conflicts_and_dev_rows",
+      "ligand_inchikey": "VXONTEUOQXFJJS-UHFFFAOYSA-N",
+      "log10_nM_std": 1.0325602943300796,
+      "median_nM": "",
+      "n_records": 2,
+      "note": "Dropped by dedup threshold; resolving primary values would require new primary-source verification, and even then ChEMBL license + leakage blockers remain. Never counted.",
+      "record_ids": [
+        "CHEMBL-ACT:16914692",
+        "CHEMBL-ACT:16915047"
+      ],
+      "remediation_without_new_data": false,
+      "requires_contract_change_even_if_resolved": true,
+      "status": "conflict_dropped",
+      "strict_3d_valid_pdb_ids": [
+        "1NFY"
+      ],
+      "target_chembl_id": "CHEMBL244",
+      "target_sequence_sha256": "ea032885773058ac2c1adb9e98b95aa360b089ec83a35113d9152151e5f5e995",
+      "value_nms": [
+        265.0,
+        2.281
+      ]
+    }
+  ],
+  "condition_matrix_row_count": 225,
+  "condition_sensitivity": [
+    {
+      "assumption": "No contract or protocol change; current frozen contract.",
+      "hypothetical_unblocked_group_count": 0,
+      "hypothetical_unblocked_group_ids": [],
+      "hypothetical_unblocked_valid_record_count": 0,
+      "is_counted_in_official_gate": false,
+      "note": "Hypothetical only; no contract/protocol change applied; not counted; even 15 hypothetical groups would be far below Kd 200 floor and require independent split/dedup/re-audit.",
+      "official_Kd_still_0_of_200": true,
+      "official_Ki_still_2_of_200": true,
+      "official_counted_gain_Kd": 0,
+      "official_counted_gain_Ki": 0,
+      "sensitivity_id": "SENS-00_current_contract"
+    },
+    {
+      "assumption": "Hypothetical ChEMBL license whitelist change only; leakage rules unchanged.",
+      "hypothetical_unblocked_group_count": 0,
+      "hypothetical_unblocked_group_ids": [],
+      "hypothetical_unblocked_valid_record_count": 0,
+      "is_counted_in_official_gate": false,
+      "note": "Hypothetical only; no contract/protocol change applied; not counted; even 15 hypothetical groups would be far below Kd 200 floor and require independent split/dedup/re-audit.",
+      "official_Kd_still_0_of_200": true,
+      "official_Ki_still_2_of_200": true,
+      "official_counted_gain_Kd": 0,
+      "official_counted_gain_Ki": 0,
+      "sensitivity_id": "SENS-01_license_change_only"
+    },
+    {
+      "assumption": "Hypothetical binding-site leakage rule change only; license unchanged.",
+      "hypothetical_unblocked_group_count": 0,
+      "hypothetical_unblocked_group_ids": [],
+      "hypothetical_unblocked_valid_record_count": 0,
+      "is_counted_in_official_gate": false,
+      "note": "Hypothetical only; no contract/protocol change applied; not counted; even 15 hypothetical groups would be far below Kd 200 floor and require independent split/dedup/re-audit.",
+      "official_Kd_still_0_of_200": true,
+      "official_Ki_still_2_of_200": true,
+      "official_counted_gain_Kd": 0,
+      "official_counted_gain_Ki": 0,
+      "sensitivity_id": "SENS-02_binding_site_change_only"
+    },
+    {
+      "assumption": "Hypothetical ChEMBL license + binding-site leakage rule changes; ligand/PDB exposure rules unchanged.",
+      "hypothetical_unblocked_group_count": 13,
+      "hypothetical_unblocked_group_ids": [
+        "CHEMBL-G4GROUP:1729f9ab7e9e68d1",
+        "CHEMBL-G4GROUP:23b80e052d417619",
+        "CHEMBL-G4GROUP:26cb0e423242df38",
+        "CHEMBL-G4GROUP:4a3d6352cf734cde",
+        "CHEMBL-G4GROUP:4c3c45098671e860",
+        "CHEMBL-G4GROUP:5e1516a6be012f51",
+        "CHEMBL-G4GROUP:60123e81d8627b64",
+        "CHEMBL-G4GROUP:632369caf84848a7",
+        "CHEMBL-G4GROUP:b65fd52a5de05dbf",
+        "CHEMBL-G4GROUP:c26ea9bad06667d9",
+        "CHEMBL-G4GROUP:ca07ec868c50847c",
+        "CHEMBL-G4GROUP:cef556cb530b7cf8",
+        "CHEMBL-G4GROUP:e367c9ddc8216d4e"
+      ],
+      "hypothetical_unblocked_valid_record_count": 28,
+      "is_counted_in_official_gate": false,
+      "note": "Hypothetical only; no contract/protocol change applied; not counted; even 15 hypothetical groups would be far below Kd 200 floor and require independent split/dedup/re-audit.",
+      "official_Kd_still_0_of_200": true,
+      "official_Ki_still_2_of_200": true,
+      "official_counted_gain_Kd": 0,
+      "official_counted_gain_Ki": 0,
+      "sensitivity_id": "SENS-03_license_plus_binding_site_change"
+    },
+    {
+      "assumption": "Hypothetical license + all listed leakage/exposure rules relaxed",
+      "hypothetical_unblocked_group_count": 15,
+      "hypothetical_unblocked_group_ids": [
+        "CHEMBL-G4GROUP:1729f9ab7e9e68d1",
+        "CHEMBL-G4GROUP:23b80e052d417619",
+        "CHEMBL-G4GROUP:26cb0e423242df38",
+        "CHEMBL-G4GROUP:4a3d6352cf734cde",
+        "CHEMBL-G4GROUP:4c3c45098671e860",
+        "CHEMBL-G4GROUP:5b2215d41d66b1c0",
+        "CHEMBL-G4GROUP:5e1516a6be012f51",
+        "CHEMBL-G4GROUP:60123e81d8627b64",
+        "CHEMBL-G4GROUP:632369caf84848a7",
+        "CHEMBL-G4GROUP:b65fd52a5de05dbf",
+        "CHEMBL-G4GROUP:c26ea9bad06667d9",
+        "CHEMBL-G4GROUP:ca07ec868c50847c",
+        "CHEMBL-G4GROUP:cef556cb530b7cf8",
+        "CHEMBL-G4GROUP:d35449e79249c609",
+        "CHEMBL-G4GROUP:e367c9ddc8216d4e"
+      ],
+      "hypothetical_unblocked_valid_record_count": 31,
+      "is_counted_in_official_gate": false,
+      "note": "Hypothetical only; no contract/protocol change applied; not counted; even 15 hypothetical groups would be far below Kd 200 floor and require independent split/dedup/re-audit.",
+      "official_Kd_still_0_of_200": true,
+      "official_Ki_still_2_of_200": true,
+      "official_counted_gain_Kd": 0,
+      "official_counted_gain_Ki": 0,
+      "sensitivity_id": "SENS-04_all_listed_leakage_rules_plus_license"
+    },
+    {
+      "assumption": "Hypothetical all listed leakage/exposure rules relaxed without license change.",
+      "hypothetical_unblocked_group_count": 0,
+      "hypothetical_unblocked_group_ids": [],
+      "hypothetical_unblocked_valid_record_count": 0,
+      "is_counted_in_official_gate": false,
+      "note": "Hypothetical only; no contract/protocol change applied; not counted; even 15 hypothetical groups would be far below Kd 200 floor and require independent split/dedup/re-audit.",
+      "official_Kd_still_0_of_200": true,
+      "official_Ki_still_2_of_200": true,
+      "official_counted_gain_Kd": 0,
+      "official_counted_gain_Ki": 0,
+      "sensitivity_id": "SENS-05_all_leakage_without_license"
+    }
+  ],
+  "contract_facts": {
+    "allowed_license_whitelist": [
+      "BindingDB_direct (CC BY 4.0)",
+      "RCSB_PDB (CC0 1.0)"
+    ],
+    "chembl_license": "CC BY-SA 3.0 — rejected by frozen contract",
+    "frozen_protocol_policy_unchanged": true,
+    "no_dev_promotion": true,
+    "no_ic50_or_endpoint_substitution": true
+  },
+  "contract_validation": {
+    "allowed_sources": [
+      "BindingDB_direct",
+      "RCSB_PDB"
+    ],
+    "chembl_status": "REJECTED_CC_BY_SA_3_0",
+    "contract_status": "DAY0_FROZEN"
+  },
+  "cross_ledger_checks": {
+    "baseline_clean_groups": 18,
+    "chembl_exact_ligand_assay_overlap_baseline_clean18": [],
+    "chembl_exact_ligand_assay_overlap_recovery_clean6": [],
+    "chembl_pdb_overlap_baseline_clean18": 0,
+    "chembl_pdb_overlap_recovery_clean6": 0,
+    "recovery_clean_groups": 6,
+    "within_final15_duplicate_ligands": 0,
+    "within_final15_duplicate_pdbs": 0,
+    "within_final15_exact_key_duplicates": 0
+  },
+  "exposure_and_leakage_summary": {
+    "groups_contract_tier_a_eligible": 0,
+    "groups_leakage_clean": 0,
+    "groups_license_eligible": 0,
+    "groups_total": 15,
+    "groups_with_binding_site_flag": 15,
+    "groups_with_ligand_overlap_flag": 1,
+    "groups_with_lit_pcba_scan_resolved": 15,
+    "groups_with_lit_pcba_unknown_archived": 15,
+    "groups_with_pdb_exposure_overlap": 2,
+    "pdb_exposure_group_details": [
+      {
+        "group_id": "CHEMBL-G4GROUP:5b2215d41d66b1c0",
+        "overlaps": {
+          "repo_evidence_structured_mention_pdbs": [
+            "1LQD"
+          ],
+          "strict_prior_g4_scope_overlap_pdbs": [
+            "1LQD"
+          ]
+        }
+      },
+      {
+        "group_id": "CHEMBL-G4GROUP:d35449e79249c609",
+        "overlaps": {
+          "eval_canonical_overlap_pdbs": [
+            "2BSM"
+          ],
+          "historical_scratch_overlap_pdbs": [
+            "2BSM"
+          ],
+          "repo_evidence_structured_mention_pdbs": [
+            "2BSM"
+          ],
+          "strict_prior_g4_scope_overlap_pdbs": [
+            "2BSM"
+          ]
+        }
+      }
+    ]
+  },
+  "final15_chembl_group_ledger": [
+    {
+      "actual_counted_gain_Kd": 0,
+      "actual_counted_gain_Ki": 0,
+      "archived_leakage_flags": [
+        "binding_site_sequence_identity_ge_0.40",
+        "lit_pcba_ligand_scan_not_executed_for_new_chembl_ligand"
+      ],
+      "assay_type": "Kd",
+      "condition_rows_count": 15,
+      "contract_tier_a_eligible": false,
+      "current_contract_blockers": [
+        "license:chembl_cc_by_sa_3_0_rejected_by_frozen_contract",
+        "leakage:binding_site_sequence_identity_ge_0.40"
+      ],
+      "exact_key_duplicate_within_final15": false,
+      "exposure_observations": {
+        "eval_canonical_overlap_pdbs": [],
+        "historical_scratch_overlap_pdbs": [],
+        "locked_v1_exposure_pdbs": [],
+        "repo_evidence_structured_mention_pdbs": [],
+        "strict_prior_g4_scope_overlap_pdbs": [],
+        "training_overlap_pdbs": []
+      },
+      "exposure_overlap_summary": {},
+      "group_id": "CHEMBL-G4GROUP:1729f9ab7e9e68d1",
+      "hypothetical_formal_gain_counted": 0,
+      "improvement_possibilities": [
+        {
+          "blocks_under_current_contract": false,
+          "condition": "lit_pcba_ligand_exposure_unknown_archived_at_stage_2_5_1",
+          "note": "Resolved with existing evidence: 15 candidate ligands scanned across 20 LIT-PCBA files and 1,565,523 ligands; 0 exact hits; 0 Tanimoto>=0.85 hits; max Tanimoto 0.772727.",
+          "remediable_within_current_contract": true,
+          "requires_contract_change": false,
+          "status": "RESOLVED_ZERO_HITS_BY_STAGE_2_5_2_COMPLETED_SCAN"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "chembl_license_cc_by_sa_3_0",
+          "note": "Frozen contract allows only BindingDB_direct and RCSB_PDB; ChEMBL license rejected.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_FROZEN_CONTRACT"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "binding_site_sequence_identity_ge_0.40",
+          "note": "MMseqs full-chain hits=0, binding-site hits=12, max binding-site contact identity=1.0.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_LEAKAGE_AUDIT"
+        },
+        {
+          "blocks_under_current_contract": false,
+          "condition": "same_target_split_dependency",
+          "note": "target sequence sha256 shared by 13 final-15 groups; must be handled by component-aware split if ever considered.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": false,
+          "status": "SPLIT_COMPONENT_DEPENDENCY_NOT_A_GAIN"
+        }
+      ],
+      "leakage_clean_current": false,
+      "license_eligible": false,
+      "license_status": "REJECTED_CC_BY_SA_3_0",
+      "ligand_canonical_smiles": "COc1ccc(-c2c(-c3ccc(O)cc3O)n[nH]c2C)cc1",
+      "ligand_formula": "C17H16N2O3",
+      "ligand_inchikey": "GSBFARPNIZUMHA-UHFFFAOYSA-N",
+      "ligand_prior_cohort": {
+        "exact_canonical_smiles_match": false,
+        "exact_inchikey_match": false,
+        "max_prior_tanimoto": 0.458333,
+        "max_prior_tanimoto_inchikey": "QJXCNANYVSBOBZ-UHFFFAOYSA-N"
+      },
+      "lit_pcba_scan_resolved_by_stage2_5_2": true,
+      "log10_nM_std": 0.0,
+      "median_log10_nM": 2.955110230970552,
+      "median_nM": 901.8000000000003,
+      "mmseqs": {
+        "binding_site_hit_count": 12,
+        "binding_site_hit_examples": [
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 293,
+            "qstart": 1,
+            "target": "pseq_39cb34fa9e34e0acad6e105ed26b1edb77b81150142eaba729ae2748802ad1e9",
+            "tend": 293,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 2,
+            "target": "pseq_adca4806b069ed259ee899e9f2713777617b999d8d4daa429b78b3adae8fc982",
+            "tend": 235,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 9,
+            "target": "pseq_37b3e08224673f1c7a40192bc344e8ce9b08a2c252c8040f5f555dc6124dd8e8",
+            "tend": 229,
+            "tstart": 2
+          }
+        ],
+        "full_chain_hit_count": 0,
+        "max_binding_site_contact_identity": 1.0,
+        "query_hits_total": 12
+      },
+      "n_records": 1,
+      "ph_values": [
+        7.5
+      ],
+      "record_ids": [
+        "CHEMBL-ACT:16915122"
+      ],
+      "required_contract_changes": [
+        "allow ChEMBL CC BY-SA 3.0 in license whitelist (owner decision; not performed)",
+        "relax binding-site identity leakage rule or exclude group (owner/protocol decision; not performed)"
+      ],
+      "same_target_group_count": 13,
+      "same_target_other_group_ids": [
+        "CHEMBL-G4GROUP:23b80e052d417619",
+        "CHEMBL-G4GROUP:4a3d6352cf734cde",
+        "CHEMBL-G4GROUP:4c3c45098671e860",
+        "CHEMBL-G4GROUP:5e1516a6be012f51",
+        "CHEMBL-G4GROUP:60123e81d8627b64",
+        "CHEMBL-G4GROUP:632369caf84848a7",
+        "CHEMBL-G4GROUP:b65fd52a5de05dbf",
+        "CHEMBL-G4GROUP:c26ea9bad06667d9",
+        "CHEMBL-G4GROUP:ca07ec868c50847c",
+        "CHEMBL-G4GROUP:cef556cb530b7cf8",
+        "CHEMBL-G4GROUP:d35449e79249c609",
+        "CHEMBL-G4GROUP:e367c9ddc8216d4e"
+      ],
+      "shared_ligand_inchikey_within_final15": false,
+      "shared_pdb_within_final15": false,
+      "strict_3d_contact_positions": [
+        47,
+        50,
+        51,
+        53,
+        54,
+        57,
+        92,
+        95,
+        96,
+        97,
+        106,
+        107,
+        108,
+        134,
+        137,
+        183,
+        185
+      ],
+      "strict_3d_valid_hit_count": 1,
+      "strict_3d_valid_pdb_ids": [
+        "6ELN"
+      ],
+      "target_chembl_id": "CHEMBL3880",
+      "target_pref_name": "Heat shock protein HSP 90-alpha",
+      "target_sequence_sha256": "b04020d6a298b87e7e20c83b346f59825468dc2001355b699e4b91d67d9bea6c",
+      "temperature_c_values": [
+        25.0
+      ]
+    },
+    {
+      "actual_counted_gain_Kd": 0,
+      "actual_counted_gain_Ki": 0,
+      "archived_leakage_flags": [
+        "binding_site_sequence_identity_ge_0.40",
+        "lit_pcba_ligand_scan_not_executed_for_new_chembl_ligand"
+      ],
+      "assay_type": "Kd",
+      "condition_rows_count": 15,
+      "contract_tier_a_eligible": false,
+      "current_contract_blockers": [
+        "license:chembl_cc_by_sa_3_0_rejected_by_frozen_contract",
+        "leakage:binding_site_sequence_identity_ge_0.40"
+      ],
+      "exact_key_duplicate_within_final15": false,
+      "exposure_observations": {
+        "eval_canonical_overlap_pdbs": [],
+        "historical_scratch_overlap_pdbs": [],
+        "locked_v1_exposure_pdbs": [],
+        "repo_evidence_structured_mention_pdbs": [],
+        "strict_prior_g4_scope_overlap_pdbs": [],
+        "training_overlap_pdbs": []
+      },
+      "exposure_overlap_summary": {},
+      "group_id": "CHEMBL-G4GROUP:23b80e052d417619",
+      "hypothetical_formal_gain_counted": 0,
+      "improvement_possibilities": [
+        {
+          "blocks_under_current_contract": false,
+          "condition": "lit_pcba_ligand_exposure_unknown_archived_at_stage_2_5_1",
+          "note": "Resolved with existing evidence: 15 candidate ligands scanned across 20 LIT-PCBA files and 1,565,523 ligands; 0 exact hits; 0 Tanimoto>=0.85 hits; max Tanimoto 0.772727.",
+          "remediable_within_current_contract": true,
+          "requires_contract_change": false,
+          "status": "RESOLVED_ZERO_HITS_BY_STAGE_2_5_2_COMPLETED_SCAN"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "chembl_license_cc_by_sa_3_0",
+          "note": "Frozen contract allows only BindingDB_direct and RCSB_PDB; ChEMBL license rejected.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_FROZEN_CONTRACT"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "binding_site_sequence_identity_ge_0.40",
+          "note": "MMseqs full-chain hits=0, binding-site hits=12, max binding-site contact identity=1.0.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_LEAKAGE_AUDIT"
+        },
+        {
+          "blocks_under_current_contract": false,
+          "condition": "same_target_split_dependency",
+          "note": "target sequence sha256 shared by 13 final-15 groups; must be handled by component-aware split if ever considered.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": false,
+          "status": "SPLIT_COMPONENT_DEPENDENCY_NOT_A_GAIN"
+        }
+      ],
+      "leakage_clean_current": false,
+      "license_eligible": false,
+      "license_status": "REJECTED_CC_BY_SA_3_0",
+      "ligand_canonical_smiles": "Oc1cc2[nH]nc(Cc3ccccc3)c2cc1-c1ccnn1-c1ccccc1",
+      "ligand_formula": "C23H18N4O",
+      "ligand_inchikey": "XBGRZWVCOXMUCW-UHFFFAOYSA-N",
+      "ligand_prior_cohort": {
+        "exact_canonical_smiles_match": false,
+        "exact_inchikey_match": false,
+        "max_prior_tanimoto": 0.256757,
+        "max_prior_tanimoto_inchikey": "KHUCHDHRSOJGSA-UHFFFAOYSA-N"
+      },
+      "lit_pcba_scan_resolved_by_stage2_5_2": true,
+      "log10_nM_std": 0.0,
+      "median_log10_nM": 3.625621081424908,
+      "median_nM": 4223.000000000002,
+      "mmseqs": {
+        "binding_site_hit_count": 12,
+        "binding_site_hit_examples": [
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 293,
+            "qstart": 1,
+            "target": "pseq_39cb34fa9e34e0acad6e105ed26b1edb77b81150142eaba729ae2748802ad1e9",
+            "tend": 293,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 2,
+            "target": "pseq_adca4806b069ed259ee899e9f2713777617b999d8d4daa429b78b3adae8fc982",
+            "tend": 235,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 9,
+            "target": "pseq_37b3e08224673f1c7a40192bc344e8ce9b08a2c252c8040f5f555dc6124dd8e8",
+            "tend": 229,
+            "tstart": 2
+          }
+        ],
+        "full_chain_hit_count": 0,
+        "max_binding_site_contact_identity": 1.0,
+        "query_hits_total": 12
+      },
+      "n_records": 1,
+      "ph_values": [
+        7.5
+      ],
+      "record_ids": [
+        "CHEMBL-ACT:16915253"
+      ],
+      "required_contract_changes": [
+        "allow ChEMBL CC BY-SA 3.0 in license whitelist (owner decision; not performed)",
+        "relax binding-site identity leakage rule or exclude group (owner/protocol decision; not performed)"
+      ],
+      "same_target_group_count": 13,
+      "same_target_other_group_ids": [
+        "CHEMBL-G4GROUP:1729f9ab7e9e68d1",
+        "CHEMBL-G4GROUP:4a3d6352cf734cde",
+        "CHEMBL-G4GROUP:4c3c45098671e860",
+        "CHEMBL-G4GROUP:5e1516a6be012f51",
+        "CHEMBL-G4GROUP:60123e81d8627b64",
+        "CHEMBL-G4GROUP:632369caf84848a7",
+        "CHEMBL-G4GROUP:b65fd52a5de05dbf",
+        "CHEMBL-G4GROUP:c26ea9bad06667d9",
+        "CHEMBL-G4GROUP:ca07ec868c50847c",
+        "CHEMBL-G4GROUP:cef556cb530b7cf8",
+        "CHEMBL-G4GROUP:d35449e79249c609",
+        "CHEMBL-G4GROUP:e367c9ddc8216d4e"
+      ],
+      "shared_ligand_inchikey_within_final15": false,
+      "shared_pdb_within_final15": false,
+      "strict_3d_contact_positions": [
+        47,
+        50,
+        51,
+        53,
+        54,
+        57,
+        92,
+        95,
+        96,
+        97,
+        101,
+        102,
+        106,
+        137,
+        149,
+        151,
+        161,
+        183,
+        185
+      ],
+      "strict_3d_valid_hit_count": 1,
+      "strict_3d_valid_pdb_ids": [
+        "6EYB"
+      ],
+      "target_chembl_id": "CHEMBL3880",
+      "target_pref_name": "Heat shock protein HSP 90-alpha",
+      "target_sequence_sha256": "b04020d6a298b87e7e20c83b346f59825468dc2001355b699e4b91d67d9bea6c",
+      "temperature_c_values": [
+        25.0
+      ]
+    },
+    {
+      "actual_counted_gain_Kd": 0,
+      "actual_counted_gain_Ki": 0,
+      "archived_leakage_flags": [
+        "binding_site_sequence_identity_ge_0.40",
+        "lit_pcba_ligand_scan_not_executed_for_new_chembl_ligand"
+      ],
+      "assay_type": "Kd",
+      "condition_rows_count": 15,
+      "contract_tier_a_eligible": false,
+      "current_contract_blockers": [
+        "license:chembl_cc_by_sa_3_0_rejected_by_frozen_contract",
+        "leakage:binding_site_sequence_identity_ge_0.40"
+      ],
+      "exact_key_duplicate_within_final15": false,
+      "exposure_observations": {
+        "eval_canonical_overlap_pdbs": [],
+        "historical_scratch_overlap_pdbs": [],
+        "locked_v1_exposure_pdbs": [],
+        "repo_evidence_structured_mention_pdbs": [],
+        "strict_prior_g4_scope_overlap_pdbs": [],
+        "training_overlap_pdbs": []
+      },
+      "exposure_overlap_summary": {},
+      "group_id": "CHEMBL-G4GROUP:26cb0e423242df38",
+      "hypothetical_formal_gain_counted": 0,
+      "improvement_possibilities": [
+        {
+          "blocks_under_current_contract": false,
+          "condition": "lit_pcba_ligand_exposure_unknown_archived_at_stage_2_5_1",
+          "note": "Resolved with existing evidence: 15 candidate ligands scanned across 20 LIT-PCBA files and 1,565,523 ligands; 0 exact hits; 0 Tanimoto>=0.85 hits; max Tanimoto 0.772727.",
+          "remediable_within_current_contract": true,
+          "requires_contract_change": false,
+          "status": "RESOLVED_ZERO_HITS_BY_STAGE_2_5_2_COMPLETED_SCAN"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "chembl_license_cc_by_sa_3_0",
+          "note": "Frozen contract allows only BindingDB_direct and RCSB_PDB; ChEMBL license rejected.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_FROZEN_CONTRACT"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "binding_site_sequence_identity_ge_0.40",
+          "note": "MMseqs full-chain hits=0, binding-site hits=18, max binding-site contact identity=1.0.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_LEAKAGE_AUDIT"
+        },
+        {
+          "blocks_under_current_contract": false,
+          "condition": "same_target_split_dependency",
+          "note": "target sequence sha256 shared by 2 final-15 groups; must be handled by component-aware split if ever considered.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": false,
+          "status": "SPLIT_COMPONENT_DEPENDENCY_NOT_A_GAIN"
+        }
+      ],
+      "leakage_clean_current": false,
+      "license_eligible": false,
+      "license_status": "REJECTED_CC_BY_SA_3_0",
+      "ligand_canonical_smiles": "Nc1nccc2ccc(CN3CC[C@H](NS(=O)(=O)c4cc5ncccc5s4)C3=O)cc12",
+      "ligand_formula": "C21H19N5O3S2",
+      "ligand_inchikey": "NVKDOURNRJCKJE-INIZCTEOSA-N",
+      "ligand_prior_cohort": {
+        "exact_canonical_smiles_match": false,
+        "exact_inchikey_match": false,
+        "max_prior_tanimoto": 0.253731,
+        "max_prior_tanimoto_inchikey": "OSILBMSORKFRTB-UHFFFAOYSA-N"
+      },
+      "lit_pcba_scan_resolved_by_stage2_5_2": true,
+      "log10_nM_std": 0.04862285863637794,
+      "median_log10_nM": 1.9798263840871302,
+      "median_nM": 95.4610889315641,
+      "mmseqs": {
+        "binding_site_hit_count": 18,
+        "binding_site_hit_examples": [
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 488,
+            "qstart": 235,
+            "target": "pseq_d6b0b4205bfba3495177b36a01bd5419855af3cbe3de65f90a9178303b47f74a",
+            "tend": 254,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 0.995,
+            "qend": 475,
+            "qstart": 235,
+            "target": "pseq_66bfd45c6a0e7b7b557f8d48da6b825718b21bf7f329dadc940024f73d1660a2",
+            "tend": 241,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 468,
+            "qstart": 235,
+            "target": "pseq_585fc2feca7374c55aa87f32d47e8f6ed43a915d0a61d2ac064aa9c59bdb11d1",
+            "tend": 234,
+            "tstart": 1
+          }
+        ],
+        "full_chain_hit_count": 0,
+        "max_binding_site_contact_identity": 1.0,
+        "query_hits_total": 24
+      },
+      "n_records": 2,
+      "ph_values": [
+        7.2
+      ],
+      "record_ids": [
+        "CHEMBL-ACT:16914762",
+        "CHEMBL-ACT:16915033"
+      ],
+      "required_contract_changes": [
+        "allow ChEMBL CC BY-SA 3.0 in license whitelist (owner decision; not performed)",
+        "relax binding-site identity leakage rule or exclude group (owner/protocol decision; not performed)"
+      ],
+      "same_target_group_count": 2,
+      "same_target_other_group_ids": [
+        "CHEMBL-G4GROUP:5b2215d41d66b1c0"
+      ],
+      "shared_ligand_inchikey_within_final15": false,
+      "shared_pdb_within_final15": false,
+      "strict_3d_contact_positions": [
+        316,
+        317,
+        318,
+        395,
+        412,
+        413,
+        414,
+        415,
+        418,
+        436,
+        437,
+        438,
+        439,
+        440,
+        441,
+        442,
+        444,
+        449
+      ],
+      "strict_3d_valid_hit_count": 2,
+      "strict_3d_valid_pdb_ids": [
+        "1F0R"
+      ],
+      "target_chembl_id": "CHEMBL244",
+      "target_pref_name": "Coagulation factor X",
+      "target_sequence_sha256": "ea032885773058ac2c1adb9e98b95aa360b089ec83a35113d9152151e5f5e995",
+      "temperature_c_values": [
+        20.0,
+        25.0
+      ]
+    },
+    {
+      "actual_counted_gain_Kd": 0,
+      "actual_counted_gain_Ki": 0,
+      "archived_leakage_flags": [
+        "binding_site_sequence_identity_ge_0.40",
+        "lit_pcba_ligand_scan_not_executed_for_new_chembl_ligand"
+      ],
+      "assay_type": "Kd",
+      "condition_rows_count": 15,
+      "contract_tier_a_eligible": false,
+      "current_contract_blockers": [
+        "license:chembl_cc_by_sa_3_0_rejected_by_frozen_contract",
+        "leakage:binding_site_sequence_identity_ge_0.40"
+      ],
+      "exact_key_duplicate_within_final15": false,
+      "exposure_observations": {
+        "eval_canonical_overlap_pdbs": [],
+        "historical_scratch_overlap_pdbs": [],
+        "locked_v1_exposure_pdbs": [],
+        "repo_evidence_structured_mention_pdbs": [],
+        "strict_prior_g4_scope_overlap_pdbs": [],
+        "training_overlap_pdbs": []
+      },
+      "exposure_overlap_summary": {},
+      "group_id": "CHEMBL-G4GROUP:4a3d6352cf734cde",
+      "hypothetical_formal_gain_counted": 0,
+      "improvement_possibilities": [
+        {
+          "blocks_under_current_contract": false,
+          "condition": "lit_pcba_ligand_exposure_unknown_archived_at_stage_2_5_1",
+          "note": "Resolved with existing evidence: 15 candidate ligands scanned across 20 LIT-PCBA files and 1,565,523 ligands; 0 exact hits; 0 Tanimoto>=0.85 hits; max Tanimoto 0.772727.",
+          "remediable_within_current_contract": true,
+          "requires_contract_change": false,
+          "status": "RESOLVED_ZERO_HITS_BY_STAGE_2_5_2_COMPLETED_SCAN"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "chembl_license_cc_by_sa_3_0",
+          "note": "Frozen contract allows only BindingDB_direct and RCSB_PDB; ChEMBL license rejected.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_FROZEN_CONTRACT"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "binding_site_sequence_identity_ge_0.40",
+          "note": "MMseqs full-chain hits=0, binding-site hits=12, max binding-site contact identity=1.0.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_LEAKAGE_AUDIT"
+        },
+        {
+          "blocks_under_current_contract": false,
+          "condition": "same_target_split_dependency",
+          "note": "target sequence sha256 shared by 13 final-15 groups; must be handled by component-aware split if ever considered.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": false,
+          "status": "SPLIT_COMPONENT_DEPENDENCY_NOT_A_GAIN"
+        }
+      ],
+      "leakage_clean_current": false,
+      "license_eligible": false,
+      "license_status": "REJECTED_CC_BY_SA_3_0",
+      "ligand_canonical_smiles": "Cc1cccc(Cc2n[nH]c3cc(O)c(C(=O)N(C)c4ccc5c(c4)OCO5)cc23)c1",
+      "ligand_formula": "C24H21N3O4",
+      "ligand_inchikey": "YXZVBNOPBJFEOP-UHFFFAOYSA-N",
+      "ligand_prior_cohort": {
+        "exact_canonical_smiles_match": false,
+        "exact_inchikey_match": false,
+        "max_prior_tanimoto": 0.301205,
+        "max_prior_tanimoto_inchikey": "LCTWZJKHOGKNMX-UHFFFAOYSA-N"
+      },
+      "lit_pcba_scan_resolved_by_stage2_5_2": true,
+      "log10_nM_std": 0.22786025004173727,
+      "median_log10_nM": 1.0176524177724127,
+      "median_nM": 10.414835572393836,
+      "mmseqs": {
+        "binding_site_hit_count": 12,
+        "binding_site_hit_examples": [
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 293,
+            "qstart": 1,
+            "target": "pseq_39cb34fa9e34e0acad6e105ed26b1edb77b81150142eaba729ae2748802ad1e9",
+            "tend": 293,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 2,
+            "target": "pseq_adca4806b069ed259ee899e9f2713777617b999d8d4daa429b78b3adae8fc982",
+            "tend": 235,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 9,
+            "target": "pseq_37b3e08224673f1c7a40192bc344e8ce9b08a2c252c8040f5f555dc6124dd8e8",
+            "tend": 229,
+            "tstart": 2
+          }
+        ],
+        "full_chain_hit_count": 0,
+        "max_binding_site_contact_identity": 1.0,
+        "query_hits_total": 12
+      },
+      "n_records": 2,
+      "ph_values": [
+        7.5
+      ],
+      "record_ids": [
+        "CHEMBL-ACT:16914280",
+        "CHEMBL-ACT:16915259"
+      ],
+      "required_contract_changes": [
+        "allow ChEMBL CC BY-SA 3.0 in license whitelist (owner decision; not performed)",
+        "relax binding-site identity leakage rule or exclude group (owner/protocol decision; not performed)"
+      ],
+      "same_target_group_count": 13,
+      "same_target_other_group_ids": [
+        "CHEMBL-G4GROUP:1729f9ab7e9e68d1",
+        "CHEMBL-G4GROUP:23b80e052d417619",
+        "CHEMBL-G4GROUP:4c3c45098671e860",
+        "CHEMBL-G4GROUP:5e1516a6be012f51",
+        "CHEMBL-G4GROUP:60123e81d8627b64",
+        "CHEMBL-G4GROUP:632369caf84848a7",
+        "CHEMBL-G4GROUP:b65fd52a5de05dbf",
+        "CHEMBL-G4GROUP:c26ea9bad06667d9",
+        "CHEMBL-G4GROUP:ca07ec868c50847c",
+        "CHEMBL-G4GROUP:cef556cb530b7cf8",
+        "CHEMBL-G4GROUP:d35449e79249c609",
+        "CHEMBL-G4GROUP:e367c9ddc8216d4e"
+      ],
+      "shared_ligand_inchikey_within_final15": false,
+      "shared_pdb_within_final15": false,
+      "strict_3d_contact_positions": [
+        47,
+        49,
+        50,
+        51,
+        53,
+        54,
+        57,
+        92,
+        95,
+        96,
+        97,
+        101,
+        102,
+        105,
+        137,
+        149,
+        151,
+        161,
+        183,
+        185
+      ],
+      "strict_3d_valid_hit_count": 2,
+      "strict_3d_valid_pdb_ids": [
+        "6EYA"
+      ],
+      "target_chembl_id": "CHEMBL3880",
+      "target_pref_name": "Heat shock protein HSP 90-alpha",
+      "target_sequence_sha256": "b04020d6a298b87e7e20c83b346f59825468dc2001355b699e4b91d67d9bea6c",
+      "temperature_c_values": [
+        25.0
+      ]
+    },
+    {
+      "actual_counted_gain_Kd": 0,
+      "actual_counted_gain_Ki": 0,
+      "archived_leakage_flags": [
+        "binding_site_sequence_identity_ge_0.40",
+        "lit_pcba_ligand_scan_not_executed_for_new_chembl_ligand"
+      ],
+      "assay_type": "Kd",
+      "condition_rows_count": 15,
+      "contract_tier_a_eligible": false,
+      "current_contract_blockers": [
+        "license:chembl_cc_by_sa_3_0_rejected_by_frozen_contract",
+        "leakage:binding_site_sequence_identity_ge_0.40"
+      ],
+      "exact_key_duplicate_within_final15": false,
+      "exposure_observations": {
+        "eval_canonical_overlap_pdbs": [],
+        "historical_scratch_overlap_pdbs": [],
+        "locked_v1_exposure_pdbs": [],
+        "repo_evidence_structured_mention_pdbs": [],
+        "strict_prior_g4_scope_overlap_pdbs": [],
+        "training_overlap_pdbs": []
+      },
+      "exposure_overlap_summary": {},
+      "group_id": "CHEMBL-G4GROUP:4c3c45098671e860",
+      "hypothetical_formal_gain_counted": 0,
+      "improvement_possibilities": [
+        {
+          "blocks_under_current_contract": false,
+          "condition": "lit_pcba_ligand_exposure_unknown_archived_at_stage_2_5_1",
+          "note": "Resolved with existing evidence: 15 candidate ligands scanned across 20 LIT-PCBA files and 1,565,523 ligands; 0 exact hits; 0 Tanimoto>=0.85 hits; max Tanimoto 0.772727.",
+          "remediable_within_current_contract": true,
+          "requires_contract_change": false,
+          "status": "RESOLVED_ZERO_HITS_BY_STAGE_2_5_2_COMPLETED_SCAN"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "chembl_license_cc_by_sa_3_0",
+          "note": "Frozen contract allows only BindingDB_direct and RCSB_PDB; ChEMBL license rejected.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_FROZEN_CONTRACT"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "binding_site_sequence_identity_ge_0.40",
+          "note": "MMseqs full-chain hits=0, binding-site hits=12, max binding-site contact identity=1.0.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_LEAKAGE_AUDIT"
+        },
+        {
+          "blocks_under_current_contract": false,
+          "condition": "same_target_split_dependency",
+          "note": "target sequence sha256 shared by 13 final-15 groups; must be handled by component-aware split if ever considered.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": false,
+          "status": "SPLIT_COMPONENT_DEPENDENCY_NOT_A_GAIN"
+        }
+      ],
+      "leakage_clean_current": false,
+      "license_eligible": false,
+      "license_status": "REJECTED_CC_BY_SA_3_0",
+      "ligand_canonical_smiles": "CCCN(C)S(=O)(=O)c1cc(-c2n[nH]c(=O)n2-c2ccccc2F)c(O)cc1O",
+      "ligand_formula": "C18H19FN4O5S",
+      "ligand_inchikey": "NSUUJCLUFLXEHL-UHFFFAOYSA-N",
+      "ligand_prior_cohort": {
+        "exact_canonical_smiles_match": false,
+        "exact_inchikey_match": false,
+        "max_prior_tanimoto": 0.274194,
+        "max_prior_tanimoto_inchikey": "PHPXXDWAMNINMC-UHFFFAOYSA-N"
+      },
+      "lit_pcba_scan_resolved_by_stage2_5_2": true,
+      "log10_nM_std": 0.4716433855922388,
+      "median_log10_nM": 1.5790744557327194,
+      "median_nM": 37.938002055986026,
+      "mmseqs": {
+        "binding_site_hit_count": 12,
+        "binding_site_hit_examples": [
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 293,
+            "qstart": 1,
+            "target": "pseq_39cb34fa9e34e0acad6e105ed26b1edb77b81150142eaba729ae2748802ad1e9",
+            "tend": 293,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 2,
+            "target": "pseq_adca4806b069ed259ee899e9f2713777617b999d8d4daa429b78b3adae8fc982",
+            "tend": 235,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 9,
+            "target": "pseq_37b3e08224673f1c7a40192bc344e8ce9b08a2c252c8040f5f555dc6124dd8e8",
+            "tend": 229,
+            "tstart": 2
+          }
+        ],
+        "full_chain_hit_count": 0,
+        "max_binding_site_contact_identity": 1.0,
+        "query_hits_total": 12
+      },
+      "n_records": 4,
+      "ph_values": [
+        7.5
+      ],
+      "record_ids": [
+        "CHEMBL-ACT:16914290",
+        "CHEMBL-ACT:16914363",
+        "CHEMBL-ACT:16914461",
+        "CHEMBL-ACT:16915164"
+      ],
+      "required_contract_changes": [
+        "allow ChEMBL CC BY-SA 3.0 in license whitelist (owner decision; not performed)",
+        "relax binding-site identity leakage rule or exclude group (owner/protocol decision; not performed)"
+      ],
+      "same_target_group_count": 13,
+      "same_target_other_group_ids": [
+        "CHEMBL-G4GROUP:1729f9ab7e9e68d1",
+        "CHEMBL-G4GROUP:23b80e052d417619",
+        "CHEMBL-G4GROUP:4a3d6352cf734cde",
+        "CHEMBL-G4GROUP:5e1516a6be012f51",
+        "CHEMBL-G4GROUP:60123e81d8627b64",
+        "CHEMBL-G4GROUP:632369caf84848a7",
+        "CHEMBL-G4GROUP:b65fd52a5de05dbf",
+        "CHEMBL-G4GROUP:c26ea9bad06667d9",
+        "CHEMBL-G4GROUP:ca07ec868c50847c",
+        "CHEMBL-G4GROUP:cef556cb530b7cf8",
+        "CHEMBL-G4GROUP:d35449e79249c609",
+        "CHEMBL-G4GROUP:e367c9ddc8216d4e"
+      ],
+      "shared_ligand_inchikey_within_final15": false,
+      "shared_pdb_within_final15": false,
+      "strict_3d_contact_positions": [
+        47,
+        50,
+        51,
+        53,
+        54,
+        57,
+        92,
+        95,
+        96,
+        97,
+        102,
+        106,
+        137,
+        149,
+        161,
+        183,
+        185
+      ],
+      "strict_3d_valid_hit_count": 4,
+      "strict_3d_valid_pdb_ids": [
+        "5J27"
+      ],
+      "target_chembl_id": "CHEMBL3880",
+      "target_pref_name": "Heat shock protein HSP 90-alpha",
+      "target_sequence_sha256": "b04020d6a298b87e7e20c83b346f59825468dc2001355b699e4b91d67d9bea6c",
+      "temperature_c_values": [
+        25.0
+      ]
+    },
+    {
+      "actual_counted_gain_Kd": 0,
+      "actual_counted_gain_Ki": 0,
+      "archived_leakage_flags": [
+        "binding_site_sequence_identity_ge_0.40",
+        "lit_pcba_ligand_scan_not_executed_for_new_chembl_ligand"
+      ],
+      "assay_type": "Kd",
+      "condition_rows_count": 15,
+      "contract_tier_a_eligible": false,
+      "current_contract_blockers": [
+        "license:chembl_cc_by_sa_3_0_rejected_by_frozen_contract",
+        "leakage:binding_site_sequence_identity_ge_0.40",
+        "exposure:pdb_strict_prior_g4_scope_overlap",
+        "exposure:pdb_repo_structured_mention"
+      ],
+      "exact_key_duplicate_within_final15": false,
+      "exposure_observations": {
+        "eval_canonical_overlap_pdbs": [],
+        "historical_scratch_overlap_pdbs": [],
+        "locked_v1_exposure_pdbs": [],
+        "repo_evidence_structured_mention_pdbs": [
+          "1LQD"
+        ],
+        "strict_prior_g4_scope_overlap_pdbs": [
+          "1LQD"
+        ],
+        "training_overlap_pdbs": []
+      },
+      "exposure_overlap_summary": {
+        "repo_evidence_structured_mention_pdbs": [
+          "1LQD"
+        ],
+        "strict_prior_g4_scope_overlap_pdbs": [
+          "1LQD"
+        ]
+      },
+      "group_id": "CHEMBL-G4GROUP:5b2215d41d66b1c0",
+      "hypothetical_formal_gain_counted": 0,
+      "improvement_possibilities": [
+        {
+          "blocks_under_current_contract": false,
+          "condition": "lit_pcba_ligand_exposure_unknown_archived_at_stage_2_5_1",
+          "note": "Resolved with existing evidence: 15 candidate ligands scanned across 20 LIT-PCBA files and 1,565,523 ligands; 0 exact hits; 0 Tanimoto>=0.85 hits; max Tanimoto 0.772727.",
+          "remediable_within_current_contract": true,
+          "requires_contract_change": false,
+          "status": "RESOLVED_ZERO_HITS_BY_STAGE_2_5_2_COMPLETED_SCAN"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "chembl_license_cc_by_sa_3_0",
+          "note": "Frozen contract allows only BindingDB_direct and RCSB_PDB; ChEMBL license rejected.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_FROZEN_CONTRACT"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "binding_site_sequence_identity_ge_0.40",
+          "note": "MMseqs full-chain hits=0, binding-site hits=18, max binding-site contact identity=1.0.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_LEAKAGE_AUDIT"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "pdb_exposure_overlap",
+          "note": "{\"repo_evidence_structured_mention_pdbs\":[\"1LQD\"],\"strict_prior_g4_scope_overlap_pdbs\":[\"1LQD\"]}",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_EXPOSURE_AUDIT"
+        },
+        {
+          "blocks_under_current_contract": false,
+          "condition": "same_target_split_dependency",
+          "note": "target sequence sha256 shared by 2 final-15 groups; must be handled by component-aware split if ever considered.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": false,
+          "status": "SPLIT_COMPONENT_DEPENDENCY_NOT_A_GAIN"
+        }
+      ],
+      "leakage_clean_current": false,
+      "license_eligible": false,
+      "license_status": "REJECTED_CC_BY_SA_3_0",
+      "ligand_canonical_smiles": "Cc1cc(C)cc(CNC(=O)c2cc3c(C)cccc3n2Cc2cccc(C(=N)N)c2)c1",
+      "ligand_formula": "C27H28N4O",
+      "ligand_inchikey": "JSQZLEYFOOSZPU-UHFFFAOYSA-N",
+      "ligand_prior_cohort": {
+        "exact_canonical_smiles_match": false,
+        "exact_inchikey_match": false,
+        "max_prior_tanimoto": 0.532468,
+        "max_prior_tanimoto_inchikey": "UFKJQTGPBFWMGT-UHFFFAOYSA-O"
+      },
+      "lit_pcba_scan_resolved_by_stage2_5_2": true,
+      "log10_nM_std": 0.3588514934878212,
+      "median_log10_nM": 1.721522423213488,
+      "median_nM": 52.66504058671178,
+      "mmseqs": {
+        "binding_site_hit_count": 18,
+        "binding_site_hit_examples": [
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 488,
+            "qstart": 235,
+            "target": "pseq_d6b0b4205bfba3495177b36a01bd5419855af3cbe3de65f90a9178303b47f74a",
+            "tend": 254,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 0.995,
+            "qend": 475,
+            "qstart": 235,
+            "target": "pseq_66bfd45c6a0e7b7b557f8d48da6b825718b21bf7f329dadc940024f73d1660a2",
+            "tend": 241,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 468,
+            "qstart": 235,
+            "target": "pseq_585fc2feca7374c55aa87f32d47e8f6ed43a915d0a61d2ac064aa9c59bdb11d1",
+            "tend": 234,
+            "tstart": 1
+          }
+        ],
+        "full_chain_hit_count": 0,
+        "max_binding_site_contact_identity": 1.0,
+        "query_hits_total": 24
+      },
+      "n_records": 2,
+      "ph_values": [
+        7.2
+      ],
+      "record_ids": [
+        "CHEMBL-ACT:16914735",
+        "CHEMBL-ACT:16915102"
+      ],
+      "required_contract_changes": [
+        "allow ChEMBL CC BY-SA 3.0 in license whitelist (owner decision; not performed)",
+        "relax binding-site identity leakage rule or exclude group (owner/protocol decision; not performed)",
+        "relax PDB exposure-overlap rule or exclude group"
+      ],
+      "same_target_group_count": 2,
+      "same_target_other_group_ids": [
+        "CHEMBL-G4GROUP:26cb0e423242df38"
+      ],
+      "shared_ligand_inchikey_within_final15": false,
+      "shared_pdb_within_final15": false,
+      "strict_3d_contact_positions": [
+        316,
+        317,
+        318,
+        365,
+        368,
+        395,
+        412,
+        413,
+        414,
+        415,
+        418,
+        436,
+        437,
+        438,
+        439,
+        440,
+        441,
+        442,
+        448,
+        449,
+        450,
+        451
+      ],
+      "strict_3d_valid_hit_count": 2,
+      "strict_3d_valid_pdb_ids": [
+        "1LQD"
+      ],
+      "target_chembl_id": "CHEMBL244",
+      "target_pref_name": "Coagulation factor X",
+      "target_sequence_sha256": "ea032885773058ac2c1adb9e98b95aa360b089ec83a35113d9152151e5f5e995",
+      "temperature_c_values": [
+        20.0,
+        25.0
+      ]
+    },
+    {
+      "actual_counted_gain_Kd": 0,
+      "actual_counted_gain_Ki": 0,
+      "archived_leakage_flags": [
+        "binding_site_sequence_identity_ge_0.40",
+        "lit_pcba_ligand_scan_not_executed_for_new_chembl_ligand"
+      ],
+      "assay_type": "Kd",
+      "condition_rows_count": 15,
+      "contract_tier_a_eligible": false,
+      "current_contract_blockers": [
+        "license:chembl_cc_by_sa_3_0_rejected_by_frozen_contract",
+        "leakage:binding_site_sequence_identity_ge_0.40"
+      ],
+      "exact_key_duplicate_within_final15": false,
+      "exposure_observations": {
+        "eval_canonical_overlap_pdbs": [],
+        "historical_scratch_overlap_pdbs": [],
+        "locked_v1_exposure_pdbs": [],
+        "repo_evidence_structured_mention_pdbs": [],
+        "strict_prior_g4_scope_overlap_pdbs": [],
+        "training_overlap_pdbs": []
+      },
+      "exposure_overlap_summary": {},
+      "group_id": "CHEMBL-G4GROUP:5e1516a6be012f51",
+      "hypothetical_formal_gain_counted": 0,
+      "improvement_possibilities": [
+        {
+          "blocks_under_current_contract": false,
+          "condition": "lit_pcba_ligand_exposure_unknown_archived_at_stage_2_5_1",
+          "note": "Resolved with existing evidence: 15 candidate ligands scanned across 20 LIT-PCBA files and 1,565,523 ligands; 0 exact hits; 0 Tanimoto>=0.85 hits; max Tanimoto 0.772727.",
+          "remediable_within_current_contract": true,
+          "requires_contract_change": false,
+          "status": "RESOLVED_ZERO_HITS_BY_STAGE_2_5_2_COMPLETED_SCAN"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "chembl_license_cc_by_sa_3_0",
+          "note": "Frozen contract allows only BindingDB_direct and RCSB_PDB; ChEMBL license rejected.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_FROZEN_CONTRACT"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "binding_site_sequence_identity_ge_0.40",
+          "note": "MMseqs full-chain hits=0, binding-site hits=12, max binding-site contact identity=1.0.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_LEAKAGE_AUDIT"
+        },
+        {
+          "blocks_under_current_contract": false,
+          "condition": "same_target_split_dependency",
+          "note": "target sequence sha256 shared by 13 final-15 groups; must be handled by component-aware split if ever considered.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": false,
+          "status": "SPLIT_COMPONENT_DEPENDENCY_NOT_A_GAIN"
+        }
+      ],
+      "leakage_clean_current": false,
+      "license_eligible": false,
+      "license_status": "REJECTED_CC_BY_SA_3_0",
+      "ligand_canonical_smiles": "CC(C)N(C)S(=O)(=O)c1cc(-c2n[nH]c(=O)n2-c2ccccc2F)c(O)cc1O",
+      "ligand_formula": "C18H19FN4O5S",
+      "ligand_inchikey": "CTHMRJYHFQZMQB-UHFFFAOYSA-N",
+      "ligand_prior_cohort": {
+        "exact_canonical_smiles_match": false,
+        "exact_inchikey_match": false,
+        "max_prior_tanimoto": 0.315789,
+        "max_prior_tanimoto_inchikey": "PHPXXDWAMNINMC-UHFFFAOYSA-N"
+      },
+      "lit_pcba_scan_resolved_by_stage2_5_2": true,
+      "log10_nM_std": 0.22734270573921775,
+      "median_log10_nM": 2.6375897858387,
+      "median_nM": 434.1000000000002,
+      "mmseqs": {
+        "binding_site_hit_count": 12,
+        "binding_site_hit_examples": [
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 293,
+            "qstart": 1,
+            "target": "pseq_39cb34fa9e34e0acad6e105ed26b1edb77b81150142eaba729ae2748802ad1e9",
+            "tend": 293,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 2,
+            "target": "pseq_adca4806b069ed259ee899e9f2713777617b999d8d4daa429b78b3adae8fc982",
+            "tend": 235,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 9,
+            "target": "pseq_37b3e08224673f1c7a40192bc344e8ce9b08a2c252c8040f5f555dc6124dd8e8",
+            "tend": 229,
+            "tstart": 2
+          }
+        ],
+        "full_chain_hit_count": 0,
+        "max_binding_site_contact_identity": 1.0,
+        "query_hits_total": 12
+      },
+      "n_records": 3,
+      "ph_values": [
+        7.5
+      ],
+      "record_ids": [
+        "CHEMBL-ACT:16914326",
+        "CHEMBL-ACT:16914431",
+        "CHEMBL-ACT:16915183"
+      ],
+      "required_contract_changes": [
+        "allow ChEMBL CC BY-SA 3.0 in license whitelist (owner decision; not performed)",
+        "relax binding-site identity leakage rule or exclude group (owner/protocol decision; not performed)"
+      ],
+      "same_target_group_count": 13,
+      "same_target_other_group_ids": [
+        "CHEMBL-G4GROUP:1729f9ab7e9e68d1",
+        "CHEMBL-G4GROUP:23b80e052d417619",
+        "CHEMBL-G4GROUP:4a3d6352cf734cde",
+        "CHEMBL-G4GROUP:4c3c45098671e860",
+        "CHEMBL-G4GROUP:60123e81d8627b64",
+        "CHEMBL-G4GROUP:632369caf84848a7",
+        "CHEMBL-G4GROUP:b65fd52a5de05dbf",
+        "CHEMBL-G4GROUP:c26ea9bad06667d9",
+        "CHEMBL-G4GROUP:ca07ec868c50847c",
+        "CHEMBL-G4GROUP:cef556cb530b7cf8",
+        "CHEMBL-G4GROUP:d35449e79249c609",
+        "CHEMBL-G4GROUP:e367c9ddc8216d4e"
+      ],
+      "shared_ligand_inchikey_within_final15": false,
+      "shared_pdb_within_final15": false,
+      "strict_3d_contact_positions": [
+        47,
+        50,
+        51,
+        53,
+        54,
+        57,
+        92,
+        95,
+        96,
+        97,
+        102,
+        106,
+        137,
+        149,
+        161,
+        183,
+        185
+      ],
+      "strict_3d_valid_hit_count": 3,
+      "strict_3d_valid_pdb_ids": [
+        "5J82"
+      ],
+      "target_chembl_id": "CHEMBL3880",
+      "target_pref_name": "Heat shock protein HSP 90-alpha",
+      "target_sequence_sha256": "b04020d6a298b87e7e20c83b346f59825468dc2001355b699e4b91d67d9bea6c",
+      "temperature_c_values": [
+        25.0
+      ]
+    },
+    {
+      "actual_counted_gain_Kd": 0,
+      "actual_counted_gain_Ki": 0,
+      "archived_leakage_flags": [
+        "binding_site_sequence_identity_ge_0.40",
+        "lit_pcba_ligand_scan_not_executed_for_new_chembl_ligand"
+      ],
+      "assay_type": "Kd",
+      "condition_rows_count": 15,
+      "contract_tier_a_eligible": false,
+      "current_contract_blockers": [
+        "license:chembl_cc_by_sa_3_0_rejected_by_frozen_contract",
+        "leakage:binding_site_sequence_identity_ge_0.40"
+      ],
+      "exact_key_duplicate_within_final15": false,
+      "exposure_observations": {
+        "eval_canonical_overlap_pdbs": [],
+        "historical_scratch_overlap_pdbs": [],
+        "locked_v1_exposure_pdbs": [],
+        "repo_evidence_structured_mention_pdbs": [],
+        "strict_prior_g4_scope_overlap_pdbs": [],
+        "training_overlap_pdbs": []
+      },
+      "exposure_overlap_summary": {},
+      "group_id": "CHEMBL-G4GROUP:60123e81d8627b64",
+      "hypothetical_formal_gain_counted": 0,
+      "improvement_possibilities": [
+        {
+          "blocks_under_current_contract": false,
+          "condition": "lit_pcba_ligand_exposure_unknown_archived_at_stage_2_5_1",
+          "note": "Resolved with existing evidence: 15 candidate ligands scanned across 20 LIT-PCBA files and 1,565,523 ligands; 0 exact hits; 0 Tanimoto>=0.85 hits; max Tanimoto 0.772727.",
+          "remediable_within_current_contract": true,
+          "requires_contract_change": false,
+          "status": "RESOLVED_ZERO_HITS_BY_STAGE_2_5_2_COMPLETED_SCAN"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "chembl_license_cc_by_sa_3_0",
+          "note": "Frozen contract allows only BindingDB_direct and RCSB_PDB; ChEMBL license rejected.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_FROZEN_CONTRACT"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "binding_site_sequence_identity_ge_0.40",
+          "note": "MMseqs full-chain hits=0, binding-site hits=12, max binding-site contact identity=1.0.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_LEAKAGE_AUDIT"
+        },
+        {
+          "blocks_under_current_contract": false,
+          "condition": "same_target_split_dependency",
+          "note": "target sequence sha256 shared by 13 final-15 groups; must be handled by component-aware split if ever considered.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": false,
+          "status": "SPLIT_COMPONENT_DEPENDENCY_NOT_A_GAIN"
+        }
+      ],
+      "leakage_clean_current": false,
+      "license_eligible": false,
+      "license_status": "REJECTED_CC_BY_SA_3_0",
+      "ligand_canonical_smiles": "O=c1[nH]nc(-c2ccc(O)cc2O)n1-c1ccccc1F",
+      "ligand_formula": "C14H10FN3O3",
+      "ligand_inchikey": "CMOWBCZHKWQARR-UHFFFAOYSA-N",
+      "ligand_prior_cohort": {
+        "exact_canonical_smiles_match": false,
+        "exact_inchikey_match": false,
+        "max_prior_tanimoto": 0.346154,
+        "max_prior_tanimoto_inchikey": "QJXCNANYVSBOBZ-UHFFFAOYSA-N"
+      },
+      "lit_pcba_scan_resolved_by_stage2_5_2": true,
+      "log10_nM_std": 0.3259542704053688,
+      "median_log10_nM": 2.1560036693903983,
+      "median_nM": 143.22000000000006,
+      "mmseqs": {
+        "binding_site_hit_count": 12,
+        "binding_site_hit_examples": [
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 293,
+            "qstart": 1,
+            "target": "pseq_39cb34fa9e34e0acad6e105ed26b1edb77b81150142eaba729ae2748802ad1e9",
+            "tend": 293,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 2,
+            "target": "pseq_adca4806b069ed259ee899e9f2713777617b999d8d4daa429b78b3adae8fc982",
+            "tend": 235,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 9,
+            "target": "pseq_37b3e08224673f1c7a40192bc344e8ce9b08a2c252c8040f5f555dc6124dd8e8",
+            "tend": 229,
+            "tstart": 2
+          }
+        ],
+        "full_chain_hit_count": 0,
+        "max_binding_site_contact_identity": 1.0,
+        "query_hits_total": 12
+      },
+      "n_records": 3,
+      "ph_values": [
+        7.5
+      ],
+      "record_ids": [
+        "CHEMBL-ACT:16914376",
+        "CHEMBL-ACT:16914450",
+        "CHEMBL-ACT:16915179"
+      ],
+      "required_contract_changes": [
+        "allow ChEMBL CC BY-SA 3.0 in license whitelist (owner decision; not performed)",
+        "relax binding-site identity leakage rule or exclude group (owner/protocol decision; not performed)"
+      ],
+      "same_target_group_count": 13,
+      "same_target_other_group_ids": [
+        "CHEMBL-G4GROUP:1729f9ab7e9e68d1",
+        "CHEMBL-G4GROUP:23b80e052d417619",
+        "CHEMBL-G4GROUP:4a3d6352cf734cde",
+        "CHEMBL-G4GROUP:4c3c45098671e860",
+        "CHEMBL-G4GROUP:5e1516a6be012f51",
+        "CHEMBL-G4GROUP:632369caf84848a7",
+        "CHEMBL-G4GROUP:b65fd52a5de05dbf",
+        "CHEMBL-G4GROUP:c26ea9bad06667d9",
+        "CHEMBL-G4GROUP:ca07ec868c50847c",
+        "CHEMBL-G4GROUP:cef556cb530b7cf8",
+        "CHEMBL-G4GROUP:d35449e79249c609",
+        "CHEMBL-G4GROUP:e367c9ddc8216d4e"
+      ],
+      "shared_ligand_inchikey_within_final15": false,
+      "shared_pdb_within_final15": false,
+      "strict_3d_contact_positions": [
+        47,
+        50,
+        51,
+        53,
+        54,
+        57,
+        92,
+        95,
+        96,
+        97,
+        106,
+        107,
+        108,
+        137,
+        183,
+        185
+      ],
+      "strict_3d_valid_hit_count": 3,
+      "strict_3d_valid_pdb_ids": [
+        "5J64"
+      ],
+      "target_chembl_id": "CHEMBL3880",
+      "target_pref_name": "Heat shock protein HSP 90-alpha",
+      "target_sequence_sha256": "b04020d6a298b87e7e20c83b346f59825468dc2001355b699e4b91d67d9bea6c",
+      "temperature_c_values": [
+        25.0
+      ]
+    },
+    {
+      "actual_counted_gain_Kd": 0,
+      "actual_counted_gain_Ki": 0,
+      "archived_leakage_flags": [
+        "binding_site_sequence_identity_ge_0.40",
+        "lit_pcba_ligand_scan_not_executed_for_new_chembl_ligand"
+      ],
+      "assay_type": "Kd",
+      "condition_rows_count": 15,
+      "contract_tier_a_eligible": false,
+      "current_contract_blockers": [
+        "license:chembl_cc_by_sa_3_0_rejected_by_frozen_contract",
+        "leakage:binding_site_sequence_identity_ge_0.40"
+      ],
+      "exact_key_duplicate_within_final15": false,
+      "exposure_observations": {
+        "eval_canonical_overlap_pdbs": [],
+        "historical_scratch_overlap_pdbs": [],
+        "locked_v1_exposure_pdbs": [],
+        "repo_evidence_structured_mention_pdbs": [],
+        "strict_prior_g4_scope_overlap_pdbs": [],
+        "training_overlap_pdbs": []
+      },
+      "exposure_overlap_summary": {},
+      "group_id": "CHEMBL-G4GROUP:632369caf84848a7",
+      "hypothetical_formal_gain_counted": 0,
+      "improvement_possibilities": [
+        {
+          "blocks_under_current_contract": false,
+          "condition": "lit_pcba_ligand_exposure_unknown_archived_at_stage_2_5_1",
+          "note": "Resolved with existing evidence: 15 candidate ligands scanned across 20 LIT-PCBA files and 1,565,523 ligands; 0 exact hits; 0 Tanimoto>=0.85 hits; max Tanimoto 0.772727.",
+          "remediable_within_current_contract": true,
+          "requires_contract_change": false,
+          "status": "RESOLVED_ZERO_HITS_BY_STAGE_2_5_2_COMPLETED_SCAN"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "chembl_license_cc_by_sa_3_0",
+          "note": "Frozen contract allows only BindingDB_direct and RCSB_PDB; ChEMBL license rejected.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_FROZEN_CONTRACT"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "binding_site_sequence_identity_ge_0.40",
+          "note": "MMseqs full-chain hits=0, binding-site hits=12, max binding-site contact identity=1.0.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_LEAKAGE_AUDIT"
+        },
+        {
+          "blocks_under_current_contract": false,
+          "condition": "same_target_split_dependency",
+          "note": "target sequence sha256 shared by 13 final-15 groups; must be handled by component-aware split if ever considered.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": false,
+          "status": "SPLIT_COMPONENT_DEPENDENCY_NOT_A_GAIN"
+        }
+      ],
+      "leakage_clean_current": false,
+      "license_eligible": false,
+      "license_status": "REJECTED_CC_BY_SA_3_0",
+      "ligand_canonical_smiles": "Oc1cc(O)c(-c2ccnn2-c2ccccc2Cl)cc1CCc1ccccn1",
+      "ligand_formula": "C22H18ClN3O2",
+      "ligand_inchikey": "XKWFQNKDUUWEFR-UHFFFAOYSA-N",
+      "ligand_prior_cohort": {
+        "exact_canonical_smiles_match": false,
+        "exact_inchikey_match": false,
+        "max_prior_tanimoto": 0.272727,
+        "max_prior_tanimoto_inchikey": "WVWCWWLEFNGDBC-UHFFFAOYSA-N"
+      },
+      "lit_pcba_scan_resolved_by_stage2_5_2": true,
+      "log10_nM_std": 0.0,
+      "median_log10_nM": 2.372893600271661,
+      "median_nM": 235.99000000000015,
+      "mmseqs": {
+        "binding_site_hit_count": 12,
+        "binding_site_hit_examples": [
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 293,
+            "qstart": 1,
+            "target": "pseq_39cb34fa9e34e0acad6e105ed26b1edb77b81150142eaba729ae2748802ad1e9",
+            "tend": 293,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 2,
+            "target": "pseq_adca4806b069ed259ee899e9f2713777617b999d8d4daa429b78b3adae8fc982",
+            "tend": 235,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 9,
+            "target": "pseq_37b3e08224673f1c7a40192bc344e8ce9b08a2c252c8040f5f555dc6124dd8e8",
+            "tend": 229,
+            "tstart": 2
+          }
+        ],
+        "full_chain_hit_count": 0,
+        "max_binding_site_contact_identity": 1.0,
+        "query_hits_total": 12
+      },
+      "n_records": 1,
+      "ph_values": [
+        7.5
+      ],
+      "record_ids": [
+        "CHEMBL-ACT:16915159"
+      ],
+      "required_contract_changes": [
+        "allow ChEMBL CC BY-SA 3.0 in license whitelist (owner decision; not performed)",
+        "relax binding-site identity leakage rule or exclude group (owner/protocol decision; not performed)"
+      ],
+      "same_target_group_count": 13,
+      "same_target_other_group_ids": [
+        "CHEMBL-G4GROUP:1729f9ab7e9e68d1",
+        "CHEMBL-G4GROUP:23b80e052d417619",
+        "CHEMBL-G4GROUP:4a3d6352cf734cde",
+        "CHEMBL-G4GROUP:4c3c45098671e860",
+        "CHEMBL-G4GROUP:5e1516a6be012f51",
+        "CHEMBL-G4GROUP:60123e81d8627b64",
+        "CHEMBL-G4GROUP:b65fd52a5de05dbf",
+        "CHEMBL-G4GROUP:c26ea9bad06667d9",
+        "CHEMBL-G4GROUP:ca07ec868c50847c",
+        "CHEMBL-G4GROUP:cef556cb530b7cf8",
+        "CHEMBL-G4GROUP:d35449e79249c609",
+        "CHEMBL-G4GROUP:e367c9ddc8216d4e"
+      ],
+      "shared_ligand_inchikey_within_final15": false,
+      "shared_pdb_within_final15": false,
+      "strict_3d_contact_positions": [
+        47,
+        50,
+        51,
+        53,
+        54,
+        92,
+        95,
+        96,
+        97,
+        106,
+        137,
+        138,
+        149,
+        161,
+        183,
+        185
+      ],
+      "strict_3d_valid_hit_count": 1,
+      "strict_3d_valid_pdb_ids": [
+        "6ELP"
+      ],
+      "target_chembl_id": "CHEMBL3880",
+      "target_pref_name": "Heat shock protein HSP 90-alpha",
+      "target_sequence_sha256": "b04020d6a298b87e7e20c83b346f59825468dc2001355b699e4b91d67d9bea6c",
+      "temperature_c_values": [
+        25.0
+      ]
+    },
+    {
+      "actual_counted_gain_Kd": 0,
+      "actual_counted_gain_Ki": 0,
+      "archived_leakage_flags": [
+        "binding_site_sequence_identity_ge_0.40",
+        "lit_pcba_ligand_scan_not_executed_for_new_chembl_ligand"
+      ],
+      "assay_type": "Kd",
+      "condition_rows_count": 15,
+      "contract_tier_a_eligible": false,
+      "current_contract_blockers": [
+        "license:chembl_cc_by_sa_3_0_rejected_by_frozen_contract",
+        "leakage:binding_site_sequence_identity_ge_0.40"
+      ],
+      "exact_key_duplicate_within_final15": false,
+      "exposure_observations": {
+        "eval_canonical_overlap_pdbs": [],
+        "historical_scratch_overlap_pdbs": [],
+        "locked_v1_exposure_pdbs": [],
+        "repo_evidence_structured_mention_pdbs": [],
+        "strict_prior_g4_scope_overlap_pdbs": [],
+        "training_overlap_pdbs": []
+      },
+      "exposure_overlap_summary": {},
+      "group_id": "CHEMBL-G4GROUP:b65fd52a5de05dbf",
+      "hypothetical_formal_gain_counted": 0,
+      "improvement_possibilities": [
+        {
+          "blocks_under_current_contract": false,
+          "condition": "lit_pcba_ligand_exposure_unknown_archived_at_stage_2_5_1",
+          "note": "Resolved with existing evidence: 15 candidate ligands scanned across 20 LIT-PCBA files and 1,565,523 ligands; 0 exact hits; 0 Tanimoto>=0.85 hits; max Tanimoto 0.772727.",
+          "remediable_within_current_contract": true,
+          "requires_contract_change": false,
+          "status": "RESOLVED_ZERO_HITS_BY_STAGE_2_5_2_COMPLETED_SCAN"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "chembl_license_cc_by_sa_3_0",
+          "note": "Frozen contract allows only BindingDB_direct and RCSB_PDB; ChEMBL license rejected.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_FROZEN_CONTRACT"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "binding_site_sequence_identity_ge_0.40",
+          "note": "MMseqs full-chain hits=0, binding-site hits=12, max binding-site contact identity=1.0.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_LEAKAGE_AUDIT"
+        },
+        {
+          "blocks_under_current_contract": false,
+          "condition": "same_target_split_dependency",
+          "note": "target sequence sha256 shared by 13 final-15 groups; must be handled by component-aware split if ever considered.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": false,
+          "status": "SPLIT_COMPONENT_DEPENDENCY_NOT_A_GAIN"
+        }
+      ],
+      "leakage_clean_current": false,
+      "license_eligible": false,
+      "license_status": "REJECTED_CC_BY_SA_3_0",
+      "ligand_canonical_smiles": "CCNC(=O)c1noc(-c2cc(Cl)c(O)cc2O)c1-c1ccc(OC)cc1",
+      "ligand_formula": "C19H17ClN2O5",
+      "ligand_inchikey": "JXPCDMPJCKNLBY-UHFFFAOYSA-N",
+      "ligand_prior_cohort": {
+        "exact_canonical_smiles_match": false,
+        "exact_inchikey_match": false,
+        "max_prior_tanimoto": 0.666667,
+        "max_prior_tanimoto_inchikey": "HUNAOTXNHVALTN-UHFFFAOYSA-N"
+      },
+      "lit_pcba_scan_resolved_by_stage2_5_2": true,
+      "log10_nM_std": 0.0,
+      "median_log10_nM": 0.5390760987927766,
+      "median_nM": 3.46,
+      "mmseqs": {
+        "binding_site_hit_count": 12,
+        "binding_site_hit_examples": [
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 293,
+            "qstart": 1,
+            "target": "pseq_39cb34fa9e34e0acad6e105ed26b1edb77b81150142eaba729ae2748802ad1e9",
+            "tend": 293,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 2,
+            "target": "pseq_adca4806b069ed259ee899e9f2713777617b999d8d4daa429b78b3adae8fc982",
+            "tend": 235,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 9,
+            "target": "pseq_37b3e08224673f1c7a40192bc344e8ce9b08a2c252c8040f5f555dc6124dd8e8",
+            "tend": 229,
+            "tstart": 2
+          }
+        ],
+        "full_chain_hit_count": 0,
+        "max_binding_site_contact_identity": 1.0,
+        "query_hits_total": 12
+      },
+      "n_records": 1,
+      "ph_values": [
+        7.5
+      ],
+      "record_ids": [
+        "CHEMBL-ACT:16915262"
+      ],
+      "required_contract_changes": [
+        "allow ChEMBL CC BY-SA 3.0 in license whitelist (owner decision; not performed)",
+        "relax binding-site identity leakage rule or exclude group (owner/protocol decision; not performed)"
+      ],
+      "same_target_group_count": 13,
+      "same_target_other_group_ids": [
+        "CHEMBL-G4GROUP:1729f9ab7e9e68d1",
+        "CHEMBL-G4GROUP:23b80e052d417619",
+        "CHEMBL-G4GROUP:4a3d6352cf734cde",
+        "CHEMBL-G4GROUP:4c3c45098671e860",
+        "CHEMBL-G4GROUP:5e1516a6be012f51",
+        "CHEMBL-G4GROUP:60123e81d8627b64",
+        "CHEMBL-G4GROUP:632369caf84848a7",
+        "CHEMBL-G4GROUP:c26ea9bad06667d9",
+        "CHEMBL-G4GROUP:ca07ec868c50847c",
+        "CHEMBL-G4GROUP:cef556cb530b7cf8",
+        "CHEMBL-G4GROUP:d35449e79249c609",
+        "CHEMBL-G4GROUP:e367c9ddc8216d4e"
+      ],
+      "shared_ligand_inchikey_within_final15": false,
+      "shared_pdb_within_final15": false,
+      "strict_3d_contact_positions": [
+        47,
+        50,
+        51,
+        53,
+        54,
+        57,
+        92,
+        95,
+        96,
+        97,
+        101,
+        106,
+        107,
+        108,
+        134,
+        137,
+        151,
+        153,
+        183,
+        185
+      ],
+      "strict_3d_valid_hit_count": 1,
+      "strict_3d_valid_pdb_ids": [
+        "2UWD"
+      ],
+      "target_chembl_id": "CHEMBL3880",
+      "target_pref_name": "Heat shock protein HSP 90-alpha",
+      "target_sequence_sha256": "b04020d6a298b87e7e20c83b346f59825468dc2001355b699e4b91d67d9bea6c",
+      "temperature_c_values": [
+        25.0
+      ]
+    },
+    {
+      "actual_counted_gain_Kd": 0,
+      "actual_counted_gain_Ki": 0,
+      "archived_leakage_flags": [
+        "binding_site_sequence_identity_ge_0.40",
+        "lit_pcba_ligand_scan_not_executed_for_new_chembl_ligand"
+      ],
+      "assay_type": "Kd",
+      "condition_rows_count": 15,
+      "contract_tier_a_eligible": false,
+      "current_contract_blockers": [
+        "license:chembl_cc_by_sa_3_0_rejected_by_frozen_contract",
+        "leakage:binding_site_sequence_identity_ge_0.40"
+      ],
+      "exact_key_duplicate_within_final15": false,
+      "exposure_observations": {
+        "eval_canonical_overlap_pdbs": [],
+        "historical_scratch_overlap_pdbs": [],
+        "locked_v1_exposure_pdbs": [],
+        "repo_evidence_structured_mention_pdbs": [],
+        "strict_prior_g4_scope_overlap_pdbs": [],
+        "training_overlap_pdbs": []
+      },
+      "exposure_overlap_summary": {},
+      "group_id": "CHEMBL-G4GROUP:c26ea9bad06667d9",
+      "hypothetical_formal_gain_counted": 0,
+      "improvement_possibilities": [
+        {
+          "blocks_under_current_contract": false,
+          "condition": "lit_pcba_ligand_exposure_unknown_archived_at_stage_2_5_1",
+          "note": "Resolved with existing evidence: 15 candidate ligands scanned across 20 LIT-PCBA files and 1,565,523 ligands; 0 exact hits; 0 Tanimoto>=0.85 hits; max Tanimoto 0.772727.",
+          "remediable_within_current_contract": true,
+          "requires_contract_change": false,
+          "status": "RESOLVED_ZERO_HITS_BY_STAGE_2_5_2_COMPLETED_SCAN"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "chembl_license_cc_by_sa_3_0",
+          "note": "Frozen contract allows only BindingDB_direct and RCSB_PDB; ChEMBL license rejected.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_FROZEN_CONTRACT"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "binding_site_sequence_identity_ge_0.40",
+          "note": "MMseqs full-chain hits=0, binding-site hits=12, max binding-site contact identity=1.0.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_LEAKAGE_AUDIT"
+        },
+        {
+          "blocks_under_current_contract": false,
+          "condition": "same_target_split_dependency",
+          "note": "target sequence sha256 shared by 13 final-15 groups; must be handled by component-aware split if ever considered.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": false,
+          "status": "SPLIT_COMPONENT_DEPENDENCY_NOT_A_GAIN"
+        }
+      ],
+      "leakage_clean_current": false,
+      "license_eligible": false,
+      "license_status": "REJECTED_CC_BY_SA_3_0",
+      "ligand_canonical_smiles": "CN(Cc1ccc(Cl)cc1)C(=O)c1cc2c(Cc3ccccc3)n[nH]c2cc1O",
+      "ligand_formula": "C23H20ClN3O2",
+      "ligand_inchikey": "CPMQCYVAAOTGPW-UHFFFAOYSA-N",
+      "ligand_prior_cohort": {
+        "exact_canonical_smiles_match": false,
+        "exact_inchikey_match": false,
+        "max_prior_tanimoto": 0.303797,
+        "max_prior_tanimoto_inchikey": "MYWFVOHKFIFWPL-UHFFFAOYSA-N"
+      },
+      "lit_pcba_scan_resolved_by_stage2_5_2": true,
+      "log10_nM_std": 0.0,
+      "median_log10_nM": 3.189678364320223,
+      "median_nM": 1547.6700000000003,
+      "mmseqs": {
+        "binding_site_hit_count": 12,
+        "binding_site_hit_examples": [
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 293,
+            "qstart": 1,
+            "target": "pseq_39cb34fa9e34e0acad6e105ed26b1edb77b81150142eaba729ae2748802ad1e9",
+            "tend": 293,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 2,
+            "target": "pseq_adca4806b069ed259ee899e9f2713777617b999d8d4daa429b78b3adae8fc982",
+            "tend": 235,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 9,
+            "target": "pseq_37b3e08224673f1c7a40192bc344e8ce9b08a2c252c8040f5f555dc6124dd8e8",
+            "tend": 229,
+            "tstart": 2
+          }
+        ],
+        "full_chain_hit_count": 0,
+        "max_binding_site_contact_identity": 1.0,
+        "query_hits_total": 12
+      },
+      "n_records": 1,
+      "ph_values": [
+        7.5
+      ],
+      "record_ids": [
+        "CHEMBL-ACT:16915155"
+      ],
+      "required_contract_changes": [
+        "allow ChEMBL CC BY-SA 3.0 in license whitelist (owner decision; not performed)",
+        "relax binding-site identity leakage rule or exclude group (owner/protocol decision; not performed)"
+      ],
+      "same_target_group_count": 13,
+      "same_target_other_group_ids": [
+        "CHEMBL-G4GROUP:1729f9ab7e9e68d1",
+        "CHEMBL-G4GROUP:23b80e052d417619",
+        "CHEMBL-G4GROUP:4a3d6352cf734cde",
+        "CHEMBL-G4GROUP:4c3c45098671e860",
+        "CHEMBL-G4GROUP:5e1516a6be012f51",
+        "CHEMBL-G4GROUP:60123e81d8627b64",
+        "CHEMBL-G4GROUP:632369caf84848a7",
+        "CHEMBL-G4GROUP:b65fd52a5de05dbf",
+        "CHEMBL-G4GROUP:ca07ec868c50847c",
+        "CHEMBL-G4GROUP:cef556cb530b7cf8",
+        "CHEMBL-G4GROUP:d35449e79249c609",
+        "CHEMBL-G4GROUP:e367c9ddc8216d4e"
+      ],
+      "shared_ligand_inchikey_within_final15": false,
+      "shared_pdb_within_final15": false,
+      "strict_3d_contact_positions": [
+        47,
+        50,
+        51,
+        53,
+        54,
+        92,
+        95,
+        96,
+        97,
+        102,
+        106,
+        134,
+        137,
+        149,
+        151,
+        161,
+        183,
+        185
+      ],
+      "strict_3d_valid_hit_count": 1,
+      "strict_3d_valid_pdb_ids": [
+        "6EY8"
+      ],
+      "target_chembl_id": "CHEMBL3880",
+      "target_pref_name": "Heat shock protein HSP 90-alpha",
+      "target_sequence_sha256": "b04020d6a298b87e7e20c83b346f59825468dc2001355b699e4b91d67d9bea6c",
+      "temperature_c_values": [
+        25.0
+      ]
+    },
+    {
+      "actual_counted_gain_Kd": 0,
+      "actual_counted_gain_Ki": 0,
+      "archived_leakage_flags": [
+        "binding_site_sequence_identity_ge_0.40",
+        "lit_pcba_ligand_scan_not_executed_for_new_chembl_ligand"
+      ],
+      "assay_type": "Kd",
+      "condition_rows_count": 15,
+      "contract_tier_a_eligible": false,
+      "current_contract_blockers": [
+        "license:chembl_cc_by_sa_3_0_rejected_by_frozen_contract",
+        "leakage:binding_site_sequence_identity_ge_0.40"
+      ],
+      "exact_key_duplicate_within_final15": false,
+      "exposure_observations": {
+        "eval_canonical_overlap_pdbs": [],
+        "historical_scratch_overlap_pdbs": [],
+        "locked_v1_exposure_pdbs": [],
+        "repo_evidence_structured_mention_pdbs": [],
+        "strict_prior_g4_scope_overlap_pdbs": [],
+        "training_overlap_pdbs": []
+      },
+      "exposure_overlap_summary": {},
+      "group_id": "CHEMBL-G4GROUP:ca07ec868c50847c",
+      "hypothetical_formal_gain_counted": 0,
+      "improvement_possibilities": [
+        {
+          "blocks_under_current_contract": false,
+          "condition": "lit_pcba_ligand_exposure_unknown_archived_at_stage_2_5_1",
+          "note": "Resolved with existing evidence: 15 candidate ligands scanned across 20 LIT-PCBA files and 1,565,523 ligands; 0 exact hits; 0 Tanimoto>=0.85 hits; max Tanimoto 0.772727.",
+          "remediable_within_current_contract": true,
+          "requires_contract_change": false,
+          "status": "RESOLVED_ZERO_HITS_BY_STAGE_2_5_2_COMPLETED_SCAN"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "chembl_license_cc_by_sa_3_0",
+          "note": "Frozen contract allows only BindingDB_direct and RCSB_PDB; ChEMBL license rejected.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_FROZEN_CONTRACT"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "binding_site_sequence_identity_ge_0.40",
+          "note": "MMseqs full-chain hits=0, binding-site hits=12, max binding-site contact identity=1.0.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_LEAKAGE_AUDIT"
+        },
+        {
+          "blocks_under_current_contract": false,
+          "condition": "same_target_split_dependency",
+          "note": "target sequence sha256 shared by 13 final-15 groups; must be handled by component-aware split if ever considered.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": false,
+          "status": "SPLIT_COMPONENT_DEPENDENCY_NOT_A_GAIN"
+        }
+      ],
+      "leakage_clean_current": false,
+      "license_eligible": false,
+      "license_status": "REJECTED_CC_BY_SA_3_0",
+      "ligand_canonical_smiles": "Cc1cccc(Cc2n[nH]c3cc(O)c(C(=O)N(C)Cc4ccc(Cl)cc4)cc23)c1",
+      "ligand_formula": "C24H22ClN3O2",
+      "ligand_inchikey": "UBRJYXJWUMYXSG-UHFFFAOYSA-N",
+      "ligand_prior_cohort": {
+        "exact_canonical_smiles_match": false,
+        "exact_inchikey_match": false,
+        "max_prior_tanimoto": 0.27381,
+        "max_prior_tanimoto_inchikey": "MYWFVOHKFIFWPL-UHFFFAOYSA-N"
+      },
+      "lit_pcba_scan_resolved_by_stage2_5_2": true,
+      "log10_nM_std": 0.0,
+      "median_log10_nM": 3.0931869626283586,
+      "median_nM": 1239.3300000000004,
+      "mmseqs": {
+        "binding_site_hit_count": 12,
+        "binding_site_hit_examples": [
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 293,
+            "qstart": 1,
+            "target": "pseq_39cb34fa9e34e0acad6e105ed26b1edb77b81150142eaba729ae2748802ad1e9",
+            "tend": 293,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 2,
+            "target": "pseq_adca4806b069ed259ee899e9f2713777617b999d8d4daa429b78b3adae8fc982",
+            "tend": 235,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 9,
+            "target": "pseq_37b3e08224673f1c7a40192bc344e8ce9b08a2c252c8040f5f555dc6124dd8e8",
+            "tend": 229,
+            "tstart": 2
+          }
+        ],
+        "full_chain_hit_count": 0,
+        "max_binding_site_contact_identity": 1.0,
+        "query_hits_total": 12
+      },
+      "n_records": 1,
+      "ph_values": [
+        7.5
+      ],
+      "record_ids": [
+        "CHEMBL-ACT:16915149"
+      ],
+      "required_contract_changes": [
+        "allow ChEMBL CC BY-SA 3.0 in license whitelist (owner decision; not performed)",
+        "relax binding-site identity leakage rule or exclude group (owner/protocol decision; not performed)"
+      ],
+      "same_target_group_count": 13,
+      "same_target_other_group_ids": [
+        "CHEMBL-G4GROUP:1729f9ab7e9e68d1",
+        "CHEMBL-G4GROUP:23b80e052d417619",
+        "CHEMBL-G4GROUP:4a3d6352cf734cde",
+        "CHEMBL-G4GROUP:4c3c45098671e860",
+        "CHEMBL-G4GROUP:5e1516a6be012f51",
+        "CHEMBL-G4GROUP:60123e81d8627b64",
+        "CHEMBL-G4GROUP:632369caf84848a7",
+        "CHEMBL-G4GROUP:b65fd52a5de05dbf",
+        "CHEMBL-G4GROUP:c26ea9bad06667d9",
+        "CHEMBL-G4GROUP:cef556cb530b7cf8",
+        "CHEMBL-G4GROUP:d35449e79249c609",
+        "CHEMBL-G4GROUP:e367c9ddc8216d4e"
+      ],
+      "shared_ligand_inchikey_within_final15": false,
+      "shared_pdb_within_final15": false,
+      "strict_3d_contact_positions": [
+        47,
+        50,
+        51,
+        53,
+        54,
+        92,
+        95,
+        96,
+        97,
+        101,
+        102,
+        105,
+        106,
+        134,
+        137,
+        149,
+        151,
+        161,
+        183,
+        185
+      ],
+      "strict_3d_valid_hit_count": 1,
+      "strict_3d_valid_pdb_ids": [
+        "6EY9"
+      ],
+      "target_chembl_id": "CHEMBL3880",
+      "target_pref_name": "Heat shock protein HSP 90-alpha",
+      "target_sequence_sha256": "b04020d6a298b87e7e20c83b346f59825468dc2001355b699e4b91d67d9bea6c",
+      "temperature_c_values": [
+        25.0
+      ]
+    },
+    {
+      "actual_counted_gain_Kd": 0,
+      "actual_counted_gain_Ki": 0,
+      "archived_leakage_flags": [
+        "binding_site_sequence_identity_ge_0.40",
+        "lit_pcba_ligand_scan_not_executed_for_new_chembl_ligand"
+      ],
+      "assay_type": "Kd",
+      "condition_rows_count": 15,
+      "contract_tier_a_eligible": false,
+      "current_contract_blockers": [
+        "license:chembl_cc_by_sa_3_0_rejected_by_frozen_contract",
+        "leakage:binding_site_sequence_identity_ge_0.40"
+      ],
+      "exact_key_duplicate_within_final15": false,
+      "exposure_observations": {
+        "eval_canonical_overlap_pdbs": [],
+        "historical_scratch_overlap_pdbs": [],
+        "locked_v1_exposure_pdbs": [],
+        "repo_evidence_structured_mention_pdbs": [],
+        "strict_prior_g4_scope_overlap_pdbs": [],
+        "training_overlap_pdbs": []
+      },
+      "exposure_overlap_summary": {},
+      "group_id": "CHEMBL-G4GROUP:cef556cb530b7cf8",
+      "hypothetical_formal_gain_counted": 0,
+      "improvement_possibilities": [
+        {
+          "blocks_under_current_contract": false,
+          "condition": "lit_pcba_ligand_exposure_unknown_archived_at_stage_2_5_1",
+          "note": "Resolved with existing evidence: 15 candidate ligands scanned across 20 LIT-PCBA files and 1,565,523 ligands; 0 exact hits; 0 Tanimoto>=0.85 hits; max Tanimoto 0.772727.",
+          "remediable_within_current_contract": true,
+          "requires_contract_change": false,
+          "status": "RESOLVED_ZERO_HITS_BY_STAGE_2_5_2_COMPLETED_SCAN"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "chembl_license_cc_by_sa_3_0",
+          "note": "Frozen contract allows only BindingDB_direct and RCSB_PDB; ChEMBL license rejected.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_FROZEN_CONTRACT"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "binding_site_sequence_identity_ge_0.40",
+          "note": "MMseqs full-chain hits=0, binding-site hits=12, max binding-site contact identity=1.0.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_LEAKAGE_AUDIT"
+        },
+        {
+          "blocks_under_current_contract": false,
+          "condition": "same_target_split_dependency",
+          "note": "target sequence sha256 shared by 13 final-15 groups; must be handled by component-aware split if ever considered.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": false,
+          "status": "SPLIT_COMPONENT_DEPENDENCY_NOT_A_GAIN"
+        }
+      ],
+      "leakage_clean_current": false,
+      "license_eligible": false,
+      "license_status": "REJECTED_CC_BY_SA_3_0",
+      "ligand_canonical_smiles": "Cc1ccccc1-n1c(-c2cc(C(=O)N(C)Cc3cccs3)c(O)cc2O)n[nH]c1=O",
+      "ligand_formula": "C22H20N4O4S",
+      "ligand_inchikey": "VAHNSEIURMSJCK-UHFFFAOYSA-N",
+      "ligand_prior_cohort": {
+        "exact_canonical_smiles_match": false,
+        "exact_inchikey_match": false,
+        "max_prior_tanimoto": 0.27027,
+        "max_prior_tanimoto_inchikey": "WEOQMVQEKRDUIM-UHFFFAOYSA-N"
+      },
+      "lit_pcba_scan_resolved_by_stage2_5_2": true,
+      "log10_nM_std": 0.2006685973352548,
+      "median_log10_nM": 0.7679083657406393,
+      "median_nM": 5.860145049399375,
+      "mmseqs": {
+        "binding_site_hit_count": 12,
+        "binding_site_hit_examples": [
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 293,
+            "qstart": 1,
+            "target": "pseq_39cb34fa9e34e0acad6e105ed26b1edb77b81150142eaba729ae2748802ad1e9",
+            "tend": 293,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 2,
+            "target": "pseq_adca4806b069ed259ee899e9f2713777617b999d8d4daa429b78b3adae8fc982",
+            "tend": 235,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 9,
+            "target": "pseq_37b3e08224673f1c7a40192bc344e8ce9b08a2c252c8040f5f555dc6124dd8e8",
+            "tend": 229,
+            "tstart": 2
+          }
+        ],
+        "full_chain_hit_count": 0,
+        "max_binding_site_contact_identity": 1.0,
+        "query_hits_total": 12
+      },
+      "n_records": 4,
+      "ph_values": [
+        7.5
+      ],
+      "record_ids": [
+        "CHEMBL-ACT:16914305",
+        "CHEMBL-ACT:16914377",
+        "CHEMBL-ACT:16914403",
+        "CHEMBL-ACT:16915113"
+      ],
+      "required_contract_changes": [
+        "allow ChEMBL CC BY-SA 3.0 in license whitelist (owner decision; not performed)",
+        "relax binding-site identity leakage rule or exclude group (owner/protocol decision; not performed)"
+      ],
+      "same_target_group_count": 13,
+      "same_target_other_group_ids": [
+        "CHEMBL-G4GROUP:1729f9ab7e9e68d1",
+        "CHEMBL-G4GROUP:23b80e052d417619",
+        "CHEMBL-G4GROUP:4a3d6352cf734cde",
+        "CHEMBL-G4GROUP:4c3c45098671e860",
+        "CHEMBL-G4GROUP:5e1516a6be012f51",
+        "CHEMBL-G4GROUP:60123e81d8627b64",
+        "CHEMBL-G4GROUP:632369caf84848a7",
+        "CHEMBL-G4GROUP:b65fd52a5de05dbf",
+        "CHEMBL-G4GROUP:c26ea9bad06667d9",
+        "CHEMBL-G4GROUP:ca07ec868c50847c",
+        "CHEMBL-G4GROUP:d35449e79249c609",
+        "CHEMBL-G4GROUP:e367c9ddc8216d4e"
+      ],
+      "shared_ligand_inchikey_within_final15": false,
+      "shared_pdb_within_final15": false,
+      "strict_3d_contact_positions": [
+        47,
+        50,
+        51,
+        53,
+        54,
+        57,
+        92,
+        95,
+        96,
+        97,
+        101,
+        102,
+        105,
+        106,
+        137,
+        149,
+        161,
+        183,
+        185
+      ],
+      "strict_3d_valid_hit_count": 4,
+      "strict_3d_valid_pdb_ids": [
+        "5J86"
+      ],
+      "target_chembl_id": "CHEMBL3880",
+      "target_pref_name": "Heat shock protein HSP 90-alpha",
+      "target_sequence_sha256": "b04020d6a298b87e7e20c83b346f59825468dc2001355b699e4b91d67d9bea6c",
+      "temperature_c_values": [
+        25.0
+      ]
+    },
+    {
+      "actual_counted_gain_Kd": 0,
+      "actual_counted_gain_Ki": 0,
+      "archived_leakage_flags": [
+        "binding_site_sequence_identity_ge_0.40",
+        "ligand_ecfp4_tanimoto_ge_0.85_with_prior_cohort",
+        "ligand_exact_canonical_smiles_match_prior_cohort",
+        "ligand_exact_inchikey_match_prior_cohort",
+        "lit_pcba_ligand_scan_not_executed_for_new_chembl_ligand"
+      ],
+      "assay_type": "Kd",
+      "condition_rows_count": 15,
+      "contract_tier_a_eligible": false,
+      "current_contract_blockers": [
+        "license:chembl_cc_by_sa_3_0_rejected_by_frozen_contract",
+        "leakage:binding_site_sequence_identity_ge_0.40",
+        "leakage:ligand_ecfp4_tanimoto_ge_0.85_with_prior_cohort",
+        "leakage:ligand_exact_canonical_smiles_match_prior_cohort",
+        "leakage:ligand_exact_inchikey_match_prior_cohort",
+        "exposure:pdb_eval_canonical_overlap",
+        "exposure:pdb_historical_scratch_overlap",
+        "exposure:pdb_strict_prior_g4_scope_overlap",
+        "exposure:pdb_repo_structured_mention"
+      ],
+      "exact_key_duplicate_within_final15": false,
+      "exposure_observations": {
+        "eval_canonical_overlap_pdbs": [
+          "2BSM"
+        ],
+        "historical_scratch_overlap_pdbs": [
+          "2BSM"
+        ],
+        "locked_v1_exposure_pdbs": [],
+        "repo_evidence_structured_mention_pdbs": [
+          "2BSM"
+        ],
+        "strict_prior_g4_scope_overlap_pdbs": [
+          "2BSM"
+        ],
+        "training_overlap_pdbs": []
+      },
+      "exposure_overlap_summary": {
+        "eval_canonical_overlap_pdbs": [
+          "2BSM"
+        ],
+        "historical_scratch_overlap_pdbs": [
+          "2BSM"
+        ],
+        "repo_evidence_structured_mention_pdbs": [
+          "2BSM"
+        ],
+        "strict_prior_g4_scope_overlap_pdbs": [
+          "2BSM"
+        ]
+      },
+      "group_id": "CHEMBL-G4GROUP:d35449e79249c609",
+      "hypothetical_formal_gain_counted": 0,
+      "improvement_possibilities": [
+        {
+          "blocks_under_current_contract": false,
+          "condition": "lit_pcba_ligand_exposure_unknown_archived_at_stage_2_5_1",
+          "note": "Resolved with existing evidence: 15 candidate ligands scanned across 20 LIT-PCBA files and 1,565,523 ligands; 0 exact hits; 0 Tanimoto>=0.85 hits; max Tanimoto 0.772727.",
+          "remediable_within_current_contract": true,
+          "requires_contract_change": false,
+          "status": "RESOLVED_ZERO_HITS_BY_STAGE_2_5_2_COMPLETED_SCAN"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "chembl_license_cc_by_sa_3_0",
+          "note": "Frozen contract allows only BindingDB_direct and RCSB_PDB; ChEMBL license rejected.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_FROZEN_CONTRACT"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "binding_site_sequence_identity_ge_0.40",
+          "note": "MMseqs full-chain hits=0, binding-site hits=12, max binding-site contact identity=1.0.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_LEAKAGE_AUDIT"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "ligand_overlap_with_prior_cohort",
+          "note": "exact_inchikey=True, exact_canonical_smiles=True, max_prior_tanimoto=1.0, max_prior_tanimoto_inchikey=HUNAOTXNHVALTN-UHFFFAOYSA-N.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_LEAKAGE_AUDIT"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "pdb_exposure_overlap",
+          "note": "{\"eval_canonical_overlap_pdbs\":[\"2BSM\"],\"historical_scratch_overlap_pdbs\":[\"2BSM\"],\"repo_evidence_structured_mention_pdbs\":[\"2BSM\"],\"strict_prior_g4_scope_overlap_pdbs\":[\"2BSM\"]}",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_EXPOSURE_AUDIT"
+        },
+        {
+          "blocks_under_current_contract": false,
+          "condition": "same_target_split_dependency",
+          "note": "target sequence sha256 shared by 13 final-15 groups; must be handled by component-aware split if ever considered.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": false,
+          "status": "SPLIT_COMPONENT_DEPENDENCY_NOT_A_GAIN"
+        }
+      ],
+      "leakage_clean_current": false,
+      "license_eligible": false,
+      "license_status": "REJECTED_CC_BY_SA_3_0",
+      "ligand_canonical_smiles": "CCNC(=O)c1n[nH]c(-c2cc(Cl)c(O)cc2O)c1-c1ccc(OC)cc1",
+      "ligand_formula": "C19H18ClN3O4",
+      "ligand_inchikey": "HUNAOTXNHVALTN-UHFFFAOYSA-N",
+      "ligand_prior_cohort": {
+        "exact_canonical_smiles_match": true,
+        "exact_inchikey_match": true,
+        "max_prior_tanimoto": 1.0,
+        "max_prior_tanimoto_inchikey": "HUNAOTXNHVALTN-UHFFFAOYSA-N"
+      },
+      "lit_pcba_scan_resolved_by_stage2_5_2": true,
+      "log10_nM_std": 0.0,
+      "median_log10_nM": 1.0293837776852097,
+      "median_nM": 10.700000000000003,
+      "mmseqs": {
+        "binding_site_hit_count": 12,
+        "binding_site_hit_examples": [
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 293,
+            "qstart": 1,
+            "target": "pseq_39cb34fa9e34e0acad6e105ed26b1edb77b81150142eaba729ae2748802ad1e9",
+            "tend": 293,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 2,
+            "target": "pseq_adca4806b069ed259ee899e9f2713777617b999d8d4daa429b78b3adae8fc982",
+            "tend": 235,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 9,
+            "target": "pseq_37b3e08224673f1c7a40192bc344e8ce9b08a2c252c8040f5f555dc6124dd8e8",
+            "tend": 229,
+            "tstart": 2
+          }
+        ],
+        "full_chain_hit_count": 0,
+        "max_binding_site_contact_identity": 1.0,
+        "query_hits_total": 12
+      },
+      "n_records": 1,
+      "ph_values": [
+        7.5
+      ],
+      "record_ids": [
+        "CHEMBL-ACT:16915304"
+      ],
+      "required_contract_changes": [
+        "allow ChEMBL CC BY-SA 3.0 in license whitelist (owner decision; not performed)",
+        "relax binding-site identity leakage rule or exclude group (owner/protocol decision; not performed)",
+        "relax ligand-overlap leakage rule or exclude group",
+        "relax PDB exposure-overlap rule or exclude group"
+      ],
+      "same_target_group_count": 13,
+      "same_target_other_group_ids": [
+        "CHEMBL-G4GROUP:1729f9ab7e9e68d1",
+        "CHEMBL-G4GROUP:23b80e052d417619",
+        "CHEMBL-G4GROUP:4a3d6352cf734cde",
+        "CHEMBL-G4GROUP:4c3c45098671e860",
+        "CHEMBL-G4GROUP:5e1516a6be012f51",
+        "CHEMBL-G4GROUP:60123e81d8627b64",
+        "CHEMBL-G4GROUP:632369caf84848a7",
+        "CHEMBL-G4GROUP:b65fd52a5de05dbf",
+        "CHEMBL-G4GROUP:c26ea9bad06667d9",
+        "CHEMBL-G4GROUP:ca07ec868c50847c",
+        "CHEMBL-G4GROUP:cef556cb530b7cf8",
+        "CHEMBL-G4GROUP:e367c9ddc8216d4e"
+      ],
+      "shared_ligand_inchikey_within_final15": false,
+      "shared_pdb_within_final15": false,
+      "strict_3d_contact_positions": [
+        47,
+        50,
+        51,
+        53,
+        54,
+        57,
+        92,
+        95,
+        96,
+        97,
+        101,
+        106,
+        107,
+        108,
+        134,
+        137,
+        151,
+        153,
+        183,
+        185
+      ],
+      "strict_3d_valid_hit_count": 1,
+      "strict_3d_valid_pdb_ids": [
+        "2BSM"
+      ],
+      "target_chembl_id": "CHEMBL3880",
+      "target_pref_name": "Heat shock protein HSP 90-alpha",
+      "target_sequence_sha256": "b04020d6a298b87e7e20c83b346f59825468dc2001355b699e4b91d67d9bea6c",
+      "temperature_c_values": [
+        25.0
+      ]
+    },
+    {
+      "actual_counted_gain_Kd": 0,
+      "actual_counted_gain_Ki": 0,
+      "archived_leakage_flags": [
+        "binding_site_sequence_identity_ge_0.40",
+        "lit_pcba_ligand_scan_not_executed_for_new_chembl_ligand"
+      ],
+      "assay_type": "Kd",
+      "condition_rows_count": 15,
+      "contract_tier_a_eligible": false,
+      "current_contract_blockers": [
+        "license:chembl_cc_by_sa_3_0_rejected_by_frozen_contract",
+        "leakage:binding_site_sequence_identity_ge_0.40"
+      ],
+      "exact_key_duplicate_within_final15": false,
+      "exposure_observations": {
+        "eval_canonical_overlap_pdbs": [],
+        "historical_scratch_overlap_pdbs": [],
+        "locked_v1_exposure_pdbs": [],
+        "repo_evidence_structured_mention_pdbs": [],
+        "strict_prior_g4_scope_overlap_pdbs": [],
+        "training_overlap_pdbs": []
+      },
+      "exposure_overlap_summary": {},
+      "group_id": "CHEMBL-G4GROUP:e367c9ddc8216d4e",
+      "hypothetical_formal_gain_counted": 0,
+      "improvement_possibilities": [
+        {
+          "blocks_under_current_contract": false,
+          "condition": "lit_pcba_ligand_exposure_unknown_archived_at_stage_2_5_1",
+          "note": "Resolved with existing evidence: 15 candidate ligands scanned across 20 LIT-PCBA files and 1,565,523 ligands; 0 exact hits; 0 Tanimoto>=0.85 hits; max Tanimoto 0.772727.",
+          "remediable_within_current_contract": true,
+          "requires_contract_change": false,
+          "status": "RESOLVED_ZERO_HITS_BY_STAGE_2_5_2_COMPLETED_SCAN"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "chembl_license_cc_by_sa_3_0",
+          "note": "Frozen contract allows only BindingDB_direct and RCSB_PDB; ChEMBL license rejected.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_FROZEN_CONTRACT"
+        },
+        {
+          "blocks_under_current_contract": true,
+          "condition": "binding_site_sequence_identity_ge_0.40",
+          "note": "MMseqs full-chain hits=0, binding-site hits=12, max binding-site contact identity=1.0.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": true,
+          "status": "BLOCKED_BY_LEAKAGE_AUDIT"
+        },
+        {
+          "blocks_under_current_contract": false,
+          "condition": "same_target_split_dependency",
+          "note": "target sequence sha256 shared by 13 final-15 groups; must be handled by component-aware split if ever considered.",
+          "remediable_within_current_contract": false,
+          "requires_contract_change": false,
+          "status": "SPLIT_COMPONENT_DEPENDENCY_NOT_A_GAIN"
+        }
+      ],
+      "leakage_clean_current": false,
+      "license_eligible": false,
+      "license_status": "REJECTED_CC_BY_SA_3_0",
+      "ligand_canonical_smiles": "CCCCN(C)C(=O)c1cc(-c2n[nH]c(=O)n2-c2ccccc2F)c(O)cc1O",
+      "ligand_formula": "C20H21FN4O4",
+      "ligand_inchikey": "LRPFOJAUXAMOQR-UHFFFAOYSA-N",
+      "ligand_prior_cohort": {
+        "exact_canonical_smiles_match": false,
+        "exact_inchikey_match": false,
+        "max_prior_tanimoto": 0.337349,
+        "max_prior_tanimoto_inchikey": "FKBZAUSZYONVAZ-SFHVURJKSA-N"
+      },
+      "lit_pcba_scan_resolved_by_stage2_5_2": true,
+      "log10_nM_std": 0.10899745186553408,
+      "median_log10_nM": 1.1395247530493724,
+      "median_nM": 13.7887454106601,
+      "mmseqs": {
+        "binding_site_hit_count": 12,
+        "binding_site_hit_examples": [
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 293,
+            "qstart": 1,
+            "target": "pseq_39cb34fa9e34e0acad6e105ed26b1edb77b81150142eaba729ae2748802ad1e9",
+            "tend": 293,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 2,
+            "target": "pseq_adca4806b069ed259ee899e9f2713777617b999d8d4daa429b78b3adae8fc982",
+            "tend": 235,
+            "tstart": 1
+          },
+          {
+            "contact_identity": 1.0,
+            "fident": 1.0,
+            "qend": 236,
+            "qstart": 9,
+            "target": "pseq_37b3e08224673f1c7a40192bc344e8ce9b08a2c252c8040f5f555dc6124dd8e8",
+            "tend": 229,
+            "tstart": 2
+          }
+        ],
+        "full_chain_hit_count": 0,
+        "max_binding_site_contact_identity": 1.0,
+        "query_hits_total": 12
+      },
+      "n_records": 4,
+      "ph_values": [
+        7.5
+      ],
+      "record_ids": [
+        "CHEMBL-ACT:16914296",
+        "CHEMBL-ACT:16914346",
+        "CHEMBL-ACT:16914414",
+        "CHEMBL-ACT:16915252"
+      ],
+      "required_contract_changes": [
+        "allow ChEMBL CC BY-SA 3.0 in license whitelist (owner decision; not performed)",
+        "relax binding-site identity leakage rule or exclude group (owner/protocol decision; not performed)"
+      ],
+      "same_target_group_count": 13,
+      "same_target_other_group_ids": [
+        "CHEMBL-G4GROUP:1729f9ab7e9e68d1",
+        "CHEMBL-G4GROUP:23b80e052d417619",
+        "CHEMBL-G4GROUP:4a3d6352cf734cde",
+        "CHEMBL-G4GROUP:4c3c45098671e860",
+        "CHEMBL-G4GROUP:5e1516a6be012f51",
+        "CHEMBL-G4GROUP:60123e81d8627b64",
+        "CHEMBL-G4GROUP:632369caf84848a7",
+        "CHEMBL-G4GROUP:b65fd52a5de05dbf",
+        "CHEMBL-G4GROUP:c26ea9bad06667d9",
+        "CHEMBL-G4GROUP:ca07ec868c50847c",
+        "CHEMBL-G4GROUP:cef556cb530b7cf8",
+        "CHEMBL-G4GROUP:d35449e79249c609"
+      ],
+      "shared_ligand_inchikey_within_final15": false,
+      "shared_pdb_within_final15": false,
+      "strict_3d_contact_positions": [
+        47,
+        50,
+        51,
+        53,
+        54,
+        57,
+        92,
+        95,
+        96,
+        97,
+        101,
+        102,
+        106,
+        137,
+        138,
+        149,
+        161,
+        183,
+        185
+      ],
+      "strict_3d_valid_hit_count": 4,
+      "strict_3d_valid_pdb_ids": [
+        "5J9X"
+      ],
+      "target_chembl_id": "CHEMBL3880",
+      "target_pref_name": "Heat shock protein HSP 90-alpha",
+      "target_sequence_sha256": "b04020d6a298b87e7e20c83b346f59825468dc2001355b699e4b91d67d9bea6c",
+      "temperature_c_values": [
+        25.0
+      ]
+    }
+  ],
+  "funnel_reconciliation": {
+    "checks_passed": true,
+    "identities": {
+      "accepted_406_equals_37_plus_369": true,
+      "all_checks_passed": true,
+      "chEMBL_lit_pcba_scan_resolution": {
+        "archived_stage251_unknown_flag_count": 15,
+        "candidate_unique_ligands": 15,
+        "completed": true,
+        "exact_hits": 0,
+        "max_tanimoto": 0.7727272727272727,
+        "remaining_blocker": false,
+        "scanned_ligands": 1565523,
+        "tanimoto_ge_0.85_hits": 0
+      },
+      "chembl_raw_assay_count_distinction": {
+        "note": "Use 2,064 screening rows as frozen denominator; 46 distinct assay IDs in screening rows vs frozen raw 48; documented distinction preserved.",
+        "screening_rows_distinct_assays": 46,
+        "stage252_frozen_raw_assays": 48,
+        "stage252_frozen_raw_assays_recomputed": 48
+      },
+      "excluded_1658_equals_660_plus_907_plus_84_plus_4_plus_3": true,
+      "groups_18_equal_kept_15_plus_conflict_3": true,
+      "kept_15_all_flagged_leakage_0_clean": true,
+      "license_eligible_0": true,
+      "screening_2064_equals_406_plus_1658": true,
+      "valid_37_records_form_18_groups": true
+    },
+    "rows": [
+      {
+        "count": 2064,
+        "expected_count": 2064,
+        "identity_check": "screening_2064 CSV row count == 2064",
+        "source_evidence": "step11_stage2_5_1_w1_chembl_activity_screening_2064.csv; Step 2.5.6 denominator ledger",
+        "stage": "chembl_screening",
+        "step_description": "frozen ChEMBL_37 activity screening rows",
+        "step_id": "F01",
+        "unit": "activities"
+      },
+      {
+        "count": 1658,
+        "expected_count": 1658,
+        "identity_check": "2064 - 406 == 1658; bucket sum == 1658",
+        "source_evidence": "chembl_2064_exclusion_and_disposition.csv; screening_2064 passes_strict_filter=false",
+        "stage": "chembl_screening",
+        "step_description": "excluded by strict numeric filter",
+        "step_id": "F02",
+        "unit": "activities"
+      },
+      {
+        "count": 660,
+        "expected_count": 660,
+        "identity_check": "exclusive bucket 4",
+        "source_evidence": "chembl_2064_exclusion_and_disposition.csv",
+        "stage": "chembl_screening",
+        "step_description": "excluded_ic50 (IC50/EC50 substitution prohibited)",
+        "step_id": "F02a",
+        "unit": "activities"
+      },
+      {
+        "count": 907,
+        "expected_count": 907,
+        "identity_check": "exclusive bucket 2",
+        "source_evidence": "chembl_2064_exclusion_and_disposition.csv",
+        "stage": "chembl_screening",
+        "step_description": "excluded_kinetic_rate (kon/koff/kinetics)",
+        "step_id": "F02b",
+        "unit": "activities"
+      },
+      {
+        "count": 84,
+        "expected_count": 84,
+        "identity_check": "exclusive bucket 5",
+        "source_evidence": "chembl_2064_exclusion_and_disposition.csv",
+        "stage": "chembl_screening",
+        "step_description": "excluded_thermodynamic",
+        "step_id": "F02c",
+        "unit": "activities"
+      },
+      {
+        "count": 4,
+        "expected_count": 4,
+        "identity_check": "exclusive bucket 3",
+        "source_evidence": "chembl_2064_exclusion_and_disposition.csv",
+        "stage": "chembl_screening",
+        "step_description": "excluded_kd_non_strict_relation",
+        "step_id": "F02d",
+        "unit": "activities"
+      },
+      {
+        "count": 3,
+        "expected_count": 3,
+        "identity_check": "exclusive bucket 6",
+        "source_evidence": "chembl_2064_exclusion_and_disposition.csv",
+        "stage": "chembl_screening",
+        "step_description": "excluded_uppercase_KD_missing_unit",
+        "step_id": "F02e",
+        "unit": "activities"
+      },
+      {
+        "count": 406,
+        "expected_count": 406,
+        "identity_check": "screening_406 rows == 406; pass IDs == screening_2064 pass IDs",
+        "source_evidence": "step11_stage2_5_1_w1_chembl_screening_406.csv",
+        "stage": "strict_numeric_filter",
+        "step_description": "accepted direct numeric Kd (= nM)",
+        "step_id": "F03",
+        "unit": "activities"
+      },
+      {
+        "count": 37,
+        "expected_count": 37,
+        "identity_check": "screening_406 strict_3d_valid=true IDs == strict_valid_records IDs (37)",
+        "source_evidence": "step11_stage2_5_1_w1_chembl_strict_valid_records.csv",
+        "stage": "strict_3d_audit",
+        "step_description": "strict-3D-valid ChEMBL records",
+        "step_id": "F04",
+        "unit": "records"
+      },
+      {
+        "count": 369,
+        "expected_count": 369,
+        "identity_check": "406 - 37 == 369; invalid partition exclusive",
+        "source_evidence": "step11_stage2_5_1_w1_chembl_screening_406.csv; accepted_406_downstream_disposition.csv",
+        "stage": "strict_3d_audit",
+        "step_description": "strict-3D-invalid ChEMBL records",
+        "step_id": "F05",
+        "unit": "records"
+      },
+      {
+        "count": 18,
+        "expected_count": 18,
+        "identity_check": "37 record-group memberships -> 18 unique keys; 15 kept + 3 conflict_dropped",
+        "source_evidence": "step11_stage2_5_1_w1_chembl_dedup_groups.csv",
+        "stage": "dedup_and_conflicts",
+        "step_description": "unique dedup groups from 37 valid records",
+        "step_id": "F06",
+        "unit": "groups"
+      },
+      {
+        "count": 15,
+        "expected_count": 15,
+        "identity_check": "18 - 3 == 15; kept IDs == leakage ledger group IDs",
+        "source_evidence": "step11_stage2_5_1_w1_chembl_g4_audit.json leakage_audit_for_chembl_groups.groups",
+        "stage": "dedup_and_conflicts",
+        "step_description": "kept dedup groups (all leakage/license-ineligible)",
+        "step_id": "F07",
+        "unit": "groups"
+      },
+      {
+        "count": 3,
+        "expected_count": 3,
+        "identity_check": "18 - 15 == 3; statuses conflict_dropped",
+        "source_evidence": "step11_stage2_5_1_w1_chembl_dedup_groups.csv; conflicts list",
+        "stage": "dedup_and_conflicts",
+        "step_description": "conflict groups dropped at log10_nM_std > 0.5",
+        "step_id": "F08",
+        "unit": "groups"
+      },
+      {
+        "count": 0,
+        "expected_count": 0,
+        "identity_check": "all 15 kept groups flagged; clean_group_ids == []",
+        "source_evidence": "step11_stage2_5_1_w1_chembl_g4_audit.json leakage_audit_for_chembl_groups",
+        "stage": "leakage_audit",
+        "step_description": "leakage-clean ChEMBL groups",
+        "step_id": "F09",
+        "unit": "groups"
+      },
+      {
+        "count": 0,
+        "expected_count": 0,
+        "identity_check": "ChEMBL CC BY-SA 3.0 not in frozen whitelist",
+        "source_evidence": "step11_stage1_g4_g6_contract.json; Stage 2.5.1 audit",
+        "stage": "contract_eligibility",
+        "step_description": "contract-license-eligible ChEMBL groups",
+        "step_id": "F10",
+        "unit": "groups"
+      },
+      {
+        "count": 0,
+        "expected_count": 0,
+        "identity_check": "license + leakage blockers remain",
+        "source_evidence": "Stage 2.5.1 audit; Stage 2.5.6 denominator ledger",
+        "stage": "contract_eligibility",
+        "step_description": "contract Tier-A-eligible new ChEMBL groups",
+        "step_id": "F11",
+        "unit": "groups"
+      }
+    ],
+    "source_evidence": [
+      "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w1/step11_stage2_5_1_w1_chembl_g4_audit.json",
+      "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w1/step11_stage2_5_1_w1_chembl_activity_screening_2064.csv",
+      "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w1/step11_stage2_5_1_w1_chembl_screening_406.csv",
+      "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w1/step11_stage2_5_1_w1_chembl_strict_valid_records.csv",
+      "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w1/step11_stage2_5_1_w1_chembl_dedup_groups.csv",
+      "benchmarks/docking_search_v2/evidence/step11_stage2_5_2/w1/step11_stage2_5_2_w1_g4_recovery_audit.json",
+      "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/chembl_2064_exclusion_and_disposition.csv",
+      "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/accepted_406_downstream_disposition.csv"
+    ],
+    "strict_3d_invalid_reason_occurrences": {
+      "ligand_element_composition_mismatch": 10,
+      "no_ligand_contacting_chain_sequence_match": 4,
+      "no_ligand_pdb_mapping": 246,
+      "no_target_sequence_match_in_cif": 907,
+      "note": "Occurrences are non-additive; Stage 2.5.6 affected-record counts are 246/119/5/4 for 369 invalid rows."
+    },
+    "summary": {
+      "accepted_406_equals_37_plus_369": true,
+      "all_checks_passed": true,
+      "chEMBL_lit_pcba_scan_resolution": {
+        "archived_stage251_unknown_flag_count": 15,
+        "candidate_unique_ligands": 15,
+        "completed": true,
+        "exact_hits": 0,
+        "max_tanimoto": 0.7727272727272727,
+        "remaining_blocker": false,
+        "scanned_ligands": 1565523,
+        "tanimoto_ge_0.85_hits": 0
+      },
+      "chembl_raw_assay_count_distinction": {
+        "note": "Use 2,064 screening rows as frozen denominator; 46 distinct assay IDs in screening rows vs frozen raw 48; documented distinction preserved.",
+        "screening_rows_distinct_assays": 46,
+        "stage252_frozen_raw_assays": 48,
+        "stage252_frozen_raw_assays_recomputed": 48
+      },
+      "excluded_1658_equals_660_plus_907_plus_84_plus_4_plus_3": true,
+      "groups_18_equal_kept_15_plus_conflict_3": true,
+      "kept_15_all_flagged_leakage_0_clean": true,
+      "license_eligible_0": true,
+      "screening_2064_equals_406_plus_1658": true,
+      "valid_37_records_form_18_groups": true
+    }
+  },
+  "generated_at_utc": "2026-12-28T04:50:47Z",
+  "input_evidence_provenance": {
+    "stage11_g4_g6_contract_json": {
+      "bytes": 5354,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage1_g4_g6_contract.json",
+      "role": "frozen G4/G6 contract license whitelist and leakage thresholds",
+      "sha256": "249b3d789d93075ba91353660fc173097c333a3622a5cc3e46968ca19564e87f",
+      "verified": true
+    },
+    "stage25_1_chembl_json": {
+      "bytes": 372399,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w1/step11_stage2_5_1_w1_chembl_g4_audit.json",
+      "role": "Stage 2.5.1 ChEMBL audit JSON: 18 groups, 15 kept, 3 conflicts, leakage ledger",
+      "sha256": "35fc008929bdca908f73ed8df47821de11e1ebe2c2d58c1f234ce6acfb85a91b",
+      "verified": true
+    },
+    "stage25_1_dedup_groups_csv": {
+      "bytes": 5062,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w1/step11_stage2_5_1_w1_chembl_dedup_groups.csv",
+      "role": "frozen 18 ChEMBL dedup groups (15 kept, 3 conflict_dropped)",
+      "sha256": "fb3e9ff12afaedf90d34bcc19759d4512c7114c99a6bf0d1b1c139e3ff1ad4a6",
+      "verified": true
+    },
+    "stage25_1_exposure_artifacts_csv": {
+      "bytes": 48554,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w1/step11_stage2_5_1_w1_chembl_exposure_artifacts.csv",
+      "role": "Stage 2.5.1 exposure artifact inventory context",
+      "sha256": "f518f151af6b10ddce3a85c414aabe8e2ab3cd14aad499888bcc9dd45d9cd8d3",
+      "verified": true
+    },
+    "stage25_1_screening_2064_csv": {
+      "bytes": 456644,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w1/step11_stage2_5_1_w1_chembl_activity_screening_2064.csv",
+      "role": "frozen 2,064-row ChEMBL screening ledger",
+      "sha256": "92291bd84043469fe2b8c497ab923a3a628c3a26abece95d85d7f500e66dbb8a",
+      "verified": true
+    },
+    "stage25_1_screening_406_csv": {
+      "bytes": 61764,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w1/step11_stage2_5_1_w1_chembl_screening_406.csv",
+      "role": "frozen 406 accepted strict numeric Kd rows",
+      "sha256": "fb6ac47f06665329e9ec072061e39915c81637084b51def3e14328b6eec9486e",
+      "verified": true
+    },
+    "stage25_1_strict_valid_records_csv": {
+      "bytes": 12136,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w1/step11_stage2_5_1_w1_chembl_strict_valid_records.csv",
+      "role": "frozen 37 strict-3D-valid ChEMBL records",
+      "sha256": "b4c7920286434e4c5a163175d9c46c89d820268ddbd2f2bec8b9d763febc81ee",
+      "verified": true
+    },
+    "stage25_2_recovery_json": {
+      "bytes": 214440,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_2/w1/step11_stage2_5_2_w1_g4_recovery_audit.json",
+      "role": "Stage 2.5.2 BindingDB recovery and completed LIT-PCBA ChEMBL scan",
+      "sha256": "ca62461fb6d06040541e277a64b60f9a48af0a8ffccd4d36e6ef12582c5733df",
+      "verified": true
+    },
+    "stage25_3_p0_p1_json": {
+      "bytes": 171415,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_3/w1/step11_stage2_5_3_w1_p0_p1_audit.json",
+      "role": "Stage 2.5.3 P0/P1 stereochemistry and reason-ledger evidence context",
+      "sha256": "2b1c3dc643875cb85b4f0b65e027640f04486ca22c308c3bfb88ef4552e6b693",
+      "verified": true
+    },
+    "stage25_4_source_verification_json": {
+      "bytes": 177991,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_4/w1/step11_stage2_5_4_w1_p1_source_verification_audit.json",
+      "role": "Stage 2.5.4 P1-01 source-verification and dev-only two-row evidence context",
+      "sha256": "497fd96da074ffc131caca2710134b13b020de0f1cd4545b69c4fc90b7362a89",
+      "verified": true
+    },
+    "stage25_5_p0_p1_json": {
+      "bytes": 67114,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json",
+      "role": "Stage 2.5.5 P1-02 follow-up evidence context; two rows remain DEV_ONLY/conflict",
+      "sha256": "52c4e66b90a24c392196958e54d153998ba1e6e349dcf8b09109d9a0d1a7b879",
+      "verified": true
+    },
+    "stage25_6_access_log_csv": {
+      "bytes": 8316,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/source_access_verification_log_20261228.csv",
+      "role": "Stage 2.5.6 archived public-source access log (no new access in task 5)",
+      "sha256": "42a1c0d69c514a4d0c076cb7a3bddfcf4db6495cbe5c444d698b6b912297bfa8",
+      "verified": true
+    },
+    "stage25_6_candidate_ledger_csv": {
+      "bytes": 2980,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/candidate_ledger_reacquisition_summary.csv",
+      "role": "L1-L4 candidate acquisition ledger summary",
+      "sha256": "d6b0b90d37552ccb350c8843808d3132ce9ab77b72007f9e4b3470ebc921645c",
+      "verified": true
+    },
+    "stage25_6_disposition_csv": {
+      "bytes": 1576,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/accepted_406_downstream_disposition.csv",
+      "role": "accepted-406 downstream disposition chain 406->37/369->18->15->3->0",
+      "sha256": "f5ddfab4279f2eb9ffe5bb4d795583a134354beb797514bb627e6b9926eea137",
+      "verified": true
+    },
+    "stage25_6_exclusion_csv": {
+      "bytes": 3695,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/chembl_2064_exclusion_and_disposition.csv",
+      "role": "6 exclusive ChEMBL 2064 exclusion/disposition buckets",
+      "sha256": "7f501c972f435c7390ea94264acb7bac6ca7b046b856b29221f22baef749522f",
+      "verified": true
+    },
+    "stage25_6_public_source_csv": {
+      "bytes": 17298,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/public_source_verification_and_reacquisition.csv",
+      "role": "13 archived public source route decisions from Stage 2.5.6",
+      "sha256": "289c83918d6cc999174a64c4ac8d9955cf9b19dd0b3597f687ffa29589974480",
+      "verified": true
+    },
+    "stage25_6_scenarios_csv": {
+      "bytes": 5360,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/increment_scenarios_and_stop_criteria.csv",
+      "role": "Stage 2.5.6 measured S0 and hypothetical S1-S4 scenarios",
+      "sha256": "7da99f333872c4e4e9939c3e7b1d9202a5e4b8f97c82e0ea5863f44cdf6ca7fd",
+      "verified": true
+    },
+    "stage25_6_strategy_json": {
+      "bytes": 99994,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/step11_stage2_5_6_w1_g4_sample_acquisition_strategy.json",
+      "role": "Stage 2.5.6 denominator/scenario/public-source route evidence",
+      "sha256": "da9fd92462976378e71f404a619b2279247dfb3afab8e33d918b5bfb9b054125",
+      "verified": true
+    },
+    "stage25_baseline_json": {
+      "bytes": 224262,
+      "path": "benchmarks/docking_search_v2/evidence/step11_stage2_5/w1/step11_stage2_5_w1_g4_affinity_audit.json",
+      "role": "frozen Stage 2.5 baseline gate, 18 clean groups, 16 conflicts, 3 Tier-A groups",
+      "sha256": "8e2923cee8e202514e5e1cbf03ce2b197b0ea76d201d6955932044f9c5c7f58e",
+      "verified": true
+    }
+  },
+  "input_evidence_verification": {
+    "algorithm": "SHA-256 + exact byte length",
+    "all_verified": true,
+    "input_count": 19
+  },
+  "kind": "G4_SAMPLE_ACQUISITION_FEASIBILITY_AND_FINAL_15_CHEMBL_LEDGER_RECONCILIATION",
+  "limitations": [
+    "No new source access/download in task 5; all public source facts are from archived Stage 2.5.6 evidence.",
+    "Hypothetical S1-S4 and all condition-sensitivity counts are not eligible samples and are not counted.",
+    "ChEMBL 15 condition sensitivity values are split/dedup-external-evidence not formal eval assignment; even hypothetical all-leakage+license gives at most 15 groups.",
+    "ChEMBL 1,658 excluded rows include IC50/kinetics/thermodynamics and a few non-strict/unit issues; row count is not eligible yield; no conversion was attempted.",
+    "Screening CSV distinct assay count 46 vs frozen raw assays 48; 2,064 screening rows are retained as frozen denominator.",
+    "Claim flags remain false; no training/docking/inference/sealing; G4/G6/R4.1 stay BLOCKED."
+  ],
+  "multi_group_targets": {
+    "note": "13 HSP90-alpha (CHEMBL3880) + 2 factor X (CHEMBL244) groups; no shared ligand or PDB among final 15.",
+    "target_counts": {
+      "b04020d6a298b87e7e20c83b346f59825468dc2001355b699e4b91d67d9bea6c": 13,
+      "ea032885773058ac2c1adb9e98b95aa360b089ec83a35113d9152151e5f5e995": 2
+    }
+  },
+  "non_sealing_zero_torch_zero_network": {
+    "G4_STATUS": "BLOCKED",
+    "G6_STATUS": "BLOCKED",
+    "R4_1_STATUS": "BLOCKED",
+    "claim_flags": {
+      "calibrated": false,
+      "claim_safe": false,
+      "product_qualified": false,
+      "scientific_validity_green": false,
+      "scientifically_validated": false
+    },
+    "docking_executed": false,
+    "gpu_used": false,
+    "locked_v1_path_label": "~/.betelgeuze/sealed_r5_vault/locked_v1",
+    "locked_v1_present": false,
+    "login_registration_payment_performed": false,
+    "model_inference_executed": false,
+    "new_downloads": false,
+    "new_public_source_access_in_task": false,
+    "script_imports_torch": false,
+    "script_uses_network": false,
+    "training_executed": false
+  },
+  "official_g4_gate_snapshot": {
+    "G4_STATUS": "BLOCKED",
+    "G6_STATUS": "BLOCKED",
+    "R4_1_STATUS": "BLOCKED",
+    "actual_verified_new_eligible_samples_total": 0,
+    "actual_verified_new_formal_Kd": 0,
+    "actual_verified_new_formal_Ki": 0,
+    "locked_v1_present": false,
+    "min_eval_n_official_floor": 200,
+    "newly_eligible_tier_a_eval_groups": 0,
+    "official_max_tier_a_eval_count": 2,
+    "official_stage1_4_baseline_tier_a_eval_counts": {
+      "Kd": 0,
+      "Ki": 2
+    },
+    "per_assay_deficit_to_200": {
+      "Kd": 200,
+      "Ki": 198
+    },
+    "promotion_authorized": false,
+    "sealing_authorized": false,
+    "training_authorized": false
+  },
+  "official_verdict_and_shortfall": {
+    "actual_verified_new_formal_Kd": 0,
+    "actual_verified_new_formal_Ki": 0,
+    "contract_change_required_for_remaining_sources_or_ChEMBL": true,
+    "current_contract_unexamined_new_data_routes": [
+      "PUB-01",
+      "CC-01",
+      "CC-02",
+      "CC-03"
+    ],
+    "measurement_conclusion": "Frozen whitelist snapshot exhausted for G4; 0 new eligible samples; 198 Ki and 200 Kd short of 200 floor.",
+    "official_measured_Kd_of_200": 0,
+    "official_measured_Ki_of_200": 2,
+    "owner_decision_required": true,
+    "shortfall_Kd_to_200": 200,
+    "shortfall_Ki_to_200": 198,
+    "unexamined_existing_data_rows_remaining": 0
+  },
+  "output_files_sha256": {
+    "evidence_dir": "benchmarks/docking_search_v2/evidence/step11_stage2_5_7/w1",
+    "evidence_json_self_hash_note": "JSON self-hash is not embedded; this map lists CSV and MD files.",
+    "files": {
+      "g4_acquisition_chembl_conflict_groups.csv": {
+        "bytes": 1810,
+        "sha256": "77b547591240dca0a1df2fd32cdf833e65e6ff81012ef9379463380570e53dcd"
+      },
+      "g4_acquisition_chembl_final15_condition_matrix.csv": {
+        "bytes": 61364,
+        "sha256": "cbbcaa9c028f8b32f591ff1396b3dd8e88051d9cdca433b6215cd35a78e8768e"
+      },
+      "g4_acquisition_chembl_final15_group_ledger.csv": {
+        "bytes": 42172,
+        "sha256": "9892501ca63f075ce15bd214b0844199b9723f06a6c0af4f3c30e4219b28604f"
+      },
+      "g4_acquisition_chembl_funnel_reconciliation.csv": {
+        "bytes": 2875,
+        "sha256": "0c4ff09c96a9207b9e4fba0652749b2117c0323819415088da7676ce66cb21af"
+      },
+      "g4_acquisition_route_decision_table.csv": {
+        "bytes": 16912,
+        "sha256": "d1630bd3bb4e6d75dcf3a83c7bff8719348b4eed5eed67bb9d7c56868f93d4ed"
+      },
+      "g4_acquisition_scenario_table.csv": {
+        "bytes": 5964,
+        "sha256": "d4566672f85884c29626e1cff235abd255ebb8860a40fb31e991d0983b2ee19e"
+      },
+      "step11_stage2_5_7_w1_g4_acquisition_feasibility_audit.md": {
+        "bytes": 24089,
+        "sha256": "b3499a4c39bde6670119925a25ba231e6279571b8d7eacea193c489676b6a836"
+      }
+    }
+  },
+  "policy_decision_required": {
+    "contract_whitelist_unchanged": true,
+    "criteria_not_relaxed": true,
+    "dev_rows_not_promoted": true,
+    "frozen_provenance_unchanged": true,
+    "not_decided_here": true,
+    "open_question": "Owner must decide: keep frozen contract and accept G4 BLOCKED, authorize bounded new BindingDB acquisition/primary-source work, or amend license/protocol/leakage rules for ChEMBL/outside sources. No change was applied."
+  },
+  "previous_task4_commit": "758461a2614cbe037a77317440bfbdcaf6bf26d8",
+  "route_decision_summary": {
+    "actual_verified_new_formal_Kd": 0,
+    "actual_verified_new_formal_Ki": 0,
+    "contract_change_only_route_ids": [
+      "PUB-03",
+      "PUB-04",
+      "PUB-05",
+      "PUB-06",
+      "PUB-07",
+      "PUB-08",
+      "PUB-09",
+      "PUB-10",
+      "PUB-11",
+      "PUB-12",
+      "PUB-13",
+      "CR-01",
+      "CR-02",
+      "CR-03",
+      "CR-04",
+      "CR-05"
+    ],
+    "contract_change_required_routes_including_public_sources": 16,
+    "current_contract_route_ids_requiring_new_data_or_access": [
+      "PUB-01",
+      "CC-01",
+      "CC-02",
+      "CC-03"
+    ],
+    "note": "All frozen snapshot rows are accounted for; zero unexamined existing-data rows remain. Current-contract routes CC-01..CC-03 still require new primary-source data/access and/or owner decision, produce 0 counted increase, and cannot close the 198 Ki / 200 Kd shortfall.",
+    "public_source_routes_from_stage25_6": 13,
+    "task5_current_contract_new_data_routes": 4,
+    "total_routes": 21,
+    "unexamined_existing_data_routes_under_current_contract": 0,
+    "unexamined_existing_data_rows_remaining": 0
+  },
+  "route_decision_table": [
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "ALLOWED (BindingDB_direct)",
+      "decision": "KEEP_FROZEN_SNAPSHOT_EXHAUSTED; PROSPECTIVE_NEW_RELEASE_NOT_ACQUIRED",
+      "estimated_cost_effort": "no acquisition cost (already held); literature confirmation would be separate",
+      "evidence_reference": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/public_source_verification_and_reacquisition.csv",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": "unquantified_new_release",
+      "hypothetical_added_Ki_not_counted": "unquantified_new_release",
+      "hypothetical_note": "Frozen snapshot exhausted (9,999 numeric -> 9,967 RDKit -> 568 strict -> 548 valid -> 381 kept + 14 conflicts -> clean 6 = 4 baseline + 2 DEV_ONLY); 0 new formal increment. S1 (+2 Ki) and S2 (+18 Ki/+1 Kd conflict union; combined S2 +20 Ki/+4 Kd with ChEMBL) are not counted hypotheticals.",
+      "hypothetical_scenario_reference": "S1_and_S2_existing_two_dev_rows_and_19_BindingDB_conflicts",
+      "possible_under_current_contract": true,
+      "requires_contract_or_protocol_change": false,
+      "requires_new_data_collection_or_access": true,
+      "route_group": "CURRENT_CONTRACT_EXISTING_DATA_EXHAUSTED",
+      "route_id": "PUB-01",
+      "route_label": "Archived Stage 2.5.6 public source route: BindingDB_direct",
+      "source_id": "BindingDB_direct",
+      "stop_criterion": "Stop on this snapshot; only owner-approved prospective release plus resolved original labels/stereo can qualify.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "ALLOWED (RCSB_PDB; structure only)",
+      "decision": "KEEP_AS_STRUCTURE_ONLY_REFERENCE",
+      "estimated_cost_effort": "none (auxiliary already held)",
+      "evidence_reference": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/public_source_verification_and_reacquisition.csv",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": 0,
+      "hypothetical_added_Ki_not_counted": 0,
+      "hypothetical_note": "CC0 structure coordinates/CCD only; no binding affinity values, cannot add Ki/Kd samples.",
+      "hypothetical_scenario_reference": "none",
+      "possible_under_current_contract": true,
+      "requires_contract_or_protocol_change": false,
+      "requires_new_data_collection_or_access": false,
+      "route_group": "CURRENT_CONTRACT_STRUCTURE_SUPPORT_ONLY",
+      "route_id": "PUB-02",
+      "route_label": "Archived Stage 2.5.6 public source route: RCSB_PDB",
+      "source_id": "RCSB_PDB",
+      "stop_criterion": "Stop if no independent direct affinity record exists for the matched complex.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "REJECTED (CC BY-SA 3.0 not allowed)",
+      "decision": "REJECT_UNDER_FROZEN_CONTRACT_AND_EXCLUDE_FROM_GAIN",
+      "estimated_cost_effort": "none for this audit; contract change would be required and still yields 0 clean",
+      "evidence_reference": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/public_source_verification_and_reacquisition.csv",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": "0_direct_or_unquantified_ChEMBL15_sensitivity",
+      "hypothetical_added_Ki_not_counted": "0_direct_or_unquantified_S3",
+      "hypothetical_note": "2,064->406->37->18->15 kept->0 clean; all 15 license-rejected and leakage/exposure flagged; S3 excluded 1,658 (IC50/kinetics/thermodynamics) not eligible under current contract; all counterfactual relaxations are NOT counted.",
+      "hypothetical_scenario_reference": "S3_plus_ChEMBL15_condition_sensitivity",
+      "possible_under_current_contract": false,
+      "requires_contract_or_protocol_change": true,
+      "requires_new_data_collection_or_access": false,
+      "route_group": "CONTRACT_CHANGE_REQUIRED",
+      "route_id": "PUB-03",
+      "route_label": "Archived Stage 2.5.6 public source route: ChEMBL_37",
+      "source_id": "ChEMBL_37",
+      "stop_criterion": "Stop; license explicitly rejected and leakage flags leave 0 clean.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "NOT_AN_ALLOWED_AFFINITY_SOURCE",
+      "decision": "KEEP_AS_LEAKAGE_REFERENCE_ONLY",
+      "estimated_cost_effort": "none",
+      "evidence_reference": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/public_source_verification_and_reacquisition.csv",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": 0,
+      "hypothetical_added_Ki_not_counted": 0,
+      "hypothetical_note": "Leakage reference dataset only; not an affinity source and not whitelisted.",
+      "hypothetical_scenario_reference": "none",
+      "possible_under_current_contract": false,
+      "requires_contract_or_protocol_change": true,
+      "requires_new_data_collection_or_access": false,
+      "route_group": "CONTRACT_CHANGE_REQUIRED_REFERENCE_ONLY",
+      "route_id": "PUB-04",
+      "route_label": "Archived Stage 2.5.6 public source route: LIT-PCBA",
+      "source_id": "LIT-PCBA",
+      "stop_criterion": "Do not count reference compounds as new samples.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "AUXILIARY_ONLY (not an affinity source)",
+      "decision": "AUXILIARY_ONLY_NO_AFFINITY_GAIN",
+      "estimated_cost_effort": "none",
+      "evidence_reference": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/public_source_verification_and_reacquisition.csv",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": 0,
+      "hypothetical_added_Ki_not_counted": 0,
+      "hypothetical_note": "Auxiliary CID/stereochemistry metadata only (CID 44593548 / 11413609); not an affinity source.",
+      "hypothetical_scenario_reference": "none",
+      "possible_under_current_contract": false,
+      "requires_contract_or_protocol_change": true,
+      "requires_new_data_collection_or_access": false,
+      "route_group": "CONTRACT_CHANGE_REQUIRED_AUXILIARY_ONLY",
+      "route_id": "PUB-05",
+      "route_label": "Archived Stage 2.5.6 public source route: PubChem",
+      "source_id": "PubChem",
+      "stop_criterion": "Stop if no primary affinity source is linked.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "OUTSIDE_WHITELIST (ODbL/CC BY-SA; registration/fee)",
+      "decision": "STOP_WITHOUT_OWNER_REGISTRATION_LICENSE_CHANGE; do not register or use credentials",
+      "estimated_cost_effort": "medium for registration/API access; commercial license fee may apply; high for primary-3D validation",
+      "evidence_reference": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/public_source_verification_and_reacquisition.csv",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": "unquantified",
+      "hypothetical_added_Ki_not_counted": "unquantified",
+      "hypothetical_note": "Outside frozen license whitelist or access-gated/unavailable; 0 activity rows acquired; no estimate counted.",
+      "hypothetical_scenario_reference": "S4_hypothetical_license_gtopdb_pdbbindplus_or_noncommercial_sources",
+      "possible_under_current_contract": false,
+      "requires_contract_or_protocol_change": true,
+      "requires_new_data_collection_or_access": false,
+      "route_group": "CONTRACT_CHANGE_REQUIRED_NOT_WHITELISTED_OR_ACCESS_GATED",
+      "route_id": "PUB-06",
+      "route_label": "Archived Stage 2.5.6 public source route: Guide_to_Pharmacology_GtoPdb",
+      "source_id": "Guide_to_Pharmacology_GtoPdb",
+      "stop_criterion": "Stop if login/API key/corporate fee or contract license change is required; also stop if no direct Kd/Ki + pH/temperature + ligand 3D match can be verified.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "OUTSIDE_WHITELIST (commercial subscription)",
+      "decision": "STOP_PAID_SUBSCRIPTION_OUTSIDE_WHITELIST; do not pay/register",
+      "estimated_cost_effort": "high (subscription fee + registration + license review)",
+      "evidence_reference": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/public_source_verification_and_reacquisition.csv",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": "unquantified",
+      "hypothetical_added_Ki_not_counted": "unquantified",
+      "hypothetical_note": "Outside frozen license whitelist or access-gated/unavailable; 0 activity rows acquired; no estimate counted.",
+      "hypothetical_scenario_reference": "S4_hypothetical_license_gtopdb_pdbbindplus_or_noncommercial_sources",
+      "possible_under_current_contract": false,
+      "requires_contract_or_protocol_change": true,
+      "requires_new_data_collection_or_access": false,
+      "route_group": "CONTRACT_CHANGE_REQUIRED_NOT_WHITELISTED_OR_ACCESS_GATED",
+      "route_id": "PUB-07",
+      "route_label": "Archived Stage 2.5.6 public source route: PDBbind_plus",
+      "source_id": "PDBbind_plus",
+      "stop_criterion": "Stop if payment/subscription, license restriction, or contract change is required; do not use unpaywalled mirrors or bypass.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "OUTSIDE_WHITELIST / NOT ACCESSIBLE",
+      "decision": "STOP_BLOCKED_403; no retry/bypass",
+      "estimated_cost_effort": "low to document only; no legal access gained",
+      "evidence_reference": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/public_source_verification_and_reacquisition.csv",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": "unquantified",
+      "hypothetical_added_Ki_not_counted": "unquantified",
+      "hypothetical_note": "Outside frozen license whitelist or access-gated/unavailable; 0 activity rows acquired; no estimate counted.",
+      "hypothetical_scenario_reference": "S4_hypothetical_license_gtopdb_pdbbindplus_or_noncommercial_sources",
+      "possible_under_current_contract": false,
+      "requires_contract_or_protocol_change": true,
+      "requires_new_data_collection_or_access": false,
+      "route_group": "CONTRACT_CHANGE_REQUIRED_NOT_WHITELISTED_OR_ACCESS_GATED",
+      "route_id": "PUB-08",
+      "route_label": "Archived Stage 2.5.6 public source route: PDBbind_legacy",
+      "source_id": "PDBbind_legacy",
+      "stop_criterion": "Stop after 403; do not bypass block or guess alternate URLs.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "OUTSIDE_WHITELIST (non-commercial/login)",
+      "decision": "STOP_LOGIN_NONCOMMERCIAL_OUTSIDE_WHITELIST; no credentials",
+      "estimated_cost_effort": "high (account/login, paused academic access, license/commercial constraints)",
+      "evidence_reference": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/public_source_verification_and_reacquisition.csv",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": "unquantified",
+      "hypothetical_added_Ki_not_counted": "unquantified",
+      "hypothetical_note": "Outside frozen license whitelist or access-gated/unavailable; 0 activity rows acquired; no estimate counted.",
+      "hypothetical_scenario_reference": "S4_hypothetical_license_gtopdb_pdbbindplus_or_noncommercial_sources",
+      "possible_under_current_contract": false,
+      "requires_contract_or_protocol_change": true,
+      "requires_new_data_collection_or_access": false,
+      "route_group": "CONTRACT_CHANGE_REQUIRED_NOT_WHITELISTED_OR_ACCESS_GATED",
+      "route_id": "PUB-09",
+      "route_label": "Archived Stage 2.5.6 public source route: DrugBank",
+      "source_id": "DrugBank",
+      "stop_criterion": "Stop if account login, non-commercial-only license, paused academic downloads, or contract change is required; do not bypass challenge.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "OUTSIDE_WHITELIST (non-commercial; secondary aggregator)",
+      "decision": "STOP_NONCOMMERCIAL_SECONDARY_AGGREGATOR; no bulk download",
+      "estimated_cost_effort": "medium for download/inspection; high for primary re-verification + licensing/contract review",
+      "evidence_reference": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/public_source_verification_and_reacquisition.csv",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": "unquantified",
+      "hypothetical_added_Ki_not_counted": "unquantified",
+      "hypothetical_note": "Outside frozen license whitelist or access-gated/unavailable; 0 activity rows acquired; no estimate counted.",
+      "hypothetical_scenario_reference": "S4_hypothetical_license_gtopdb_pdbbindplus_or_noncommercial_sources",
+      "possible_under_current_contract": false,
+      "requires_contract_or_protocol_change": true,
+      "requires_new_data_collection_or_access": false,
+      "route_group": "CONTRACT_CHANGE_REQUIRED_NOT_WHITELISTED_OR_ACCESS_GATED",
+      "route_id": "PUB-10",
+      "route_label": "Archived Stage 2.5.6 public source route: BioLiP",
+      "source_id": "BioLiP",
+      "stop_criterion": "Stop if non-commercial-only use, secondary aggregation cannot be traced to primary experiments, or contract change is required; do not count LLM-mined affinity without primary confirmation.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "NOT_ACCESSIBLE / UNVERIFIED",
+      "decision": "STOP_UNREACHABLE_404; do not guess URLs",
+      "estimated_cost_effort": "low to document; no route available",
+      "evidence_reference": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/public_source_verification_and_reacquisition.csv",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": "unquantified",
+      "hypothetical_added_Ki_not_counted": "unquantified",
+      "hypothetical_note": "Outside frozen license whitelist or access-gated/unavailable; 0 activity rows acquired; no estimate counted.",
+      "hypothetical_scenario_reference": "S4_hypothetical_license_gtopdb_pdbbindplus_or_noncommercial_sources",
+      "possible_under_current_contract": false,
+      "requires_contract_or_protocol_change": true,
+      "requires_new_data_collection_or_access": false,
+      "route_group": "CONTRACT_CHANGE_REQUIRED_NOT_WHITELISTED_OR_ACCESS_GATED",
+      "route_id": "PUB-11",
+      "route_label": "Archived Stage 2.5.6 public source route: HiQBind",
+      "source_id": "HiQBind",
+      "stop_criterion": "Stop if official URL is 404 and no link appears on lab portal; wait for owner-provided URL.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "NOT_VERIFIED / OUTSIDE_WHITELIST",
+      "decision": "STOP_UNAVAILABLE; revisit only if owner supplies reachable official URL",
+      "estimated_cost_effort": "low; currently unavailable",
+      "evidence_reference": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/public_source_verification_and_reacquisition.csv",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": "unquantified",
+      "hypothetical_added_Ki_not_counted": "unquantified",
+      "hypothetical_note": "Outside frozen license whitelist or access-gated/unavailable; 0 activity rows acquired; no estimate counted.",
+      "hypothetical_scenario_reference": "S4_hypothetical_license_gtopdb_pdbbindplus_or_noncommercial_sources",
+      "possible_under_current_contract": false,
+      "requires_contract_or_protocol_change": true,
+      "requires_new_data_collection_or_access": false,
+      "route_group": "CONTRACT_CHANGE_REQUIRED_NOT_WHITELISTED_OR_ACCESS_GATED",
+      "route_id": "PUB-12",
+      "route_label": "Archived Stage 2.5.6 public source route: PDSP",
+      "source_id": "PDSP",
+      "stop_criterion": "Stop while unavailable; no URL guessing.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "NOT_VERIFIED / OUTSIDE_WHITELIST",
+      "decision": "STOP_UNAVAILABLE; revisit only if owner supplies reachable official URL",
+      "estimated_cost_effort": "low; currently unavailable",
+      "evidence_reference": "benchmarks/docking_search_v2/evidence/step11_stage2_5_6/w1/public_source_verification_and_reacquisition.csv",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": "unquantified",
+      "hypothetical_added_Ki_not_counted": "unquantified",
+      "hypothetical_note": "Outside frozen license whitelist or access-gated/unavailable; 0 activity rows acquired; no estimate counted.",
+      "hypothetical_scenario_reference": "S4_hypothetical_license_gtopdb_pdbbindplus_or_noncommercial_sources",
+      "possible_under_current_contract": false,
+      "requires_contract_or_protocol_change": true,
+      "requires_new_data_collection_or_access": false,
+      "route_group": "CONTRACT_CHANGE_REQUIRED_NOT_WHITELISTED_OR_ACCESS_GATED",
+      "route_id": "PUB-13",
+      "route_label": "Archived Stage 2.5.6 public source route: Binding_MOAD",
+      "source_id": "Binding_MOAD",
+      "stop_criterion": "Stop while unavailable/anomalous; no URL guessing.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "ALLOWED_SOURCE_BUT_DEV_ONLY_UNRESOLVED",
+      "decision": "DO_NOT_PROMOTE_WITHOUT_NEW_PRIMARY_EVIDENCE_AND_OWNER_APPROVAL",
+      "estimated_cost_effort": "medium (publisher/primary literature retrieval; no evidence current access succeeds)",
+      "evidence_reference": "benchmarks/docking_search_v2/evidence/step11_stage2_5_5/w1/step11_stage2_5_5_w1_p0_p1_followup_audit.json; stage 2.5.6 scenario S1",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": 0,
+      "hypothetical_added_Ki_not_counted": 2,
+      "hypothetical_note": "Evidence-backed only as a conditional upper bound: 410527 (3I4A/S key) and 410529 (2JAJ/S key) are DEV_ONLY with unspecified stereo/provided-vs-structure key conflict and unresolved 2012 labels; if both were resolved and owner-approved, +2 Ki at best (4/200, still 196 short); not counted.",
+      "hypothetical_scenario_reference": "S1_hypothetical_promote_two_dev_only_rows",
+      "possible_under_current_contract": true,
+      "requires_contract_or_protocol_change": false,
+      "requires_new_data_collection_or_access": true,
+      "route_group": "CURRENT_CONTRACT_ELIGIBLE_REQUIRES_NEW_PRIMARY_DATA_AND_OWNER_DECISION",
+      "route_id": "CC-01",
+      "route_label": "BindingDB dev-only two rows 410527/410529: resolve 2012 primary stereo and compound-label evidence; owner promotion decision required",
+      "source_id": "BindingDB_direct",
+      "stop_criterion": "Stop as standalone completion path: even +2 Ki yields Ki 4/200 (196 short) and 0 Kd.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "ALLOWED_SOURCE_BUT_CONFLICT_DROPPED",
+      "decision": "STOP_AS_COMPLETION_ROUTE_REQUIRES_PRIMARY_RECORDS_AND_REAUDIT",
+      "estimated_cost_effort": "high (primary literature/patent/assay verification per conflict; owner effort)",
+      "evidence_reference": "benchmarks/docking_search_v2/evidence/step11_stage2_5/w1/step11_stage2_5_w1_g4_affinity_audit.json; benchmarks/docking_search_v2/evidence/step11_stage2_5_2/w1/step11_stage2_5_2_w1_g4_recovery_audit.json",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": 1,
+      "hypothetical_added_Ki_not_counted": 18,
+      "hypothetical_note": "Dedup-conflict groups were dropped at log10_nM_std>0.5; resolving each requires new primary-source verification, not existing-data reanalysis. Combined S2 adds 2 dev Ki + 18 conflict Ki + 3 ChEMBL conflict Kd (plus 1 BindingDB conflict Kd) = 20 Ki / 4 Kd upper bound; all hypothetical, not counted.",
+      "hypothetical_scenario_reference": "S2_hypothetical_resolve_all_known_conflicts_and_dev_rows",
+      "possible_under_current_contract": true,
+      "requires_contract_or_protocol_change": false,
+      "requires_new_data_collection_or_access": true,
+      "route_group": "CURRENT_CONTRACT_ELIGIBLE_REQUIRES_NEW_PRIMARY_DATA_VERIFICATION",
+      "route_id": "CC-02",
+      "route_label": "BindingDB dedup-conflict union (16 baseline + 14 recovery - 11 overlap = 18 Ki + 1 Kd) primary-source verification",
+      "source_id": "BindingDB_direct",
+      "stop_criterion": "Stop claiming conflict resolution closes G4: optimistic S2 is 22/200 Ki and 4/200 Kd (178/196 short).",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "ALLOWED_BindingDB_direct_CC_BY_4_0",
+      "decision": "OWNER_DECISION_REQUIRED_ON_FUTURE_BOUNDED_ACQUISITION_AND_BUDGET",
+      "estimated_cost_effort": "unknown/medium (new archive download, full leakage/3D re-audit; no acquisition in task 5)",
+      "evidence_reference": "step11_stage1_g4_g6_contract.json license_whitelist; Stage 2.5.6 BindingDB_direct route",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": "unquantified",
+      "hypothetical_added_Ki_not_counted": "unquantified",
+      "hypothetical_note": "Current contract allows the source license, but frozen snapshot is exhausted and task 5 forbids new download/collection. No future-release rows were inspected; 0 counted; yield is unknown and unsupported to estimate without a bounded pilot.",
+      "hypothetical_scenario_reference": "unquantified_future_release_not_counted",
+      "possible_under_current_contract": true,
+      "requires_contract_or_protocol_change": false,
+      "requires_new_data_collection_or_access": true,
+      "route_group": "CURRENT_CONTRACT_ELIGIBLE_PROSPECTIVE_FUTURE_DATA_NOT_ACQUIRED",
+      "route_id": "CC-03",
+      "route_label": "BindingDB direct future release prospective reacquisition (CC BY 4.0, allowed source; no download in this task)",
+      "source_id": "BindingDB_direct",
+      "stop_criterion": "Do not imply future release will close 198/200 shortfall; require owner authorization and bounded pilot.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "REJECTED_CC_BY_SA_3_0",
+      "decision": "REJECT_UNDER_CURRENT_CONTRACT; OWNER_MUST_DECIDE_ANY_LICENSE/PROTOCOL_AMENDMENT",
+      "estimated_cost_effort": "none for current audit; contract amendment + legal/leakage re-audit not authorized",
+      "evidence_reference": "step11_stage2_5_1_w1_chembl_g4_audit.json; step11_stage2_5_2 recovery JSON; task-5 final15 group ledger and condition matrix CSV",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": "13_to_15_groups_if_contract_rules_changed_not_counted",
+      "hypothetical_added_Ki_not_counted": 0,
+      "hypothetical_note": "No clean group under current contract; license-only or binding-site-only change leaves 0 eligible; license+binding-site change hypothetically clears 13 groups/28 records; license+all listed leakage rules hypothetically clears 15 groups/31 records. Such rules are NOT changed and hypothetical groups are NOT counted; even 15 groups remain far below Kd 200 floor (hypothetical max 15/200 Kd).",
+      "hypothetical_scenario_reference": "ChEMBL15_condition_sensitivity_NOT_COUNTED",
+      "possible_under_current_contract": false,
+      "requires_contract_or_protocol_change": true,
+      "requires_new_data_collection_or_access": false,
+      "route_group": "CONTRACT_CHANGE_REQUIRED",
+      "route_id": "CR-01",
+      "route_label": "ChEMBL final 15 kept groups: CC BY-SA 3.0 license + binding-site leakage for all 15, ligand overlap for 1, PDB exposure for 2",
+      "source_id": "ChEMBL_37",
+      "stop_criterion": "No promotion/license change/leakage-threshold relaxation in this task; stop unless owner explicitly amends contract.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "REJECTED_CC_BY_SA_3_0",
+      "decision": "KEEP_DROPPED_CONFLICT; DO_NOT_PROMOTE",
+      "estimated_cost_effort": "medium/high (primary assays for 3 conflicting Kd keys + protocol amendment)",
+      "evidence_reference": "task-5 g4_acquisition_chembl_conflict_groups.csv; step11_stage2_5_1_w1_chembl_g4_audit.json",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": 3,
+      "hypothetical_added_Ki_not_counted": 0,
+      "hypothetical_note": "Three conflict groups could add at most 3 Kd only after primary-source resolution, ChEMBL license change, leakage re-audit, dedup/exposure checks, and independent split; not counted.",
+      "hypothetical_scenario_reference": "S2_hypothetical_resolve_all_known_conflicts_and_dev_rows",
+      "possible_under_current_contract": false,
+      "requires_contract_or_protocol_change": true,
+      "requires_new_data_collection_or_access": true,
+      "route_group": "CONTRACT_CHANGE_REQUIRED",
+      "route_id": "CR-02",
+      "route_label": "ChEMBL 3 dedup-conflict groups dropped at log10_nM_std>0.5 (all Kd)",
+      "source_id": "ChEMBL_37",
+      "stop_criterion": "Conflict values cannot be selected by preference; require primary verification and owner contract change.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "REJECTED_CC_BY_SA_3_0",
+      "decision": "REJECT_ENDPOINT_SUBSTITUTION; STOP_UNDER_FROZEN_CONTRACT",
+      "estimated_cost_effort": "very high (legal + manual curation/primary verification across 1,658 rows)",
+      "evidence_reference": "step11_stage2_5_6/w1/chembl_2064_exclusion_and_disposition.csv; S3 scenario table",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": "unquantified",
+      "hypothetical_added_Ki_not_counted": "unquantified",
+      "hypothetical_note": "1,658 excluded rows are not direct Kd '=' nM (IC50 substitution/kinetics/thermodynamics prohibited; few relation/unit defects); 1,658 is row count, not eligible yield; no substitution or conversion allowed; not counted.",
+      "hypothetical_scenario_reference": "S3_hypothetical_reacquire_chembl_excluded_1658_under_contract_change",
+      "possible_under_current_contract": false,
+      "requires_contract_or_protocol_change": true,
+      "requires_new_data_collection_or_access": true,
+      "route_group": "CONTRACT_CHANGE_REQUIRED_PROHIBITED_ENDPOINT_CONVERSION",
+      "route_id": "CR-03",
+      "route_label": "ChEMBL 1,658 strict-filter-excluded activities (660 IC50/EC50 + 907 kinetic + 84 thermodynamic + 4 non-strict relation + 3 uppercase KD missing unit)",
+      "source_id": "ChEMBL_37",
+      "stop_criterion": "Never convert IC50/kinetics/thermodynamics into Kd/Ki; require direct verified values under owner agreement.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "OUTSIDE_WHITELIST_OR_ACCESS_GATED",
+      "decision": "OWNER_LICENSE/PROTOCOL_DECISION_BEFORE_ANY_BOUNDED_PILOT",
+      "estimated_cost_effort": "high/uncertain (commercial fee, subscription, legal review, primary validation)",
+      "evidence_reference": "public_source_verification_and_reacquisition.csv rows 6-13; source_access_verification_log_20261228.csv",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": "unknown_unquantified",
+      "hypothetical_added_Ki_not_counted": "unknown_unquantified",
+      "hypothetical_note": "Archived Stage 2.5.6 live checks recorded HTTP 401/403/404, registration/API key, subscription/payment, non-commercial terms, or secondary aggregation; 0 rows acquired; yield unknown and not estimated.",
+      "hypothetical_scenario_reference": "S4_hypothetical_license_gtopdb_pdbbindplus_or_noncommercial_sources",
+      "possible_under_current_contract": false,
+      "requires_contract_or_protocol_change": true,
+      "requires_new_data_collection_or_access": true,
+      "route_group": "CONTRACT_CHANGE_REQUIRED_NEW_LICENSED_SOURCES",
+      "route_id": "CR-04",
+      "route_label": "Outside-whitelist sources GtoPdb/PDBbind+/PDBbind legacy/DrugBank/BioLiP/HiQBind/PDSP/Binding_MOAD",
+      "source_id": "multiple_outside_whitelist",
+      "stop_criterion": "No login/registration/payment/bypass attempted; stop without owner license approval and direct Kd/Ki pilot.",
+      "unexamined_existing_data_rows_remaining": 0
+    },
+    {
+      "actual_verified_new_formal_Kd": 0,
+      "actual_verified_new_formal_Ki": 0,
+      "archived_whitelist_status": "FROZEN_CONTRACT_NO_CHANGE",
+      "decision": "NOT_AUTHORIZED_AND_NOT_PERFORMED",
+      "estimated_cost_effort": "not applicable to this audit",
+      "evidence_reference": "step11_stage1_g4_g6_contract.json hard_prohibitions/leakage_thresholds",
+      "existing_frozen_data_exhausted": true,
+      "hypothetical_added_Kd_not_counted": "not_counted",
+      "hypothetical_added_Ki_not_counted": "not_counted",
+      "hypothetical_note": "Not an evidence-backed acquisition route; requires owner protocol amendment and violates frozen gate/claim invariants if applied. No criteria were relaxed.",
+      "hypothetical_scenario_reference": "ChEMBL15_condition_sensitivity/S1/S2/S3/S4_NOT_COUNTED",
+      "possible_under_current_contract": false,
+      "requires_contract_or_protocol_change": true,
+      "requires_new_data_collection_or_access": false,
+      "route_group": "CONTRACT_CHANGE_REQUIRED_PROTOCOL_RELAXATION_PROHIBITED",
+      "route_id": "CR-05",
+      "route_label": "Any leakage-threshold relaxation, IC50 substitution, dev-row promotion without evidence, or dedup-rule relaxation",
+      "source_id": "policy_change",
+      "stop_criterion": "Do not relax leakage thresholds, dedup conflict rule, endpoint filter, or promote dev rows.",
+      "unexamined_existing_data_rows_remaining": 0
+    }
+  ],
+  "scenario_table": [
+    {
+      "added_formal_Kd": 0,
+      "added_formal_Ki": 0,
+      "assumption": "No hypothetical promotion, no contract/license change, no new eligible source data: only frozen snapshot and the 2026-12-28 live public-source access checks.",
+      "basis": "Measured official baseline Ki 2/200, Kd 0/200; 18 clean groups; final ChEMBL 15 -> 0 clean; actual verified 2026-12-28 additional eligible = 0.",
+      "classification": "MEASURED_ACTUAL",
+      "counted_in_official_gate": "true",
+      "hypothetical_unblocked_group_count": 0,
+      "hypothetical_unblocked_valid_record_count": 0,
+      "not_counted_reason": "",
+      "official_Kd_result_of_200": 0,
+      "official_Ki_result_of_200": 2,
+      "scenario_id": "S0_actual_verified_2026_12_28",
+      "shortfall_Kd_to_200": 200,
+      "shortfall_Ki_to_200": 198,
+      "supported_by_existing_evidence": "true"
+    },
+    {
+      "added_formal_Kd": 0,
+      "added_formal_Ki": 0,
+      "assumption": "Hypothetically resolve experimental stereo and original compound-number labels for 410527/410529 and obtain owner approval to promote BOTH dev-only rows into independent evaluation.",
+      "basis": "Hypothetical only: resolve experimental stereo/2012 label + owner promotion for 410527/410529 would add at most 2 Ki -> 4/200 Ki (196 short), 0/200 Kd (200 short). Not observed/counted.",
+      "classification": "HYPOTHETICAL_NOT_COUNTED",
+      "counted_in_official_gate": "false",
+      "hypothetical_unblocked_group_count": 2,
+      "hypothetical_unblocked_valid_record_count": 2,
+      "not_counted_reason": "DEV_ONLY rows; experimental stereo and compound-number labels unresolved; no owner promotion.",
+      "official_Kd_result_of_200": 0,
+      "official_Ki_result_of_200": 2,
+      "scenario_id": "S1_hypothetical_promote_two_dev_only_rows",
+      "shortfall_Kd_to_200": 200,
+      "shortfall_Ki_to_200": 198,
+      "supported_by_existing_evidence": "false_dev_only_unresolved_stereo_and_label"
+    },
+    {
+      "added_formal_Kd": 0,
+      "added_formal_Ki": 0,
+      "assumption": "Hypothetically all known dedup-conflict keys (baseline 16, recovery 14 with 11 overlap, ChEMBL 3) resolve favorably to one clean group each, ChEMBL license is ignored, and the 2 dev-only rows are promoted too.",
+      "basis": "Hypothetical upper bound S2: BindingDB conflict union 18 Ki + 1 Kd, ChEMBL conflicts 3 Kd, plus 2 dev-only Ki = 20 Ki / 4 Kd -> 22/200 Ki (178 short), 4/200 Kd (196 short) even if ChEMBL license ignored and all conflicts resolved favorably. Not counted.",
+      "classification": "HYPOTHETICAL_NOT_COUNTED",
+      "counted_in_official_gate": "false",
+      "hypothetical_unblocked_group_count": 24,
+      "hypothetical_unblocked_valid_record_count": "not_applicable_upper_bound_20Ki_4Kd",
+      "not_counted_reason": "All conflict resolutions, license ignoring, and dev-row promotion are unobserved hypotheses.",
+      "official_Kd_result_of_200": 0,
+      "official_Ki_result_of_200": 2,
+      "scenario_id": "S2_hypothetical_resolve_all_known_conflicts_and_dev_rows",
+      "shortfall_Kd_to_200": 200,
+      "shortfall_Ki_to_200": 198,
+      "supported_by_existing_evidence": "false_conflict_dropped_rows_and_unverified_dev_rows"
+    },
+    {
+      "added_formal_Kd": 0,
+      "added_formal_Ki": 0,
+      "assumption": "Hypothetically the owner changes contract to allow ChEMBL CC BY-SA and all 1,658 excluded ChEMBL rows are re-verified as primary direct numeric Kd/Ki with conditions, 3D, and leakage clearance.",
+      "basis": "1,658 excluded activities = 660 IC50 + 907 kinetic + 84 thermodynamic + 4 non-strict relation + 3 uppercase KD missing unit. Not direct equilibrium Kd/Ki; conversion/substitution prohibited; 1,658 is a row count, not eligible yield; no measured increase.",
+      "classification": "HYPOTHETICAL_NOT_COUNTED",
+      "counted_in_official_gate": "false",
+      "hypothetical_unblocked_group_count": "not_applicable",
+      "hypothetical_unblocked_valid_record_count": "not_applicable",
+      "not_counted_reason": "Endpoint substitution/conversion and ChEMBL license change not allowed/observed.",
+      "official_Kd_result_of_200": 0,
+      "official_Ki_result_of_200": 2,
+      "scenario_id": "S3_hypothetical_reacquire_chembl_excluded_1658_under_contract_change",
+      "shortfall_Kd_to_200": 200,
+      "shortfall_Ki_to_200": 198,
+      "supported_by_existing_evidence": "false_requires_contract_change_endpoint_eligibility"
+    },
+    {
+      "added_formal_Kd": 0,
+      "added_formal_Ki": 0,
+      "assumption": "Hypothetically owner authorizes one or more new outside-whitelist sources (GtoPdb, PDBbind+, DrugBank, BioLiP) including fees/login/non-commercial negotiation and primary-3D verification.",
+      "basis": "Outside-whitelist/access-gated sources; 0 rows acquired; no estimate counted.",
+      "classification": "HYPOTHETICAL_NOT_COUNTED",
+      "counted_in_official_gate": "false",
+      "hypothetical_unblocked_group_count": "unknown_no_data_acquired",
+      "hypothetical_unblocked_valid_record_count": "unknown_no_data_acquired",
+      "not_counted_reason": "No data acquired, license/registration/payment blocked; unknown yield.",
+      "official_Kd_result_of_200": 0,
+      "official_Ki_result_of_200": 2,
+      "scenario_id": "S4_hypothetical_license_gtopdb_pdbbindplus_or_noncommercial_sources",
+      "shortfall_Kd_to_200": 200,
+      "shortfall_Ki_to_200": 198,
+      "supported_by_existing_evidence": "false_requires_license_change_and_new_pilot"
+    },
+    {
+      "added_formal_Kd": 0,
+      "added_formal_Ki": 0,
+      "assumption": "License whitelist changed only (hypothetical); leakage/binding-site rules unchanged.",
+      "basis": "0 groups unblocked: binding-site leakage blocks all 15. Counterfactual unblocked groups=0, records=0; not eligible, not independent eval assignment, not counted.",
+      "classification": "HYPOTHETICAL_CONDITION_SENSITIVITY_NOT_COUNTED",
+      "counted_in_official_gate": "false",
+      "hypothetical_unblocked_group_count": 0,
+      "hypothetical_unblocked_valid_record_count": 0,
+      "not_counted_reason": "No license/leakage rule change applied; all values hypothetical sensitivity only.",
+      "official_Kd_result_of_200": 0,
+      "official_Ki_result_of_200": 2,
+      "scenario_id": "SENS-01_license_change_only",
+      "shortfall_Kd_to_200": 200,
+      "shortfall_Ki_to_200": 198,
+      "supported_by_existing_evidence": "false_requires_contract_amendment"
+    },
+    {
+      "added_formal_Kd": 0,
+      "added_formal_Ki": 0,
+      "assumption": "Binding-site leakage rule changed only (hypothetical); license unchanged.",
+      "basis": "0 groups unblocked: ChEMBL CC BY-SA 3.0 still blocks all 15. Counterfactual unblocked groups=0, records=0; not eligible, not independent eval assignment, not counted.",
+      "classification": "HYPOTHETICAL_CONDITION_SENSITIVITY_NOT_COUNTED",
+      "counted_in_official_gate": "false",
+      "hypothetical_unblocked_group_count": 0,
+      "hypothetical_unblocked_valid_record_count": 0,
+      "not_counted_reason": "No license/leakage rule change applied; all values hypothetical sensitivity only.",
+      "official_Kd_result_of_200": 0,
+      "official_Ki_result_of_200": 2,
+      "scenario_id": "SENS-02_binding_site_change_only",
+      "shortfall_Kd_to_200": 200,
+      "shortfall_Ki_to_200": 198,
+      "supported_by_existing_evidence": "false_requires_contract_amendment"
+    },
+    {
+      "added_formal_Kd": 0,
+      "added_formal_Ki": 0,
+      "assumption": "License + binding-site leakage rule changed (hypothetical); ligand/PDB exposure rules unchanged.",
+      "basis": "13 groups / 28 valid records would be unblocked by those two changes; 2 groups still have PDB exposure overlap (1LQD/2BSM) and 1 of those also ligand overlap. Not counted; still requires independent split and Kd 200 floor. Counterfactual unblocked groups=13, records=28; not eligible, not independent eval assignment, not counted.",
+      "classification": "HYPOTHETICAL_CONDITION_SENSITIVITY_NOT_COUNTED",
+      "counted_in_official_gate": "false",
+      "hypothetical_unblocked_group_count": 13,
+      "hypothetical_unblocked_valid_record_count": 28,
+      "not_counted_reason": "No license/leakage rule change applied; all values hypothetical sensitivity only.",
+      "official_Kd_result_of_200": 0,
+      "official_Ki_result_of_200": 2,
+      "scenario_id": "SENS-03_license_plus_binding_site_change",
+      "shortfall_Kd_to_200": 200,
+      "shortfall_Ki_to_200": 198,
+      "supported_by_existing_evidence": "false_requires_contract_amendment"
+    },
+    {
+      "added_formal_Kd": 0,
+      "added_formal_Ki": 0,
+      "assumption": "License + all listed leakage/exposure rules relaxed (hypothetical maximum sensitivity).",
+      "basis": "15 groups / 31 valid records would be unblocked only by wholesale contract/rule changes; not counted and still only 15/200 Kd at max. Counterfactual unblocked groups=15, records=31; not eligible, not independent eval assignment, not counted.",
+      "classification": "HYPOTHETICAL_CONDITION_SENSITIVITY_NOT_COUNTED",
+      "counted_in_official_gate": "false",
+      "hypothetical_unblocked_group_count": 15,
+      "hypothetical_unblocked_valid_record_count": 31,
+      "not_counted_reason": "No license/leakage rule change applied; all values hypothetical sensitivity only.",
+      "official_Kd_result_of_200": 0,
+      "official_Ki_result_of_200": 2,
+      "scenario_id": "SENS-04_all_listed_leakage_rules_plus_license",
+      "shortfall_Kd_to_200": 200,
+      "shortfall_Ki_to_200": 198,
+      "supported_by_existing_evidence": "false_requires_contract_amendment"
+    },
+    {
+      "added_formal_Kd": 0,
+      "added_formal_Ki": 0,
+      "assumption": "All listed leakage/exposure rules relaxed without license change (hypothetical).",
+      "basis": "0 groups unblocked: license blocker remains. Counterfactual unblocked groups=0, records=0; not eligible, not independent eval assignment, not counted.",
+      "classification": "HYPOTHETICAL_CONDITION_SENSITIVITY_NOT_COUNTED",
+      "counted_in_official_gate": "false",
+      "hypothetical_unblocked_group_count": 0,
+      "hypothetical_unblocked_valid_record_count": 0,
+      "not_counted_reason": "No license/leakage rule change applied; all values hypothetical sensitivity only.",
+      "official_Kd_result_of_200": 0,
+      "official_Ki_result_of_200": 2,
+      "scenario_id": "SENS-05_all_leakage_without_license",
+      "shortfall_Kd_to_200": 200,
+      "shortfall_Ki_to_200": 198,
+      "supported_by_existing_evidence": "false_requires_contract_amendment"
+    }
+  ],
+  "schema_id": "betelgeuze.stage11_stage2_5_7_w1_g4_acquisition_feasibility_audit/1.0.0",
+  "scope_and_methodology": {
+    "counting_rule": "Only S0 measured actual counts; S1-S4 and all condition sensitivity values are hypothetical_not_counted.",
+    "data_collection": "NO new public source access, download, login, registration, payment, or contract/license change in this task.",
+    "existing_evidence_only": true,
+    "method": "Verify SHA-256/bytes of pinned frozen evidence; reconcile 2064->406->37->18->15->0 directly from CSV/JSON ledgers; build per-group blockers, overlap checks, condition matrix, sensitivity, routes and scenarios."
+  },
+  "script_path": "benchmarks/docking_search_v2/step11_stage2_5_7_w1_g4_acquisition_feasibility_audit.py",
+  "script_sha256": "93b48c126a212b506a80ee51473e6c4fd0e5b5f7d820769a75455bc40093afd2",
+  "stage": "2.5.7",
+  "task": "Task 5: G4 sample-acquisition feasibility decision table; reconcile final 15 ChEMBL groups and distinguish current-contract unexamined routes from contract-change-only routes, separating actual verified increment from unsupported estimates."
+}

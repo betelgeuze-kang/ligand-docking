@@ -1,0 +1,262 @@
+{
+  "counts": {
+    "cross_chain_duplicate_groups": 0,
+    "inventory_instances": 181,
+    "linear_duplicate_groups": 0,
+    "pair_reuse_pdbs": 2,
+    "pair_reuse_residue_instances": 2,
+    "spatial_duplicate_groups": 0,
+    "unique_instance_identities": 181
+  },
+  "cross_chain_duplicate_groups": [],
+  "generated_at_utc": "2026-12-27T21:59:01Z",
+  "linear_duplicate_groups": [],
+  "n_duplicate_groups": 0,
+  "n_inventory_instances": 181,
+  "n_structures": 60,
+  "pair_membership_counts": {
+    "1A0J": [
+      "P_01"
+    ],
+    "1A6M": [
+      "N_08"
+    ],
+    "1AKE": [
+      "N_05"
+    ],
+    "1ATP": [
+      "P_10"
+    ],
+    "1B8Y": [
+      "N_12"
+    ],
+    "1BLS": [
+      "N_04"
+    ],
+    "1BN1": [
+      "P_07"
+    ],
+    "1BZP": [
+      "N_14"
+    ],
+    "1CIM": [
+      "P_12"
+    ],
+    "1CX2": [
+      "P_13"
+    ],
+    "1CYO": [
+      "N_03"
+    ],
+    "1D4S": [
+      "P_14"
+    ],
+    "1DWB": [
+      "P_05",
+      "P_06"
+    ],
+    "1EC0": [
+      "P_11"
+    ],
+    "1ERE": [
+      "P_15"
+    ],
+    "1ERR": [
+      "P_15"
+    ],
+    "1F0R": [
+      "P_06"
+    ],
+    "1FKB": [
+      "N_02"
+    ],
+    "1GKY": [
+      "N_04"
+    ],
+    "1GX8": [
+      "N_08"
+    ],
+    "1H4W": [
+      "N_13"
+    ],
+    "1H9Z": [
+      "N_11"
+    ],
+    "1HA2": [
+      "N_15"
+    ],
+    "1HHO": [
+      "N_12"
+    ],
+    "1HSG": [
+      "P_04"
+    ],
+    "1HVR": [
+      "P_11"
+    ],
+    "1HXW": [
+      "P_14"
+    ],
+    "1K3U": [
+      "N_05"
+    ],
+    "1KZN": [
+      "N_06"
+    ],
+    "1M17": [
+      "P_03"
+    ],
+    "1MBN": [
+      "N_01"
+    ],
+    "1N5U": [
+      "N_11"
+    ],
+    "1OPL": [
+      "N_10"
+    ],
+    "1PRO": [
+      "N_09"
+    ],
+    "1Q8W": [
+      "P_10"
+    ],
+    "1RBP": [
+      "N_03"
+    ],
+    "1RX2": [
+      "P_02"
+    ],
+    "1S3V": [
+      "N_14"
+    ],
+    "1STP": [
+      "N_01"
+    ],
+    "1U72": [
+      "P_08"
+    ],
+    "2BXC": [
+      "N_16"
+    ],
+    "2BXD": [
+      "N_07"
+    ],
+    "2BXF": [
+      "N_16"
+    ],
+    "2BXG": [
+      "N_07"
+    ],
+    "2BXM": [
+      "N_15"
+    ],
+    "2H15": [
+      "P_07"
+    ],
+    "2WEJ": [
+      "P_12"
+    ],
+    "2ZJM": [
+      "N_13"
+    ],
+    "3CS9": [
+      "N_10"
+    ],
+    "3LN1": [
+      "P_13"
+    ],
+    "3PTB": [
+      "P_01",
+      "P_05"
+    ],
+    "4DFR": [
+      "P_02"
+    ],
+    "4EY5": [
+      "P_09"
+    ],
+    "4EY6": [
+      "P_09"
+    ],
+    "4HJO": [
+      "P_03"
+    ],
+    "4M6J": [
+      "P_08"
+    ],
+    "4MDH": [
+      "N_06"
+    ],
+    "4PHV": [
+      "P_04"
+    ],
+    "5CYT": [
+      "N_09"
+    ],
+    "7TIM": [
+      "N_02"
+    ]
+  },
+  "pair_reuse_pdbs": [
+    {
+      "flag": "PAIR_REUSE_DUPLICATE",
+      "n_pairs": 2,
+      "pair_ids": [
+        "P_05",
+        "P_06"
+      ],
+      "pdb_id": "1DWB"
+    },
+    {
+      "flag": "PAIR_REUSE_DUPLICATE",
+      "n_pairs": 2,
+      "pair_ids": [
+        "P_01",
+        "P_05"
+      ],
+      "pdb_id": "3PTB"
+    }
+  ],
+  "pair_reuse_residue_instances": [
+    {
+      "flag": "PAIR_REUSE_DUPLICATE",
+      "instance_id": [
+        "1DWB",
+        0,
+        "H",
+        "D",
+        "BEN",
+        "1",
+        "",
+        "blank"
+      ],
+      "n_pairs": 2,
+      "pair_ids": [
+        "P_05",
+        "P_06"
+      ]
+    },
+    {
+      "flag": "PAIR_REUSE_DUPLICATE",
+      "instance_id": [
+        "3PTB",
+        0,
+        "A",
+        "C",
+        "BEN",
+        "1",
+        "",
+        "blank"
+      ],
+      "n_pairs": 2,
+      "pair_ids": [
+        "P_01",
+        "P_05"
+      ]
+    }
+  ],
+  "schema_id": "stage253_duplicate_position_report_v1",
+  "spatial_duplicate_groups": [],
+  "spatial_edges": []
+}

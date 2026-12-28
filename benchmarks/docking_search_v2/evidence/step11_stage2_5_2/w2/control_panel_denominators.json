@@ -1,0 +1,182 @@
+{
+  "combinations": {
+    "old13_plus_new9": {
+      "fail_pairs": 3,
+      "note": "frozen combined22 denominator unchanged; fresh9 reported separately",
+      "pass_pairs": 19,
+      "total_pairs": 22
+    },
+    "old13_plus_new9_plus_fresh9": {
+      "fail_pairs": 4,
+      "note": "all 31 pairs retained; never drop failing pair; combine only with explicit panel labels",
+      "pass_pairs": 27,
+      "total_pairs": 31
+    }
+  },
+  "explicit_control_ids": {
+    "stage2_5_1_new9": [
+      "P_07",
+      "P_08",
+      "P_09",
+      "P_10",
+      "P_11",
+      "N_08",
+      "N_09",
+      "N_10",
+      "N_11"
+    ],
+    "stage2_5_2_fresh9": [
+      "P_12",
+      "P_13",
+      "P_14",
+      "P_15",
+      "N_12",
+      "N_13",
+      "N_14",
+      "N_15",
+      "N_16"
+    ],
+    "stage2_5_old13": [
+      "P_01",
+      "P_02",
+      "P_03",
+      "P_04",
+      "P_05",
+      "P_06",
+      "N_01",
+      "N_02",
+      "N_03",
+      "N_04",
+      "N_05",
+      "N_06",
+      "N_07"
+    ]
+  },
+  "fixed_denominators": {
+    "all_panels_combined_total_pairs": 31,
+    "all_panels_combined_total_pdbs": 60,
+    "combined_old13_new9_total_pairs": 22,
+    "fresh_stage252_total_pairs": 9,
+    "fresh_stage252_total_pdbs": 18,
+    "new9_total_pairs": 9,
+    "new9_total_pdbs": 18,
+    "old13_total_pairs": 13,
+    "old13_total_pdbs": 24
+  },
+  "panels": {
+    "stage2_5_1_new9": {
+      "counts_by_group": {
+        "domain_matched_pocket_discordant_negative": {
+          "fail": 1,
+          "pass": 1,
+          "total": 2
+        },
+        "nonhomolog_negative": {
+          "fail": 0,
+          "pass": 2,
+          "total": 2
+        },
+        "positive_homolog": {
+          "fail": 0,
+          "pass": 5,
+          "total": 5
+        }
+      },
+      "fail_pair_ids": [
+        "N_10"
+      ],
+      "fail_pairs": 1,
+      "panel_id": "stage2_5_1_new9",
+      "pass_pair_ids": [
+        "P_07",
+        "P_08",
+        "P_09",
+        "P_10",
+        "P_11",
+        "N_08",
+        "N_09",
+        "N_11"
+      ],
+      "pass_pairs": 8,
+      "source_file": "benchmarks/docking_search_v2/evidence/step11_stage2_5_1/w2/new_control_results.tsv",
+      "source_file_sha256": "dc72e483c6bf26d73ff3c76bbc316341b0d054c1eb41a771bf31381717e4c9ff",
+      "total_pairs": 9
+    },
+    "stage2_5_2_fresh9": {
+      "fail_pair_ids": [
+        "N_15"
+      ],
+      "fail_pairs": 1,
+      "gate_rule": "strict pre-registered exact per-group call; nonhomolog negative requires NO_DOMAIN_HIT",
+      "pair_ids": [
+        "P_12",
+        "P_13",
+        "P_14",
+        "P_15",
+        "N_12",
+        "N_13",
+        "N_14",
+        "N_15",
+        "N_16"
+      ],
+      "panel_id": "stage2_5_2_fresh9",
+      "pass_pair_ids": [
+        "P_12",
+        "P_13",
+        "P_14",
+        "P_15",
+        "N_12",
+        "N_13",
+        "N_14",
+        "N_16"
+      ],
+      "pass_pairs": 8,
+      "source_file": "benchmarks/docking_search_v2/evidence/step11_stage2_5_2/w2/new_control_results.tsv",
+      "total_pairs": 9,
+      "total_pdbs": 18
+    },
+    "stage2_5_old13": {
+      "counts_by_group": {
+        "domain_matched_pocket_discordant_negative": {
+          "fail": 0,
+          "pass": 1,
+          "total": 1
+        },
+        "nonhomolog_negative": {
+          "fail": 0,
+          "pass": 6,
+          "total": 6
+        },
+        "positive_homolog": {
+          "fail": 2,
+          "pass": 4,
+          "total": 6
+        }
+      },
+      "fail_pair_ids": [
+        "P_02",
+        "P_03"
+      ],
+      "fail_pairs": 2,
+      "panel_id": "stage2_5_old13",
+      "pass_pair_ids": [
+        "P_01",
+        "P_04",
+        "P_05",
+        "P_06",
+        "N_01",
+        "N_02",
+        "N_03",
+        "N_04",
+        "N_05",
+        "N_06",
+        "N_07"
+      ],
+      "pass_pairs": 11,
+      "source_file": "benchmarks/docking_search_v2/evidence/step11_stage2_5/w2/pocket_controls.tsv",
+      "source_file_sha256": "edf250ea4f4a8d9d1b9fdfc9a6ffbbc58cdf8788366896df52ac4ff026851fbd",
+      "total_pairs": 13
+    }
+  },
+  "schema_id": "stage11_stage2_5_2_w2_control_denominators_v1"
+}

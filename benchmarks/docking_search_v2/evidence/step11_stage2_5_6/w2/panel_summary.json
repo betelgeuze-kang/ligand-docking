@@ -1,0 +1,618 @@
+{
+  "ambiguity_failure_summary": {
+    "abstention_case_count": 4,
+    "all_position_ledger": "all_position_ledger.tsv",
+    "ambiguity_pairs_share_structural_pair": false,
+    "ambiguity_pairs_share_target_group": false,
+    "analysis_file": "ambiguity_failure_analysis.json",
+    "failure_case_count": 4,
+    "independent_structural_pair_count": 3,
+    "independent_target_group_count": 3,
+    "observed_ambiguity_pair_count": 4,
+    "registered_ambiguity_pair_count": 3,
+    "selected_ambiguous_combo_count": 68
+  },
+  "by_group": {
+    "ambiguous_multi_position": {
+      "failed_pair_ids": [
+        "M56_A02"
+      ],
+      "gate_pass_count": 2,
+      "gate_pass_denominator": 3,
+      "gate_pass_rate": 0.6666666666666666,
+      "group": "ambiguous_multi_position",
+      "label_agreement_denominator": 3,
+      "label_match_count": 2,
+      "label_match_rate": 0.6666666666666666,
+      "label_mismatch_pair_ids": [
+        "M56_A02"
+      ],
+      "n_pairs": 3,
+      "structural_pair_count": 3,
+      "target_group_count": 3,
+      "unique_uniprot_accession_count": 3
+    },
+    "domain_matched_pocket_discordant_negative": {
+      "failed_pair_ids": [
+        "M56_N01"
+      ],
+      "gate_pass_count": 0,
+      "gate_pass_denominator": 1,
+      "gate_pass_rate": 0.0,
+      "group": "domain_matched_pocket_discordant_negative",
+      "label_agreement_denominator": 1,
+      "label_match_count": 0,
+      "label_match_rate": 0.0,
+      "label_mismatch_pair_ids": [
+        "M56_N01"
+      ],
+      "n_pairs": 1,
+      "structural_pair_count": 1,
+      "target_group_count": 1,
+      "unique_uniprot_accession_count": 1
+    },
+    "multiposition_positive_site_matched": {
+      "failed_pair_ids": [],
+      "gate_pass_count": 2,
+      "gate_pass_denominator": 2,
+      "gate_pass_rate": 1.0,
+      "group": "multiposition_positive_site_matched",
+      "label_agreement_denominator": 2,
+      "label_match_count": 0,
+      "label_match_rate": 0.0,
+      "label_mismatch_pair_ids": [
+        "M56_P01",
+        "M56_P02"
+      ],
+      "n_pairs": 2,
+      "structural_pair_count": 2,
+      "target_group_count": 2,
+      "unique_uniprot_accession_count": 2
+    },
+    "nonhomolog_negative": {
+      "failed_pair_ids": [],
+      "gate_pass_count": 1,
+      "gate_pass_denominator": 1,
+      "gate_pass_rate": 1.0,
+      "group": "nonhomolog_negative",
+      "label_agreement_denominator": 1,
+      "label_match_count": 1,
+      "label_match_rate": 1.0,
+      "label_mismatch_pair_ids": [],
+      "n_pairs": 1,
+      "structural_pair_count": 1,
+      "target_group_count": 1,
+      "unique_uniprot_accession_count": 2
+    },
+    "single_position_positive": {
+      "failed_pair_ids": [],
+      "gate_pass_count": 1,
+      "gate_pass_denominator": 1,
+      "gate_pass_rate": 1.0,
+      "group": "single_position_positive",
+      "label_agreement_denominator": 1,
+      "label_match_count": 1,
+      "label_match_rate": 1.0,
+      "label_mismatch_pair_ids": [],
+      "n_pairs": 1,
+      "structural_pair_count": 1,
+      "target_group_count": 1,
+      "unique_uniprot_accession_count": 2
+    }
+  },
+  "candidate_pool": {
+    "classification_counts": {
+      "excluded_not_selected_role_quota_or_evidence": 37,
+      "excluded_prior_pdb_id_overlap": 4,
+      "excluded_prior_sequence_overlap": 6,
+      "excluded_prior_target_group_overlap": 4,
+      "excluded_same_target_group_as_selected_pair": 15,
+      "selected_panel": 16
+    },
+    "excluded_pdb_count": 66,
+    "selected_pdb_count": 16,
+    "staged_candidate_pdb_count": 82
+  },
+  "counts": {
+    "all_positions_retained_in_denominator": true,
+    "pairs": 8,
+    "positions": 88,
+    "selected_positions": 88,
+    "structural_pairs": 8,
+    "target_groups": 8,
+    "unique_pdbs": 16,
+    "unique_target_ligand_ccds": 16,
+    "unique_target_uniprot_accessions": 10
+  },
+  "execution": {
+    "alignment_work_dir": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_6/w2",
+    "candidate_cif_dir": "/home/betelgeuze/.betelgeuze/benchmarks/step11_stage2_5_6/w2/candidate_cif",
+    "engine": "frozen_step11_stage2_5_4_pair_evaluator",
+    "mmseqs_binary": "/home/betelgeuze/.betelgeuze/tools/mmseqs2-15-6f452/mmseqs/bin/mmseqs",
+    "mmseqs_binary_sha256": "190a6f34ae23465d8f894b05088364e889ee91f185ba26040922af7efdfa7ff7",
+    "mmseqs_parameters": [
+      "--min-seq-id",
+      "0.25",
+      "-c",
+      "0.0",
+      "--cov-mode",
+      "0",
+      "-s",
+      "7.5",
+      "--max-seqs",
+      "20000",
+      "-e",
+      "10.0",
+      "--threads",
+      "2"
+    ],
+    "mmseqs_threads": 2,
+    "network_used": false,
+    "script": "benchmarks/docking_search_v2/step11_stage2_5_6_w2_independent_ambiguity_panel.py",
+    "site_combination_denominator_retained": true
+  },
+  "frozen_baseline_preservation": {
+    "fresh9_count": 9,
+    "legacy_fail_count": 4,
+    "legacy_failed_pair_ids": [
+      "N_10",
+      "N_15",
+      "P_02",
+      "P_03"
+    ],
+    "legacy_panel_count": 31,
+    "legacy_pass_count": 27,
+    "m55": {
+      "ambiguity_ligand_pair_count": 2,
+      "ambiguity_structural_pair_count": 1,
+      "ambiguous_pair_ids": [
+        "M55_A01",
+        "M55_A02"
+      ],
+      "denominator": 17,
+      "exact_label_matches": 13,
+      "failed_pair_ids": [
+        "M55_U01",
+        "M55_N03"
+      ],
+      "pass_count": 15,
+      "preserved": true
+    },
+    "new9_count": 9,
+    "old13_count": 13,
+    "old31": {
+      "fresh9_count": 9,
+      "legacy_fail_count": 4,
+      "legacy_failed_pair_ids": [
+        "N_10",
+        "N_15",
+        "P_02",
+        "P_03"
+      ],
+      "legacy_panel_count": 31,
+      "legacy_pass_count": 27,
+      "new9_count": 9,
+      "old13_count": 13,
+      "preserved": true
+    },
+    "preserved": true,
+    "prior17": {
+      "denominator": 17,
+      "exact_label_matches": 12,
+      "failed_pair_ids": [
+        "S_03",
+        "A_01",
+        "A_02",
+        "N_03"
+      ],
+      "pass_count": 13,
+      "preserved": true
+    }
+  },
+  "generated_at_utc": "2026-12-28T03:52:06Z",
+  "group_summary_rows": [
+    {
+      "failed_pair_ids": [
+        "M56_A02"
+      ],
+      "gate_pass_count": 2,
+      "gate_pass_denominator": 3,
+      "gate_pass_rate": 0.6666666666666666,
+      "group": "ambiguous_multi_position",
+      "label_agreement_denominator": 3,
+      "label_match_count": 2,
+      "label_match_rate": 0.6666666666666666,
+      "label_mismatch_pair_ids": [
+        "M56_A02"
+      ],
+      "n_pairs": 3,
+      "structural_pair_count": 3,
+      "target_group_count": 3,
+      "unique_uniprot_accession_count": 3
+    },
+    {
+      "failed_pair_ids": [],
+      "gate_pass_count": 2,
+      "gate_pass_denominator": 2,
+      "gate_pass_rate": 1.0,
+      "group": "multiposition_positive_site_matched",
+      "label_agreement_denominator": 2,
+      "label_match_count": 0,
+      "label_match_rate": 0.0,
+      "label_mismatch_pair_ids": [
+        "M56_P01",
+        "M56_P02"
+      ],
+      "n_pairs": 2,
+      "structural_pair_count": 2,
+      "target_group_count": 2,
+      "unique_uniprot_accession_count": 2
+    },
+    {
+      "failed_pair_ids": [],
+      "gate_pass_count": 1,
+      "gate_pass_denominator": 1,
+      "gate_pass_rate": 1.0,
+      "group": "single_position_positive",
+      "label_agreement_denominator": 1,
+      "label_match_count": 1,
+      "label_match_rate": 1.0,
+      "label_mismatch_pair_ids": [],
+      "n_pairs": 1,
+      "structural_pair_count": 1,
+      "target_group_count": 1,
+      "unique_uniprot_accession_count": 2
+    },
+    {
+      "failed_pair_ids": [
+        "M56_N01"
+      ],
+      "gate_pass_count": 0,
+      "gate_pass_denominator": 1,
+      "gate_pass_rate": 0.0,
+      "group": "domain_matched_pocket_discordant_negative",
+      "label_agreement_denominator": 1,
+      "label_match_count": 0,
+      "label_match_rate": 0.0,
+      "label_mismatch_pair_ids": [
+        "M56_N01"
+      ],
+      "n_pairs": 1,
+      "structural_pair_count": 1,
+      "target_group_count": 1,
+      "unique_uniprot_accession_count": 1
+    },
+    {
+      "failed_pair_ids": [],
+      "gate_pass_count": 1,
+      "gate_pass_denominator": 1,
+      "gate_pass_rate": 1.0,
+      "group": "nonhomolog_negative",
+      "label_agreement_denominator": 1,
+      "label_match_count": 1,
+      "label_match_rate": 1.0,
+      "label_mismatch_pair_ids": [],
+      "n_pairs": 1,
+      "structural_pair_count": 1,
+      "target_group_count": 1,
+      "unique_uniprot_accession_count": 2
+    }
+  ],
+  "independence_audit": {
+    "all573_pdb_overlap": [],
+    "domain_review_97_pdb_overlap": [],
+    "m55_panel_pdb_overlap": [],
+    "old31_pdb_overlap": [],
+    "old31_unique_pdbs": 60,
+    "prior17_panel_pdb_overlap": [],
+    "prior_alt_pdb_overlap": [],
+    "prior_local_cif_pdb_overlap": [],
+    "prior_local_cif_unique_pdbs": 4746,
+    "prior_reference_fasta_sequences": 4775,
+    "prior_uniprot_accession_count": 274,
+    "selected_target_accession_overlap_with_prior": [],
+    "selected_target_group_count": 8,
+    "strict277_pdb_overlap": []
+  },
+  "overall": {
+    "abstention_count": 4,
+    "abstention_pair_ids": [
+      "M56_A01",
+      "M56_A03",
+      "M56_P01",
+      "M56_P02"
+    ],
+    "denominator": 8,
+    "denominator_with_abstentions": 8,
+    "exact_label_matches": 4,
+    "failed_pair_ids": [
+      "M56_A02",
+      "M56_N01"
+    ],
+    "gate_pass_count": 6,
+    "gate_pass_denominator": 8,
+    "gate_pass_rate": 0.75,
+    "label_agreement_denominator": 8,
+    "label_agreement_rate": 0.5,
+    "label_mismatch_pair_ids": [
+      "M56_A02",
+      "M56_P01",
+      "M56_P02",
+      "M56_N01"
+    ]
+  },
+  "pair_target_summary_rows": [
+    {
+      "abstention": true,
+      "domain_hit": true,
+      "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "gate_pass": true,
+      "group": "ambiguous_multi_position",
+      "label_match": true,
+      "observed_call": "UNRESOLVED_DATA",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "pair_id": "M56_A01",
+      "pair_type": "multiposition_ambiguity",
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "query_pdb": "9OJE",
+      "query_site_count": 2,
+      "query_target_ligand_ccd": "A1CCI",
+      "reference_pdb": "9OHA",
+      "reference_site_count": 1,
+      "reference_target_ligand_ccd": "0FW",
+      "selected_site_combination_count": 2,
+      "site_combinations_evaluated": 2,
+      "site_combinations_total": 2,
+      "structural_pair_id": "9OHA--9OJE",
+      "target_group_id": "UPPS_Q5F5X2",
+      "target_uniprot_accessions": [
+        "Q5F5X2"
+      ]
+    },
+    {
+      "abstention": false,
+      "domain_hit": true,
+      "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "gate_pass": false,
+      "group": "ambiguous_multi_position",
+      "label_match": false,
+      "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "observed_status": "OK_MULTI_POSITION_STABLE",
+      "pair_id": "M56_A02",
+      "pair_type": "multiposition_ambiguity",
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "query_pdb": "33GZ",
+      "query_site_count": 4,
+      "query_target_ligand_ccd": "A1KNR",
+      "reference_pdb": "33HA",
+      "reference_site_count": 4,
+      "reference_target_ligand_ccd": "A1KNS",
+      "selected_site_combination_count": 16,
+      "site_combinations_evaluated": 16,
+      "site_combinations_total": 16,
+      "structural_pair_id": "33GZ--33HA",
+      "target_group_id": "DHX8_Q14562",
+      "target_uniprot_accessions": [
+        "Q14562"
+      ]
+    },
+    {
+      "abstention": true,
+      "domain_hit": true,
+      "expected_primary_call": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "gate_pass": true,
+      "group": "ambiguous_multi_position",
+      "label_match": true,
+      "observed_call": "UNRESOLVED_DATA",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "pair_id": "M56_A03",
+      "pair_type": "multiposition_ambiguity",
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "query_pdb": "30TX",
+      "query_site_count": 10,
+      "query_target_ligand_ccd": "9JK",
+      "reference_pdb": "30TY",
+      "reference_site_count": 5,
+      "reference_target_ligand_ccd": "H3P",
+      "selected_site_combination_count": 50,
+      "site_combinations_evaluated": 50,
+      "site_combinations_total": 50,
+      "structural_pair_id": "30TX--30TY",
+      "target_group_id": "PYCR1_P32322",
+      "target_uniprot_accessions": [
+        "P32322"
+      ]
+    },
+    {
+      "abstention": true,
+      "domain_hit": true,
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "gate_pass": true,
+      "group": "multiposition_positive_site_matched",
+      "label_match": false,
+      "observed_call": "UNRESOLVED_DATA",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "pair_id": "M56_P01",
+      "pair_type": "positive_multiposition",
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "query_pdb": "30QJ",
+      "query_site_count": 3,
+      "query_target_ligand_ccd": "A1J7D",
+      "reference_pdb": "30QL",
+      "reference_site_count": 3,
+      "reference_target_ligand_ccd": "A1J7E",
+      "selected_site_combination_count": 9,
+      "site_combinations_evaluated": 9,
+      "site_combinations_total": 9,
+      "structural_pair_id": "30QJ--30QL",
+      "target_group_id": "QPCT_Q16769",
+      "target_uniprot_accessions": [
+        "Q16769"
+      ]
+    },
+    {
+      "abstention": true,
+      "domain_hit": true,
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "gate_pass": true,
+      "group": "multiposition_positive_site_matched",
+      "label_match": false,
+      "observed_call": "UNRESOLVED_DATA",
+      "observed_primary_label": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "observed_status": "UNKNOWN_AMBIGUOUS_LIGAND_POSITION",
+      "pair_id": "M56_P02",
+      "pair_type": "positive_multiposition",
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "query_pdb": "7M93",
+      "query_site_count": 4,
+      "query_target_ligand_ccd": "YT1",
+      "reference_pdb": "7M95",
+      "reference_site_count": 2,
+      "reference_target_ligand_ccd": "ZNC",
+      "selected_site_combination_count": 8,
+      "site_combinations_evaluated": 8,
+      "site_combinations_total": 8,
+      "structural_pair_id": "7M93--7M95",
+      "target_group_id": "SIGMA2R_Q3MHW7",
+      "target_uniprot_accessions": [
+        "Q3MHW7"
+      ]
+    },
+    {
+      "abstention": false,
+      "domain_hit": true,
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "gate_pass": true,
+      "group": "single_position_positive",
+      "label_match": true,
+      "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "observed_primary_label": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "observed_status": "OK_UNIQUE_POSITION",
+      "pair_id": "M56_P03",
+      "pair_type": "positive_single_position",
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "query_pdb": "9OD1",
+      "query_site_count": 1,
+      "query_target_ligand_ccd": "A1CAX",
+      "reference_pdb": "9OJ7",
+      "reference_site_count": 1,
+      "reference_target_ligand_ccd": "A1CCN",
+      "selected_site_combination_count": 1,
+      "site_combinations_evaluated": 1,
+      "site_combinations_total": 1,
+      "structural_pair_id": "9OD1--9OJ7",
+      "target_group_id": "HIF2A_ARNT_Q99814_P27540",
+      "target_uniprot_accessions": [
+        "Q99814",
+        "P27540"
+      ]
+    },
+    {
+      "abstention": false,
+      "domain_hit": true,
+      "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "gate_pass": false,
+      "group": "domain_matched_pocket_discordant_negative",
+      "label_match": false,
+      "observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "observed_primary_label": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "observed_status": "OK_UNIQUE_POSITION",
+      "pair_id": "M56_N01",
+      "pair_type": "same_domain_discordant_pocket",
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "query_pdb": "36EO",
+      "query_site_count": 1,
+      "query_target_ligand_ccd": "A1DNN",
+      "reference_pdb": "12FO",
+      "reference_site_count": 1,
+      "reference_target_ligand_ccd": "GCP",
+      "selected_site_combination_count": 1,
+      "site_combinations_evaluated": 1,
+      "site_combinations_total": 1,
+      "structural_pair_id": "12FO--36EO",
+      "target_group_id": "KRAS_P01116",
+      "target_uniprot_accessions": [
+        "P01116"
+      ]
+    },
+    {
+      "abstention": false,
+      "domain_hit": false,
+      "expected_primary_call": "NO_DOMAIN_HIT",
+      "gate_pass": true,
+      "group": "nonhomolog_negative",
+      "label_match": true,
+      "observed_call": "NO_DOMAIN_HIT",
+      "observed_primary_label": "NO_DOMAIN_HIT",
+      "observed_status": "OK_UNIQUE_POSITION",
+      "pair_id": "M56_N02",
+      "pair_type": "nonhomolog_negative",
+      "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+      "query_pdb": "7V3B",
+      "query_site_count": 1,
+      "query_target_ligand_ccd": "PMB",
+      "reference_pdb": "21JK",
+      "reference_site_count": 1,
+      "reference_target_ligand_ccd": "J9X",
+      "selected_site_combination_count": 1,
+      "site_combinations_evaluated": 1,
+      "site_combinations_total": 1,
+      "structural_pair_id": "21JK--7V3B",
+      "target_group_id": "LASSA_NP_DRAD_PYRALDOLASE_P13699_Q9RYM1",
+      "target_uniprot_accessions": [
+        "P13699",
+        "Q9RYM1"
+      ]
+    }
+  ],
+  "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+  "position_status_counts": {
+    "OK_EVALUATED": 88
+  },
+  "pre_registration": {
+    "branch": "codex/step11-s25-w2-pockets-followup",
+    "candidate_pool_ledger_sha256": "aa7f4ecc3aa9bb274ba782e87cc18fc2385b1ea49c1f89de6899db2352bc099c",
+    "created_at_utc": "2026-12-28T03:45:43Z",
+    "panel_id": "stage2_5_6_w2_independent_ambiguity_cross_target_v1",
+    "pre_registration_commit": "4da9645015788d526658416db2e7c92f1bfa4626",
+    "pre_registration_sha256": "f39f96e3f4d1469cdadef1972dfb40cd3348682799bf554bae1f1b82a15e10c0",
+    "preregistration_status": "FROZEN_BEFORE_EVALUATION",
+    "protocol_sha256": "8a79c70ce845d87fe9b14ee8e7daa4d51a04ccaed8aa2d9be3e8876bf1bb198e",
+    "start_head": "b88c064406327c8b1d4f8b048be3d5b64ab664b9"
+  },
+  "schema_id": "betelgeuze.step11_stage2_5_6_w2_independent_panel_audit/1.0.0",
+  "scope": {
+    "G4": "BLOCKED",
+    "G6": "BLOCKED",
+    "R4_1": "BLOCKED",
+    "central_approval_issued": false,
+    "docking_or_inference_or_training": false,
+    "independent_of_stage2_5_4_and_2_5_5": true,
+    "name": "new_pre_registered_independent_ambiguity_and_control_panel",
+    "official_K": 101,
+    "sealed_vault_used": false,
+    "selection_limits": [
+      "Eight curated controls (3 ambiguity, 3 positive, 2 negative), not a random sample of all structural space; generalization beyond these target groups is not claimed.",
+      "Three ambiguity pairs improve upon the prior single-pair ambiguity replication limit but remain a small structural-pair panel.",
+      "Two negative controls intentionally separate domain-matched/pocket-discordant from non-homologous failure modes; they cannot estimate class-conditional error rates generally.",
+      "Annotation evidence for the three ambiguity pairs is absent at the structural-site layer; expected ambiguity is derived from multiple unannotated physical sites and frozen rules, not from external experimental site assignments.",
+      "All ligand CCDs/primary citations are disjoint from the audited prior corpus, but fold/target-family coverage remains bounded to the eight selected groups."
+    ]
+  },
+  "selected_position_status_counts": {
+    "OK_EVALUATED": 88
+  },
+  "w3_contract": {
+    "composite_key": [
+      "panel_id",
+      "pair_id",
+      "pair_position_id"
+    ],
+    "file": "w3_column_contract.json",
+    "schema_id": "betelgeuze.step11_stage2_5_6_w2_w3_column_contract/1.0.0"
+  }
+}

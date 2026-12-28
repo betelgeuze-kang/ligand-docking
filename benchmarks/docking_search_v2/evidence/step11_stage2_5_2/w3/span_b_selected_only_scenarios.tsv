@@ -1,0 +1,6 @@
+scenario	cluster_count	structure_count	early_structures_added	selected_sequence_count	new_only_cluster_count	new_only_early_member_count	official_K_changed	new_criterion_applied
+baseline_573_only	197	573	0	307	0	0	False	False
+all_early_293_added	303	866	293	506	106	211	False	False
+structural_pb_pass_early_added	228	655	82	365	31	38	False	False
+reported_clear_structural_pb_pass_added	215	624	51	340	18	21	False	False
+corrected_clear_structural_pb_pass_added	212	610	37	331	15	18	False	False

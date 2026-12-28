@@ -1,0 +1,640 @@
+{
+  "all_numeric_and_call_reproductions_match": true,
+  "cause_analysis": {
+    "N_10": {
+      "failure_domain": "decision_criterion_and_control_expectation_mismatch",
+      "findings": [
+        "CA RMSD 5.028837 A > 4.0 A, so domain_structurally_supported is false; pocket overlap 0.0 falls below the supported/partial thresholds.",
+        "The expected call DOMAIN_ALIGNED_NO_POCKET_OVERLAP requires a structurally supported domain, so the frozen engine returns WEAK_DOMAIN_NO_POCKET_SUPPORT (precedence).",
+        "Both domain alignment and pocket discordance contribute; the frozen gate expectation and frozen engine precedence are documented without modification."
+      ]
+    },
+    "P_02": {
+      "failure_domain": "control_expectation_and_ligand_role_selection",
+      "findings": [
+        "The frozen old control expectation SUPPORTED_DOMAIN_POCKET_OVERLAP fails for both 1RX2 NAP and FOL under the old ligand ranking rule because 1RX2 has multiple ligands and the ranked reference ligand differs from the ligand intended by role.",
+        "MTX (drug_or_inhibitor) vs NAP (cofactor_nucleotide_or_redox) gives primary_pocket_overlap 0.265873 (PARTIAL), while MTX vs the 1RX2 FOL (substrate_or_product) gives overlap 0.872928 (SUPPORTED).",
+        "This is not a coordinate or alignment failure: CA RMSD 0.946281 A, 159 resolved CA pairs, alignment fraction 0.816+ and contact overlap are reproducible from actual coordinates.",
+        "Correct scientific handling is to keep the frozen failure and report ligand role/selection divergence; no threshold/ligand substitution is applied."
+      ]
+    },
+    "P_03": {
+      "failure_domain": "decision_criterion_boundary",
+      "findings": [
+        "CA RMSD 4.084668 A exceeds the frozen 4.0 A threshold by 0.084668 A; domain_structurally_supported is false.",
+        "Pocket overlap 0.885350 is above 0.5, so the call is forced to INDETERMINATE_WEAK_DOMAIN_POCKET rather than SUPPORTED_DOMAIN_POCKET_OVERLAP.",
+        "No threshold change is permitted; this is an honest boundary failure of the frozen criterion."
+      ]
+    }
+  },
+  "purpose": "Separate reproduction of frozen failures P_02, P_03, N_10 from actual coordinates using frozen engine metrics.",
+  "rows": [
+    {
+      "alignment_fraction_resolved": 1.0,
+      "ca_rmsd_angstrom": 0.9462811942306046,
+      "checks": [
+        {
+          "actual": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "expected": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+          "label": "observed_call",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 159.0,
+          "expected": 159.0,
+          "label": "n_resolved_ca_pairs",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 1.0,
+          "expected": 1.0,
+          "label": "alignment_fraction_resolved",
+          "match": true
+        },
+        {
+          "abs_diff": 1.942306045998876e-07,
+          "actual": 0.9462811942306046,
+          "expected": 0.946281,
+          "label": "ca_rmsd_angstrom",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 1.0,
+          "expected": 1.0,
+          "label": "domain_structurally_supported",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 8.0,
+          "expected": 8.0,
+          "label": "n_both_contact",
+          "match": true
+        },
+        {
+          "abs_diff": 1.58730158461573e-08,
+          "actual": 0.26587301587301587,
+          "expected": 0.265873,
+          "label": "primary_pocket_overlap",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 0.4,
+          "expected": 0.4,
+          "label": "contact_pair_recall_query",
+          "match": true
+        },
+        {
+          "abs_diff": 1.1764705881711635e-07,
+          "actual": 0.23529411764705882,
+          "expected": 0.235294,
+          "label": "contact_pair_recall_reference",
+          "match": true
+        },
+        {
+          "abs_diff": 2.4390243935634714e-08,
+          "actual": 0.3475609756097561,
+          "expected": 0.347561,
+          "label": "query_to_reference_pocket_fraction",
+          "match": true
+        },
+        {
+          "abs_diff": 1.58730158461573e-08,
+          "actual": 0.26587301587301587,
+          "expected": 0.265873,
+          "label": "reference_to_query_pocket_fraction",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 1.0,
+          "expected": 1.0,
+          "label": "fraction_ca_within_5a",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 20.0,
+          "expected": 20.0,
+          "label": "query_contact_residues",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 34.0,
+          "expected": 34.0,
+          "label": "reference_contact_residues",
+          "match": true
+        }
+      ],
+      "contact_jaccard_aligned": 0.17391304347826086,
+      "contact_pair_recall_query": 0.4,
+      "contact_pair_recall_reference": 0.23529411764705882,
+      "diagnostic_id": "P_02_MTX_NAP",
+      "domain_structurally_supported": true,
+      "expected_ligand_role_check": {
+        "n_eligible_ligands_in_1RX2": 2,
+        "n_target_ccd_ligands_FOL": 1,
+        "n_target_ccd_ligands_NAP": 1,
+        "query_MTX": "drug_or_inhibitor",
+        "reference_FOL": "substrate_or_product",
+        "reference_NAP": "cofactor_nucleotide_or_redox",
+        "selected_chain": "A",
+        "selected_reference_ligand_by_old_rule": "NAP"
+      },
+      "expected_match": null,
+      "expected_primary_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "fraction_ca_within_5A": 1.0,
+      "frozen_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "gate_pass": null,
+      "gate_rule": "diagnostic reproduction only (no control gate)",
+      "group": "diagnostic_control_failure",
+      "ligand_role_statement": "4DFR bound MTX (drug_or_inhibitor) is compared against 1RX2 NAP (cofactor_nucleotide_or_redox); 1RX2 also contains FOL (substrate_or_product) in a different bound pose/ligand role.",
+      "metrics_match_frozen": true,
+      "mmseqs_bits": 338.0,
+      "mmseqs_evalue": 2.237e-124,
+      "mmseqs_original_alnlen": 159.0,
+      "mmseqs_original_fident": 0.993,
+      "mmseqs_original_rows": null,
+      "mmseqs_qend": 159.0,
+      "mmseqs_qstart": 1.0,
+      "mmseqs_qualifying_rows": null,
+      "mmseqs_tend": 159.0,
+      "mmseqs_tstart": 1.0,
+      "n_aligned_residue_pairs": 159,
+      "n_both_contact": 8,
+      "n_resolved_ca_pairs": 159,
+      "observed_call": "PARTIAL_DOMAIN_POCKET_OVERLAP",
+      "pair_id": "P_02",
+      "primary_pocket_overlap": 0.26587301587301587,
+      "query_cif_sha256": "f4e3ee489a2c2bd1460fd4f9fe9241c87a1b2d7d92b57f66b73d3a541e1ace85",
+      "query_contact_residues": 20,
+      "query_ligand_auth_chain": "A",
+      "query_ligand_ccd": "MTX",
+      "query_ligand_heavy_atoms": 33,
+      "query_ligand_label_asym_id": "D",
+      "query_ligand_role": "drug_or_inhibitor",
+      "query_ligand_seqid": "161",
+      "query_pdb": "4DFR",
+      "query_pocket_atom_count": 164,
+      "query_selected_chain": "A",
+      "query_target_ligand_ccd": "MTX",
+      "query_to_reference_pocket_fraction": 0.3475609756097561,
+      "rationale": "diagnostic P_02_MTX_NAP",
+      "reference_cif_sha256": "ae18cbd92c8fc5c9cc355d16a1e8ad351cc59ebf60fc316d4edb2952035224bb",
+      "reference_contact_residues": 34,
+      "reference_ligand_auth_chain": "A",
+      "reference_ligand_ccd": "NAP",
+      "reference_ligand_heavy_atoms": 48,
+      "reference_ligand_label_asym_id": "E",
+      "reference_ligand_role": "cofactor_nucleotide_or_redox",
+      "reference_ligand_seqid": "164",
+      "reference_pdb": "1RX2",
+      "reference_pocket_atom_count": 252,
+      "reference_selected_chain": "A",
+      "reference_target_ligand_ccd": "NAP",
+      "reference_to_query_pocket_fraction": 0.26587301587301587,
+      "selected_query_chain": "A",
+      "selected_query_contact_count": 20,
+      "selected_reference_chain": "A",
+      "selected_reference_contact_count": 34,
+      "selected_reference_ligand_ccd": "NAP",
+      "selected_reference_ligand_seqid": "164",
+      "unresolved_reason": null
+    },
+    {
+      "alignment_fraction_resolved": 1.0,
+      "ca_rmsd_angstrom": 0.9462811942306046,
+      "checks": [
+        {
+          "actual": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "expected": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+          "label": "observed_call",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 159.0,
+          "expected": 159.0,
+          "label": "n_resolved_ca_pairs",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 1.0,
+          "expected": 1.0,
+          "label": "alignment_fraction_resolved",
+          "match": true
+        },
+        {
+          "abs_diff": 1.942306045998876e-07,
+          "actual": 0.9462811942306046,
+          "expected": 0.946281,
+          "label": "ca_rmsd_angstrom",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 18.0,
+          "expected": 18.0,
+          "label": "n_both_contact",
+          "match": true
+        },
+        {
+          "abs_diff": 1.7679558006467033e-07,
+          "actual": 0.8729281767955801,
+          "expected": 0.872928,
+          "label": "primary_pocket_overlap",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 1.0,
+          "expected": 1.0,
+          "label": "fraction_ca_within_5A",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 0.9,
+          "expected": 0.9,
+          "label": "contact_recall_q",
+          "match": true
+        },
+        {
+          "abs_diff": 1.4285714289297147e-07,
+          "actual": 0.8571428571428571,
+          "expected": 0.857143,
+          "label": "contact_recall_r",
+          "match": true
+        },
+        {
+          "abs_diff": 2.4390243902328024e-07,
+          "actual": 0.975609756097561,
+          "expected": 0.97561,
+          "label": "q_to_r_overlap",
+          "match": true
+        },
+        {
+          "abs_diff": 1.7679558006467033e-07,
+          "actual": 0.8729281767955801,
+          "expected": 0.872928,
+          "label": "r_to_q_overlap",
+          "match": true
+        }
+      ],
+      "contact_jaccard_aligned": 0.782608695652174,
+      "contact_pair_recall_query": 0.9,
+      "contact_pair_recall_reference": 0.8571428571428571,
+      "diagnostic_id": "P_02_MTX_FOL",
+      "domain_structurally_supported": true,
+      "expected_ligand_role_check": {
+        "query_MTX": "drug_or_inhibitor",
+        "reference_FOL": "substrate_or_product",
+        "selected_chain": "A",
+        "selected_reference_ligand_by_old_rule": "FOL"
+      },
+      "expected_match": null,
+      "expected_primary_call": "",
+      "fraction_ca_within_5A": 1.0,
+      "frozen_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "gate_pass": null,
+      "gate_rule": "diagnostic reproduction only (no control gate)",
+      "group": "diagnostic_control_failure",
+      "metrics_match_frozen": true,
+      "mmseqs_bits": 338.0,
+      "mmseqs_evalue": 2.237e-124,
+      "mmseqs_original_alnlen": 159.0,
+      "mmseqs_original_fident": 0.993,
+      "mmseqs_original_rows": null,
+      "mmseqs_qend": 159.0,
+      "mmseqs_qstart": 1.0,
+      "mmseqs_qualifying_rows": null,
+      "mmseqs_tend": 159.0,
+      "mmseqs_tstart": 1.0,
+      "n_aligned_residue_pairs": 159,
+      "n_both_contact": 18,
+      "n_resolved_ca_pairs": 159,
+      "observed_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "pair_id": "P_02",
+      "primary_pocket_overlap": 0.8729281767955801,
+      "query_cif_sha256": "f4e3ee489a2c2bd1460fd4f9fe9241c87a1b2d7d92b57f66b73d3a541e1ace85",
+      "query_contact_residues": 20,
+      "query_ligand_auth_chain": "A",
+      "query_ligand_ccd": "MTX",
+      "query_ligand_heavy_atoms": 33,
+      "query_ligand_label_asym_id": "D",
+      "query_ligand_role": "drug_or_inhibitor",
+      "query_ligand_seqid": "161",
+      "query_pdb": "4DFR",
+      "query_pocket_atom_count": 164,
+      "query_selected_chain": "A",
+      "query_target_ligand_ccd": "MTX",
+      "query_to_reference_pocket_fraction": 0.975609756097561,
+      "rationale": "diagnostic P_02_MTX_FOL",
+      "reference_cif_sha256": "ae18cbd92c8fc5c9cc355d16a1e8ad351cc59ebf60fc316d4edb2952035224bb",
+      "reference_contact_residues": 21,
+      "reference_ligand_auth_chain": "A",
+      "reference_ligand_ccd": "FOL",
+      "reference_ligand_heavy_atoms": 32,
+      "reference_ligand_label_asym_id": "C",
+      "reference_ligand_role": "substrate_or_product",
+      "reference_ligand_seqid": "161",
+      "reference_pdb": "1RX2",
+      "reference_pocket_atom_count": 181,
+      "reference_selected_chain": "A",
+      "reference_target_ligand_ccd": "FOL",
+      "reference_to_query_pocket_fraction": 0.8729281767955801,
+      "selected_query_chain": "A",
+      "selected_query_contact_count": 20,
+      "selected_reference_chain": "A",
+      "selected_reference_contact_count": 21,
+      "selected_reference_ligand_ccd": "FOL",
+      "selected_reference_ligand_seqid": "161",
+      "unresolved_reason": null
+    },
+    {
+      "alignment_fraction_resolved": 0.9858156028368794,
+      "ca_rmsd_angstrom": 4.084668013473905,
+      "ca_rmsd_threshold_gap_angstrom": 0.08466799999999974,
+      "checks": [
+        {
+          "abs_diff": 0.0,
+          "actual": 278.0,
+          "expected": 278.0,
+          "label": "n_resolved_ca_pairs",
+          "match": true
+        },
+        {
+          "abs_diff": 3.9716312061344183e-07,
+          "actual": 0.9858156028368794,
+          "expected": 0.985816,
+          "label": "alignment_fraction_resolved",
+          "match": true
+        },
+        {
+          "abs_diff": 1.3473905546845799e-08,
+          "actual": 4.084668013473905,
+          "expected": 4.084668,
+          "label": "ca_rmsd_angstrom",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 0.0,
+          "expected": 0.0,
+          "label": "domain_structurally_supported",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 17.0,
+          "expected": 17.0,
+          "label": "n_both_contact",
+          "match": true
+        },
+        {
+          "abs_diff": 3.1847133763474034e-07,
+          "actual": 0.8853503184713376,
+          "expected": 0.88535,
+          "label": "primary_pocket_overlap",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 0.85,
+          "expected": 0.85,
+          "label": "contact_pair_recall_query",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 0.85,
+          "expected": 0.85,
+          "label": "contact_pair_recall_reference",
+          "match": true
+        },
+        {
+          "abs_diff": 3.1847133763474034e-07,
+          "actual": 0.8853503184713376,
+          "expected": 0.88535,
+          "label": "query_to_reference_pocket_fraction",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 0.92,
+          "expected": 0.92,
+          "label": "reference_to_query_pocket_fraction",
+          "match": true
+        },
+        {
+          "actual": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "expected": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+          "label": "observed_call",
+          "match": true
+        }
+      ],
+      "contact_jaccard_aligned": 0.7391304347826086,
+      "contact_pair_recall_query": 0.85,
+      "contact_pair_recall_reference": 0.85,
+      "diagnostic_id": "P_03_AQ4_AQ4",
+      "domain_structurally_supported": false,
+      "expected_match": null,
+      "expected_primary_call": "SUPPORTED_DOMAIN_POCKET_OVERLAP",
+      "fraction_ca_within_5A": 0.8812949640287769,
+      "frozen_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+      "gate_pass": null,
+      "gate_rule": "diagnostic reproduction only (no control gate)",
+      "group": "diagnostic_control_failure",
+      "metrics_match_frozen": true,
+      "mmseqs_bits": 570.0,
+      "mmseqs_evalue": 1.252e-209,
+      "mmseqs_original_alnlen": 282.0,
+      "mmseqs_original_fident": 0.982,
+      "mmseqs_original_rows": null,
+      "mmseqs_qend": 289.0,
+      "mmseqs_qstart": 8.0,
+      "mmseqs_qualifying_rows": null,
+      "mmseqs_tend": 278.0,
+      "mmseqs_tstart": 1.0,
+      "n_aligned_residue_pairs": 278,
+      "n_both_contact": 17,
+      "n_resolved_ca_pairs": 278,
+      "observed_call": "INDETERMINATE_WEAK_DOMAIN_POCKET",
+      "overlap_threshold_comparison": {
+        "ca_rmsd_threshold_gap": 0.08466799999999974,
+        "domain_structurally_supported": false,
+        "max_ca_rmsd_threshold": 4.0,
+        "overlap_supported": true,
+        "overlap_supported_threshold": 0.5,
+        "primary_pocket_overlap": 0.8853503184713376
+      },
+      "pair_id": "P_03",
+      "primary_pocket_overlap": 0.8853503184713376,
+      "query_cif_sha256": "f2f436040d63ec645626359cf5330e42565b97b1f7ef3363332a2f75426d759f",
+      "query_contact_residues": 20,
+      "query_ligand_auth_chain": "A",
+      "query_ligand_ccd": "AQ4",
+      "query_ligand_heavy_atoms": 29,
+      "query_ligand_label_asym_id": "B",
+      "query_ligand_role": "drug_or_inhibitor",
+      "query_ligand_seqid": "999",
+      "query_pdb": "1M17",
+      "query_pocket_atom_count": 157,
+      "query_selected_chain": "A",
+      "query_target_ligand_ccd": "AQ4",
+      "query_to_reference_pocket_fraction": 0.8853503184713376,
+      "rationale": "diagnostic P_03_AQ4_AQ4",
+      "reference_cif_sha256": "391217cffb1e59d83d669653ecbd710d0ee8ca65d5bc147375365b6257a6d81e",
+      "reference_contact_residues": 20,
+      "reference_ligand_auth_chain": "A",
+      "reference_ligand_ccd": "AQ4",
+      "reference_ligand_heavy_atoms": 29,
+      "reference_ligand_label_asym_id": "B",
+      "reference_ligand_role": "drug_or_inhibitor",
+      "reference_ligand_seqid": "1001",
+      "reference_pdb": "4HJO",
+      "reference_pocket_atom_count": 150,
+      "reference_selected_chain": "A",
+      "reference_target_ligand_ccd": "AQ4",
+      "reference_to_query_pocket_fraction": 0.92,
+      "selected_query_chain": "A",
+      "selected_query_contact_count": 20,
+      "selected_reference_chain": "A",
+      "selected_reference_contact_count": 20,
+      "selected_reference_ligand_ccd": "AQ4",
+      "selected_reference_ligand_seqid": "1001",
+      "unresolved_reason": null
+    },
+    {
+      "alignment_fraction_resolved": 0.9850746268656716,
+      "ca_rmsd_angstrom": 5.028837117483532,
+      "checks": [
+        {
+          "abs_diff": 0.0,
+          "actual": 264.0,
+          "expected": 264.0,
+          "label": "n_resolved_ca_pairs",
+          "match": true
+        },
+        {
+          "abs_diff": 3.7313432843522065e-07,
+          "actual": 0.9850746268656716,
+          "expected": 0.985075,
+          "label": "alignment_fraction_resolved",
+          "match": true
+        },
+        {
+          "abs_diff": 1.174835313477729e-07,
+          "actual": 5.028837117483532,
+          "expected": 5.028837,
+          "label": "ca_rmsd_angstrom",
+          "match": true
+        },
+        {
+          "abs_diff": 6.06060605035097e-08,
+          "actual": 0.9356060606060606,
+          "expected": 0.935606,
+          "label": "fraction_of_resolved_ca_pairs_within_5A",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 0.0,
+          "expected": 0.0,
+          "label": "domain_structurally_supported",
+          "match": true
+        },
+        {
+          "abs_diff": 0.0,
+          "actual": 0.0,
+          "expected": 0.0,
+          "label": "primary_pocket_overlap",
+          "match": true
+        },
+        {
+          "actual": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "expected": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+          "label": "observed_call",
+          "match": true
+        }
+      ],
+      "contact_jaccard_aligned": 0.0,
+      "contact_pair_recall_query": 0.0,
+      "contact_pair_recall_reference": 0.0,
+      "diagnostic_id": "N_10_NIL_MYR",
+      "domain_structurally_supported": false,
+      "domain_vs_pocket_statement": {
+        "call_mismatch_reason": "domain_structurally_supported is false (CA RMSD 5.028837 A > 4.0 threshold); the observed call is WEAK_DOMAIN_NO_POCKET_SUPPORT rather than DOMAIN_ALIGNED_NO_POCKET_OVERLAP; pocket overlap is 0.0.",
+        "domain_structurally_supported": false,
+        "expected_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+        "observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT"
+      },
+      "expected_match": null,
+      "expected_primary_call": "DOMAIN_ALIGNED_NO_POCKET_OVERLAP",
+      "fraction_ca_within_5A": 0.9356060606060606,
+      "frozen_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+      "gate_pass": null,
+      "gate_rule": "diagnostic reproduction only (no control gate)",
+      "group": "diagnostic_control_failure",
+      "metrics_match_frozen": true,
+      "mmseqs_bits": 554.0,
+      "mmseqs_evalue": 6.443e-201,
+      "mmseqs_original_alnlen": 268.0,
+      "mmseqs_original_fident": 0.981,
+      "mmseqs_original_rows": null,
+      "mmseqs_qend": 264.0,
+      "mmseqs_qstart": 1.0,
+      "mmseqs_qualifying_rows": null,
+      "mmseqs_tend": 439.0,
+      "mmseqs_tstart": 172.0,
+      "n_aligned_residue_pairs": 264,
+      "n_both_contact": 0,
+      "n_resolved_ca_pairs": 264,
+      "observed_call": "WEAK_DOMAIN_NO_POCKET_SUPPORT",
+      "pair_id": "N_10",
+      "primary_pocket_overlap": 0.0,
+      "query_cif_sha256": "865f1a9ac94d55d29df61118784ae5e6f521e9065116adcc1c914bc11f579236",
+      "query_contact_residues": 28,
+      "query_ligand_auth_chain": "A",
+      "query_ligand_ccd": "NIL",
+      "query_ligand_heavy_atoms": 39,
+      "query_ligand_label_asym_id": "E",
+      "query_ligand_role": "drug_or_inhibitor",
+      "query_ligand_seqid": "600",
+      "query_pdb": "3CS9",
+      "query_pocket_atom_count": 227,
+      "query_selected_chain": "A",
+      "query_target_ligand_ccd": "NIL",
+      "query_to_reference_pocket_fraction": 0.0,
+      "rationale": "diagnostic N_10_NIL_MYR",
+      "reference_cif_sha256": "a5a8e6d77c4cebdcb80dc02db771f7b2f09356a4e4f1cb0864081427d460404b",
+      "reference_contact_residues": 17,
+      "reference_ligand_auth_chain": "A",
+      "reference_ligand_ccd": "MYR",
+      "reference_ligand_heavy_atoms": 15,
+      "reference_ligand_label_asym_id": "C",
+      "reference_ligand_role": "lipid_or_acyl_or_retinoid",
+      "reference_ligand_seqid": "538",
+      "reference_pdb": "1OPL",
+      "reference_pocket_atom_count": 126,
+      "reference_selected_chain": "A",
+      "reference_target_ligand_ccd": "MYR",
+      "reference_to_query_pocket_fraction": 0.0,
+      "selected_query_chain": "A",
+      "selected_query_contact_count": 28,
+      "selected_reference_chain": "A",
+      "selected_reference_contact_count": 17,
+      "selected_reference_ligand_ccd": "MYR",
+      "selected_reference_ligand_seqid": "538",
+      "unresolved_reason": null
+    }
+  ],
+  "schema_id": "stage11_stage2_5_2_w2_diagnostics_v1",
+  "success_criteria": "Within 1e-5 numeric reproduction of frozen values and exact call reproduction; no change to any threshold."
+}
