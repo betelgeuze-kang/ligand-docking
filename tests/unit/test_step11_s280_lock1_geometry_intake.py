@@ -893,3 +893,121 @@ def test_pr664_codex_04_padded_hydrogen_excluded_in_multitarget_controls():
     )
     assert len(direct) == 3
     assert direct == [(0.0, 0.0, 0.0), (2.0, 0.0, 0.0), (0.0, 2.0, 0.0)]
+
+
+def test_pr664_codex_12_representative_structure_identity_binding():
+    # Exact Codex counterexample: supplied geometry is 9SYN but representative is 9SYO.
+    package = _valid_package()
+    package["cluster_member_pdb_ids"] = ["9SYN", "9SYO"]
+    package["cluster_member_count"] = 2
+    package["representative_pdb_id"] = "9SYO"
+    assert package["pdb_id"] == "9SYN"
+    try:
+        lgi.evaluate_geometry_intake_package(package)
+    except lgi.IntakeGateFailure as exc:
+        assert exc.code == "INTAKE_CLUSTER_REPRESENTATIVE_INVALID"
+        assert exc.check_id == "RCPT-13_cluster_representative_integrity"
+        assert exc.message == "supplied structure pdb_id does not match declared representative_pdb_id"
+    else:
+        raise AssertionError("supplied pdb_id 9SYN must not satisfy representative_pdb_id 9SYO")
+    # Matching representative succeeds.
+    matching = _valid_package()
+    matching["cluster_member_pdb_ids"] = ["9SYN", "9SYO"]
+    matching["cluster_member_count"] = 2
+    matching["representative_pdb_id"] = "9SYN"
+    assert lgi.evaluate_geometry_intake_package(matching)["status"] == "ADMITTED_NON_SEALING_AUDIT_PASS"
+    # Case-insensitive trimmed comparison is accepted for pdb_id vs representative.
+    normalized = _valid_package()
+    normalized["cluster_member_pdb_ids"] = ["9SYN", "9SYO"]
+    normalized["cluster_member_count"] = 2
+    normalized["representative_pdb_id"] = " 9syn "
+    assert lgi.evaluate_geometry_intake_package(normalized)["status"] == "ADMITTED_NON_SEALING_AUDIT_PASS"
+    # Non-string or blank representative_pdb_id fails closed under RCPT-13.
+    for bad_representative in ("", "   ", ["9SYN"]):
+        bad = _valid_package()
+        bad["representative_pdb_id"] = bad_representative
+        try:
+            lgi.evaluate_geometry_intake_package(bad)
+        except lgi.IntakeGateFailure as exc:
+            assert exc.code == "INTAKE_CLUSTER_REPRESENTATIVE_INVALID"
+            assert exc.check_id == "RCPT-13_cluster_representative_integrity"
+        else:
+            raise AssertionError(f"representative_pdb_id {bad_representative!r} must fail closed")
+    none_package = _valid_package()
+    none_package["representative_pdb_id"] = None
+    try:
+        lgi.evaluate_geometry_intake_package(none_package)
+    except lgi.IntakeGateFailure as exc:
+        assert exc.code in ("INTAKE_MISSING_REQUIRED_FIELD", "INTAKE_CLUSTER_REPRESENTATIVE_INVALID")
+    else:
+        raise AssertionError("representative_pdb_id None must fail closed")
+
+
+def test_s292_astra_01_pdb_identifier_normalization_in_rcpt20_rcpt02_rcpt13():
+    def assert_intake_failure(package: dict, expected_check: str, expected_code: str, label: str, **kwargs) -> None:
+        try:
+            lgi.evaluate_geometry_intake_package(package, **kwargs)
+        except lgi.IntakeGateFailure as exc:
+            assert exc.check_id == expected_check, f"{label}: check {exc.check_id}"
+            assert exc.code == expected_code, f"{label}: code {exc.code}"
+        else:
+            raise AssertionError(f"{label} must fail closed")
+
+    # RCPT-20: exposed PDB ID is normalized against "9SYN" package.
+    package = _valid_package()
+    package["path_b_exposed_cluster_ids"] = [" 9syn "]
+    assert_intake_failure(
+        package,
+        "RCPT-20_path_b_exposure_exclusion",
+        "INTAKE_PATH_B_EXPOSED_CLUSTER_PROHIBITED",
+        "exposed padded lowercase vs 9SYN package",
+    )
+    # RCPT-20: exposed PDB ID is normalized against "9syn" package.
+    package_9syn = _valid_package()
+    package_9syn["pdb_id"] = "9syn"
+    package_9syn["representative_pdb_id"] = "9syn"
+    package_9syn["cluster_member_pdb_ids"] = ["9SYN", "9SYO"]
+    package_9syn["cluster_member_count"] = 2
+    package_9syn["path_b_exposed_cluster_ids"] = [" 9SYN "]
+    assert_intake_failure(
+        package_9syn,
+        "RCPT-20_path_b_exposure_exclusion",
+        "INTAKE_PATH_B_EXPOSED_CLUSTER_PROHIBITED",
+        "exposed padded uppercase vs 9syn package",
+    )
+    # RCPT-02: existing ledger PDB duplicate is normalized against valid 9SYN package.
+    for existing_id in ("9syn", " 9syn "):
+        package = _valid_package()
+        assert_intake_failure(
+            package,
+            "RCPT-02_unique_ids",
+            "INTAKE_DUPLICATE_ID",
+            f"existing ledger {existing_id!r} vs 9SYN package",
+            existing_ledger_ids=[existing_id],
+        )
+    # RCPT-02: existing ledger PDB duplicate is normalized against 9syn package.
+    package_9syn_dup = _valid_package()
+    package_9syn_dup["pdb_id"] = "9syn"
+    package_9syn_dup["representative_pdb_id"] = "9syn"
+    assert_intake_failure(
+        package_9syn_dup,
+        "RCPT-02_unique_ids",
+        "INTAKE_DUPLICATE_ID",
+        "existing ledger 9SYN vs 9syn package",
+        existing_ledger_ids=["9SYN"],
+    )
+    # RCPT-13: duplicate PDB member identifiers after normalized comparison are rejected.
+    package_dup_members = _valid_package()
+    package_dup_members["cluster_member_pdb_ids"] = ["9SYN", " 9syn "]
+    package_dup_members["cluster_member_count"] = 2
+    assert_intake_failure(
+        package_dup_members,
+        "RCPT-13_cluster_representative_integrity",
+        "INTAKE_CLUSTER_REPRESENTATIVE_INVALID",
+        "normalized duplicate cluster members",
+    )
+    # General cluster ID semantics stay case-sensitive: ClusterA != clustera.
+    general_package = _valid_package()
+    general_package["cluster_id"] = "ClusterA"
+    receipt = lgi.evaluate_geometry_intake_package(general_package, existing_ledger_ids=["clustera"])
+    assert receipt["status"] == "ADMITTED_NON_SEALING_AUDIT_PASS"

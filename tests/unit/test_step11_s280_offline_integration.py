@@ -2315,6 +2315,136 @@ def test_s290_astra01_duplicate_geometry_cluster_ids_fail_closed():
     assert binding["duplicate_geometry_cluster_ids"] == ["n000"]
 
 
+def test_pr664_codex11_channel_scoped_generic_score_aliases_pass():
+    kwargs = _preflight_kwargs()
+    leakage_rows = copy.deepcopy(kwargs["leakage_candidates"])
+    for row in leakage_rows:
+        row.pop("pocket_similarity", None)
+        row.pop("tm_score", None)
+        row["channel_4"] = {"score": 0.2}
+        row["channel_5"] = {"score": 0.3}
+    kwargs["leakage_candidates"] = leakage_rows
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is True
+    assert result["status"] == "PASS"
+    assert result["leakage"]["all_accepted"] is True
+    assert result["candidate_audit_binding"]["ok"] is True
+    assert result["candidate_audit_binding"][
+        "mismatched_new_node_metadata_ids"
+    ] == []
+    assert result["failure_codes"] == []
+
+
+def test_pr664_codex11_same_channel_conflicting_score_alias_fails_closed():
+    kwargs = _preflight_kwargs()
+    leakage_rows = copy.deepcopy(kwargs["leakage_candidates"])
+    for row in leakage_rows:
+        row["channel_5"] = {"score": 0.3}
+        row["tm_score"] = 0.65
+    kwargs["leakage_candidates"] = leakage_rows
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert result["leakage"]["all_accepted"] is False
+    assert result["candidate_audit_binding"]["ok"] is False
+    leakage = result["leakage"]["results"][0]
+    assert leakage["accepted"] is False
+    assert (
+        "channel_5_conflicting_duplicate_metric_fail_closed"
+        in leakage["failure_codes"]
+    )
+    assert (
+        "structure_tm_score_leakage_ge_threshold"
+        in leakage["failure_codes"]
+    )
+
+
+def test_pr664_codex12_representative_structure_identity_mismatch_fails_preflight():
+    kwargs = _preflight_kwargs()
+    packages = copy.deepcopy(kwargs["geometry_packages"])
+    first = packages[0]
+    original_pdb = first["pdb_id"]
+    original_rep = first["representative_pdb_id"]
+    assert original_pdb == original_rep
+    replacement = next(
+        member
+        for member in first["cluster_member_pdb_ids"]
+        if member != original_rep
+    )
+    first["representative_pdb_id"] = replacement
+    kwargs["geometry_packages"] = packages
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert result["geometry_intake"]["all_accepted"] is False
+    failure = result["geometry_intake"]["evaluations"][0]
+    assert failure["status"] == "REJECTED_FAIL_CLOSED"
+    assert failure["code"] == "INTAKE_CLUSTER_REPRESENTATIVE_INVALID"
+    assert failure["check_id"] == "RCPT-13_cluster_representative_integrity"
+    assert "W3_GEOMETRY_INTAKE_FAILED" in result["failure_codes"]
+
+
+def test_s291_astra_n01_extra_geometry_receipt_fails_closed():
+    kwargs = _preflight_kwargs()
+    packages = copy.deepcopy(kwargs["geometry_packages"])
+    packages.append(_geometry_package_for_new_id("EXTRA_999"))
+    kwargs["geometry_packages"] = packages
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert "GEOMETRY_INTAKE_POPULATION_MISMATCH" in result["failure_codes"]
+    assert result["geometry_intake"]["all_accepted"] is False
+    binding = result["geometry_intake"]["geometry_population_binding"]
+    assert binding["ok"] is False
+    assert binding["new_candidates_count"] == 49
+    assert binding["covered_geometry_new_count"] == 49
+    assert binding["uncovered_geometry_new_ids"] == []
+    assert binding["duplicate_geometry_cluster_ids"] == []
+    assert binding["extra_geometry_cluster_ids"] == ["EXTRA_999"]
+
+
+def test_s292_astra_01_pdb_identifier_normalization_fails_preflight():
+    # RCPT-20: padded lowercase exposed PDB ID must block 9SYN geometry.
+    kwargs = _preflight_kwargs()
+    packages = copy.deepcopy(kwargs["geometry_packages"])
+    first = packages[0]
+    first["pdb_id"] = "9SYN"
+    first["representative_pdb_id"] = "9SYN"
+    first["cluster_member_pdb_ids"] = ["9SYN", "9SYO", "9SYP"]
+    first["cluster_member_count"] = 3
+    first["path_b_exposed_cluster_ids"] = [" 9syn "]
+    kwargs["geometry_packages"] = packages
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert result["geometry_intake"]["all_accepted"] is False
+    failure = result["geometry_intake"]["evaluations"][0]
+    assert failure["status"] == "REJECTED_FAIL_CLOSED"
+    assert failure["code"] == "INTAKE_PATH_B_EXPOSED_CLUSTER_PROHIBITED"
+    assert failure["check_id"] == "RCPT-20_path_b_exposure_exclusion"
+    assert "W3_GEOMETRY_INTAKE_FAILED" in result["failure_codes"]
+
+    # RCPT-02: lowercase existing ledger PDB ID must block 9SYN geometry.
+    kwargs2 = _preflight_kwargs()
+    packages2 = copy.deepcopy(kwargs2["geometry_packages"])
+    first2 = packages2[0]
+    first2["pdb_id"] = "9SYN"
+    first2["representative_pdb_id"] = "9SYN"
+    first2["cluster_member_pdb_ids"] = ["9SYN", "9SYO", "9SYP"]
+    first2["cluster_member_count"] = 3
+    kwargs2["geometry_packages"] = packages2
+    kwargs2["existing_ledger_ids"] = ["9syn"]
+    result2 = harness.run_path_a_expansion_preflight(**kwargs2)
+    assert result2["passed"] is False
+    assert result2["status"] == "FAIL_CLOSED"
+    assert result2["geometry_intake"]["all_accepted"] is False
+    failure2 = result2["geometry_intake"]["evaluations"][0]
+    assert failure2["status"] == "REJECTED_FAIL_CLOSED"
+    assert failure2["code"] == "INTAKE_DUPLICATE_ID"
+    assert failure2["check_id"] == "RCPT-02_unique_ids"
+    assert "W3_GEOMETRY_INTAKE_FAILED" in result2["failure_codes"]
+
+
 def test_stage28_hygiene_stdlib_only_no_local_home_paths_no_trailing_whitespace():
     home_token = "/home/" + "betelgeuze"
     for rel in NEW_STAGE28_FILES:

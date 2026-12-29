@@ -1035,16 +1035,20 @@ def evaluate_geometry_intake_package(
             "RCPT-20_path_b_exposure_exclusion",
             "path_b_exposed_cluster_ids must be a list of strings",
         )
-    protected_ids = {
-        package.get("cluster_id"),
-        package.get("representative_pdb_id"),
-        package.get("candidate_id"),
-        package.get("pdb_id"),
-    }
+    exposed_exact = {str(item).strip() for item in exposed_ids}
+    exposed_pdb_normalized = {str(item).strip().upper() for item in exposed_ids}
+    general_ids = (package.get("cluster_id"), package.get("candidate_id"))
+    pdb_identifiers = [package.get("pdb_id"), package.get("representative_pdb_id")]
     members = package.get("cluster_member_pdb_ids")
     if isinstance(members, list):
-        protected_ids.update(members)
-    if protected_ids & set(exposed_ids):
+        pdb_identifiers.extend(members)
+    if any(
+        isinstance(value, str) and value.strip() in exposed_exact
+        for value in general_ids
+    ) or any(
+        isinstance(value, str) and value.strip().upper() in exposed_pdb_normalized
+        for value in pdb_identifiers
+    ):
         _fail(
             "INTAKE_PATH_B_EXPOSED_CLUSTER_PROHIBITED",
             "RCPT-20_path_b_exposure_exclusion",
@@ -1057,25 +1061,59 @@ def evaluate_geometry_intake_package(
     for label, value in (("candidate_id", candidate_id), ("pdb_id", pdb_id), ("cluster_id", cluster_id)):
         if not isinstance(value, str) or not value.strip():
             _fail("INTAKE_DUPLICATE_ID", "RCPT-02_unique_ids", f"{label} must be a non-empty string")
-    existing = set(str(item) for item in (existing_ledger_ids or ()))
-    if candidate_id in existing or pdb_id in existing or cluster_id in existing:
+    existing_items = list(existing_ledger_ids or ())
+    existing_exact = {str(item).strip() for item in existing_items}
+    existing_pdb_normalized = {str(item).strip().upper() for item in existing_items}
+    if (
+        pdb_id.strip().upper() in existing_pdb_normalized
+        or candidate_id.strip() in existing_exact
+        or cluster_id.strip() in existing_exact
+    ):
         _fail(
             "INTAKE_DUPLICATE_ID",
             "RCPT-02_unique_ids",
             "candidate/pdb/cluster ID duplicates an existing ledger ID",
         )
     # RCPT-13 cluster representative integrity (structural part).
-    if not isinstance(members, list) or not members or len(set(members)) != len(members):
+    if not isinstance(members, list) or not members:
         _fail(
             "INTAKE_CLUSTER_REPRESENTATIVE_INVALID",
             "RCPT-13_cluster_representative_integrity",
             "cluster_member_pdb_ids must be a non-empty unique list",
         )
-    if package.get("representative_pdb_id") not in members:
+    normalized_members: list[str] = []
+    for member in members:
+        if not isinstance(member, str) or not member.strip():
+            _fail(
+                "INTAKE_CLUSTER_REPRESENTATIVE_INVALID",
+                "RCPT-13_cluster_representative_integrity",
+                "cluster_member_pdb_ids entries must be non-empty strings",
+            )
+        normalized_members.append(member.strip().upper())
+    if len(set(members)) != len(members) or len(set(normalized_members)) != len(normalized_members):
+        _fail(
+            "INTAKE_CLUSTER_REPRESENTATIVE_INVALID",
+            "RCPT-13_cluster_representative_integrity",
+            "cluster_member_pdb_ids must be a non-empty unique list",
+        )
+    representative_pdb_id = package.get("representative_pdb_id")
+    if not isinstance(representative_pdb_id, str) or not representative_pdb_id.strip():
+        _fail(
+            "INTAKE_CLUSTER_REPRESENTATIVE_INVALID",
+            "RCPT-13_cluster_representative_integrity",
+            "representative_pdb_id must be a non-empty string",
+        )
+    if representative_pdb_id.strip().upper() not in set(normalized_members):
         _fail(
             "INTAKE_CLUSTER_REPRESENTATIVE_INVALID",
             "RCPT-13_cluster_representative_integrity",
             "representative_pdb_id is not a cluster member",
+        )
+    if not isinstance(pdb_id, str) or pdb_id.strip().upper() != representative_pdb_id.strip().upper():
+        _fail(
+            "INTAKE_CLUSTER_REPRESENTATIVE_INVALID",
+            "RCPT-13_cluster_representative_integrity",
+            "supplied structure pdb_id does not match declared representative_pdb_id",
         )
     if not _is_strict_int(package.get("cluster_member_count")) or package["cluster_member_count"] != len(members):
         _fail(

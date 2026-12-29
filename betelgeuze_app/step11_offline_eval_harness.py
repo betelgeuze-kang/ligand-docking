@@ -695,6 +695,24 @@ _LEAKAGE_METRIC_GROUPS: dict[str, tuple[str, ...]] = {
         "identity",
     ),
 }
+_LEAKAGE_METRIC_GROUP_CHANNEL: dict[str, int] = {
+    "tanimoto": 1,
+    "exact_pdb_id_duplicate": 1,
+    "exact_inchikey_duplicate": 1,
+    "exact_smiles_duplicate": 1,
+    "P": 2,
+    "A": 2,
+    "B": 2,
+    "I": 2,
+    "local_identity": 3,
+    "local_length": 3,
+    "mmseqs2_qcov": 3,
+    "mmseqs2_tcov": 3,
+    "pocket_similarity": 4,
+    "tm_score": 5,
+    "binding_site_gapped_identity": 5,
+}
+assert set(_LEAKAGE_METRIC_GROUP_CHANNEL) == set(_LEAKAGE_METRIC_GROUPS)
 _LEAKAGE_ALIAS_TO_GROUPS: dict[str, tuple[str, ...]] = {}
 for _group_name, _group_aliases in _LEAKAGE_METRIC_GROUPS.items():
     for _alias in _group_aliases:
@@ -739,8 +757,9 @@ def _leakage_metric_group_values(
     mapping: Mapping[str, Any], group: str
 ) -> list[Any]:
     aliases = _LEAKAGE_METRIC_GROUPS[group]
+    channel = _LEAKAGE_METRIC_GROUP_CHANNEL[group]
     values: list[Any] = []
-    for container_key in _ALL_LEAKAGE_CONTAINER_KEYS:
+    for container_key in _LEAKAGE_CONTAINER_GROUPS[channel]:
         section = mapping.get(container_key)
         if isinstance(section, Mapping):
             for alias in aliases:
@@ -1531,12 +1550,16 @@ def run_path_a_expansion_preflight(
     uncovered_geometry_new_ids = sorted(
         set(geometry_new_ids) - covered_geometry_ids
     )
+    extra_geometry_cluster_ids = sorted(
+        covered_geometry_ids - set(geometry_new_ids)
+    )
     geometry_population_binding = {
         "ok": bool(
             geometry_new_ids
             and geometry_results
             and not geometry_failures
             and not uncovered_geometry_new_ids
+            and not extra_geometry_cluster_ids
             and not duplicate_geometry_cluster_ids
             and not invalid_geometry_cluster_id_package_indices
         ),
@@ -1545,6 +1568,7 @@ def run_path_a_expansion_preflight(
             set(geometry_new_ids) & covered_geometry_ids
         ),
         "uncovered_geometry_new_ids": uncovered_geometry_new_ids,
+        "extra_geometry_cluster_ids": extra_geometry_cluster_ids,
         "duplicate_geometry_cluster_ids": duplicate_geometry_cluster_ids,
         "invalid_geometry_cluster_id_package_indices": (
             invalid_geometry_cluster_id_package_indices
