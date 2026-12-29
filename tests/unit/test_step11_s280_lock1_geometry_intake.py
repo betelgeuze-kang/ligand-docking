@@ -764,3 +764,132 @@ def test_selected_candidate_ids_validation_intake_and_controls():
             assert exc.code == "INVALID_SELECTED_CANDIDATE_IDS"
         else:
             raise AssertionError(f"validate_selected_candidate_ids accepted {bad_selected!r}")
+
+
+def _padded_hydrogen_intake_package(element_value: str) -> dict:
+    package = _valid_package()
+    # Place the ligand hydrogen exactly on top of the first receptor heavy atom.
+    receptor_heavy_coords = [15.569, 21.601, -6.387]
+    package["coordinates"][3] = list(receptor_heavy_coords)
+    package["pdb_coordinates"][3] = list(receptor_heavy_coords)
+    package["sdf_coordinates"][3] = list(receptor_heavy_coords)
+    package["ligand_atoms"][3]["element"] = element_value
+    return package
+
+
+def test_pr664_codex_04_padded_hydrogen_excluded_in_intake():
+    assert lgi._normalize_element(" H ") == "H"
+    assert lgi._normalize_element("h ") == "H"
+    assert lgi._normalize_element("\tH\n") == "H"
+    control_package = _padded_hydrogen_intake_package("H")
+    control = lgi.evaluate_geometry_intake_package(control_package)
+    control_record = control["representative_geometry_record"]
+    assert control_record["ligand_heavy_atom_count"] == 3
+    assert control_record["ligand_hydrogen_excluded_count"] == 1
+    assert control_record["lig_rec_min_distance_A"] > 1.0
+    assert control_record["contact_pair_count_le_4_0"] == 0
+    assert control_record["pair_count_le_4_0"] == 0
+    assert control_record["contact_residue_count_le_4_0"] == 0
+    for padded_element in (" H ", "h ", "\tH\n"):
+        padded_package = _padded_hydrogen_intake_package(padded_element)
+        padded = lgi.evaluate_geometry_intake_package(padded_package)
+        padded_record = padded["representative_geometry_record"]
+        assert padded_record["ligand_heavy_atom_count"] == 3
+        assert padded_record["ligand_hydrogen_excluded_count"] == 1
+        assert padded_record["lig_rec_min_distance_A"] == control_record["lig_rec_min_distance_A"]
+        assert padded_record["lig_rec_min_distance_A"] != 0.0
+        assert padded_record["lig_rec_min_distance_A"] > 1.0
+        assert padded_record["contact_pair_count_le_4_0"] == control_record["contact_pair_count_le_4_0"] == 0
+        assert padded_record["pair_count_le_4_0"] == control_record["pair_count_le_4_0"] == 0
+        assert padded_record["contact_residue_count_le_4_0"] == control_record["contact_residue_count_le_4_0"] == 0
+        assert padded_record == control_record
+    # Direct descriptor call with raw padded elements also excludes padded H.
+    receptor_heavy = [
+        {"element": "N", "coordinates": (15.569, 21.601, -6.387), "residue_key": "A:SER42"},
+        {"element": "C", "coordinates": (16.112, 20.257, -6.558), "residue_key": "A:CYS42"},
+    ]
+    coords = [
+        (1.234, 0.5, -0.25),
+        (2.25, 0.5, -0.25),
+        (1.6, 1.3, 0.0),
+        (15.569, 21.601, -6.387),
+    ]
+    ligand_h = [{"element": "C"}, {"element": "N"}, {"element": "O"}, {"element": "H"}]
+    ligand_padded = [{"element": "C"}, {"element": "N"}, {"element": "O"}, {"element": " H "}]
+    desc_h = lgi._validate_geometry_descriptor(coords, receptor_heavy, ligand_h)
+    desc_padded = lgi._validate_geometry_descriptor(coords, receptor_heavy, ligand_padded)
+    assert desc_padded == desc_h
+    assert desc_padded["lig_rec_min_distance_A"] == desc_h["lig_rec_min_distance_A"] > 1.0
+    assert desc_padded["contact_pair_count_le_4_0"] == desc_h["contact_pair_count_le_4_0"] == 0
+
+
+def _part_b_candidate_with_padded_h(candidate_id: str, valid: bool, hydrogen_element: str, *, use_elements: bool = False) -> dict:
+    coords = [
+        [0.0, 0.0, 0.0],
+        [2.0, 0.0, 0.0],
+        [0.0, 2.0, 0.0],
+        [0.0, 0.0, 0.0],  # hydrogen sits exactly on top of the first ligand heavy atom
+    ]
+    if use_elements:
+        return {
+            "candidate_id": candidate_id,
+            "valid": valid,
+            "coordinates": coords,
+            "elements": ["C", "C", "N", hydrogen_element],
+        }
+    return {
+        "candidate_id": candidate_id,
+        "valid": valid,
+        "coordinates": coords,
+        "ligand_atoms": [
+            {"element": "C"},
+            {"element": "C"},
+            {"element": "N"},
+            {"element": hydrogen_element},
+        ],
+    }
+
+
+def _part_b_runs_with_hydrogen_element(element_value: str, *, use_elements: bool = False) -> list:
+    seeds = lgi.ANNEX_POSE_SCORE_SEED_SET_V1
+    runs = []
+    for seed in seeds:
+        candidates = [
+            _part_b_candidate_with_padded_h(
+                f"target_h_s{seed}_c{index:02d}",
+                index < 3,
+                element_value,
+                use_elements=use_elements,
+            )
+            for index in range(4)
+        ]
+        runs.append({"target_id": "target_h", "seed": seed, "candidates": candidates})
+    return runs
+
+
+def test_pr664_codex_04_padded_hydrogen_excluded_in_multitarget_controls():
+    for use_elements in (False, True):
+        control = lgi.evaluate_multitarget_geometry_controls(
+            _part_b_runs_with_hydrogen_element("H", use_elements=use_elements)
+        )
+        first_run = control["runs"][0]
+        assert len(first_run["ledger_candidates"]) == 4
+        for ledger_candidate in first_run["ledger_candidates"]:
+            assert ledger_candidate["heavy_atom_count"] == 3
+            assert len(ledger_candidate["shape_signature"]) == 3
+        assert first_run["pairwise_geometry_summary"]["pair_count"] == 6
+        for padded_element in (" H ", "h ", "\tH\n"):
+            padded = lgi.evaluate_multitarget_geometry_controls(
+                _part_b_runs_with_hydrogen_element(padded_element, use_elements=use_elements)
+            )
+            assert padded == control
+            for run in padded["runs"]:
+                for ledger_candidate in run["ledger_candidates"]:
+                    assert ledger_candidate["heavy_atom_count"] == 3
+                    assert len(ledger_candidate["shape_signature"]) == 3
+    # Direct heavy-atom coordinate extraction excludes padded hydrogen (no 0-distance centroid shift).
+    direct = lgi._heavy_atom_coordinates(
+        _part_b_candidate_with_padded_h("direct", True, " H ")
+    )
+    assert len(direct) == 3
+    assert direct == [(0.0, 0.0, 0.0), (2.0, 0.0, 0.0), (0.0, 2.0, 0.0)]

@@ -480,6 +480,8 @@ def _normalize_outcomes(cluster_outcomes: Any) -> tuple[dict[str, dict[str, Any]
                 for vid, cm in cluster_outcomes.items():
                     if not isinstance(cm, Mapping):
                         _fail(INVALID_OUTCOME, "variant->cluster mapping required")
+                    raw_data.setdefault(str(vid), {})
+                    classified.setdefault(str(vid), {})
                     for cid, rec in cm.items():
                         add(str(vid), cid, rec)
             return dict(raw_data), dict(classified)
@@ -615,18 +617,28 @@ def aggregate_cluster_outcomes(cluster_outcomes: Any, *,
     def outcome_of(vid: str, cid: str) -> str:
         return classified[vid][cid]["outcome"] if vid in classified and cid in classified[vid] else OUTCOME_UNKNOWN
     base = raw_data.get("baseline_top5", {}); pose = raw_data.get("pose_score_top5", {})
-    common_clusters = sorted(cid for cid in all_clusters if cid in base and cid in pose)
-    complete = [cid for cid in common_clusters
-                if outcome_of("baseline_top5", cid) != OUTCOME_UNKNOWN
+    if bool(base) or bool(pose):
+        paired_union_clusters = sorted(set(base.keys()) | set(pose.keys()))
+    else:
+        paired_union_clusters = []
+    missing_paired_counterpart_clusters = [
+        cid for cid in paired_union_clusters if cid not in base or cid not in pose
+    ]
+    missing_paired_counterpart_count = len(missing_paired_counterpart_clusters)
+    complete = [cid for cid in paired_union_clusters
+                if cid in base and cid in pose
+                and outcome_of("baseline_top5", cid) != OUTCOME_UNKNOWN
                 and outcome_of("pose_score_top5", cid) != OUTCOME_UNKNOWN]
-    unknown_clusters = [cid for cid in common_clusters
-                        if outcome_of("baseline_top5", cid) == OUTCOME_UNKNOWN
-                        or outcome_of("pose_score_top5", cid) == OUTCOME_UNKNOWN]
+    unknown_clusters = sorted({
+        cid for cid in paired_union_clusters
+        if outcome_of("baseline_top5", cid) == OUTCOME_UNKNOWN
+        or outcome_of("pose_score_top5", cid) == OUTCOME_UNKNOWN
+    })
     primary_diffs = {cid: (1 if outcome_of("pose_score_top5", cid) == OUTCOME_SUCCESS else 0)
                      - (1 if outcome_of("baseline_top5", cid) == OUTCOME_SUCCESS else 0)
                      for cid in complete}
     conservative_diffs = {}
-    for cid in common_clusters:
+    for cid in paired_union_clusters:
         b = 1 if outcome_of("baseline_top5", cid) == OUTCOME_SUCCESS else 0
         p = 1 if outcome_of("pose_score_top5", cid) == OUTCOME_SUCCESS else 0
         conservative_diffs[cid] = p - b
@@ -634,12 +646,17 @@ def aggregate_cluster_outcomes(cluster_outcomes: Any, *,
     reason_acc: set[str] = set()
     for rs in variant_reasons.values():
         reason_acc.update(rs)
+    if missing_paired_counterpart_count > 0:
+        reason_acc.add("coverage_partial")
     r02_failure_reasons = [r for r in R02_FAILURE_REASON_ORDER if r in reason_acc]
-    partial_with_failures = bool(total_unknown > 0 or r02_failure_reasons)
+    partial_with_failures = bool(total_unknown > 0 or missing_paired_counterpart_count > 0
+                                 or r02_failure_reasons)
     fail_closed_stop = any(variant_fail_stop.values())
     evaluable_count = len(primary_diffs)
     is_path_b = spec["path"] == PATH_B_UNSEALED_101["path"]
-    p2_blocked = total_unknown > 0
+    p2_blocked = bool(total_unknown > 0 or missing_paired_counterpart_count > 0)
+    total_unknown_including_missing_counterparts = total_unknown + missing_paired_counterpart_count
+    paired_unknown_count = len(unknown_clusters)
     confirmatory_test_eligible = bool(
         spec["path"] == PATH_A_LOCK1_150["path"]
         and path_a_activation_approved is True
@@ -651,6 +668,10 @@ def aggregate_cluster_outcomes(cluster_outcomes: Any, *,
     scope = SCOPE_PATH_B if is_path_b else SCOPE_PATH_A
     denominators = {
         "primary_paired_complete": evaluable_count,
+        "paired_union_cluster_count": len(paired_union_clusters),
+        "missing_paired_counterpart_count": missing_paired_counterpart_count,
+        "paired_unknown_count": paired_unknown_count,
+        "total_unknown_including_missing_counterparts": total_unknown_including_missing_counterparts,
         "per_variant": {vid: {"evaluable_count": primary_table[vid]["evaluable_count"],
                               "unknown_count": primary_table[vid]["unknown_count"],
                               "total_count": primary_table[vid]["total_count"]}
@@ -667,6 +688,11 @@ def aggregate_cluster_outcomes(cluster_outcomes: Any, *,
         "per_variant": legacy_per_variant,
         "unknown_imputed_as_zero_in_primary": False,
         "total_unknown_count": total_unknown,
+        "total_unknown_including_missing_counterparts": total_unknown_including_missing_counterparts,
+        "paired_unknown_count": paired_unknown_count,
+        "paired_union_cluster_count": len(paired_union_clusters),
+        "missing_paired_counterpart_clusters": missing_paired_counterpart_clusters,
+        "missing_paired_counterpart_count": missing_paired_counterpart_count,
         "unknown_cluster_ids": unknown_clusters,
         "p2_primary_confirmatory_claim_blocked": p2_blocked,
         "r02_failure_reasons": r02_failure_reasons,
@@ -958,6 +984,7 @@ def evaluate_annex_hypothesis_family(primary_differences: Sequence[Any], *,
     holm_candidates: list[str] = []
     raw_ps: list[float] = []
     secondary_meta: dict[str, Any] = {}
+    untestable_holm_metrics: set[str] = set()
     for metric_id, diffs in sec.items():
         metric = str(metric_id)
         if not gate_passed:
@@ -973,13 +1000,28 @@ def evaluate_annex_hypothesis_family(primary_differences: Sequence[Any], *,
             }
             continue
         if not isinstance(diffs, Sequence) or isinstance(diffs, (str, bytes)) or len(diffs) == 0:
+            if metric == "ANNEX_SEC_TOP1" and not sec_top1_separately_approved:
+                secondary_out[metric] = {
+                    "status": SEC_TOP1_EXPLORATORY_STATUS,
+                    "p_value_two_sided": None, "p_value_one_sided": None,
+                    "raw_p": None, "holm_adjusted_p": None,
+                    "conservative_holm_p": 1.0,
+                    "adjusted_p_lt_alpha": False, "rejected_at_alpha": False,
+                    "delta_gt_zero": False, "secondary_mean_delta": None,
+                    "included_in_holm_confirmatory_family": False, "test": None,
+                }
+                continue
             secondary_out[metric] = {
                 "status": "NOT_TESTABLE", "p_value_two_sided": None, "p_value_one_sided": None,
-                "raw_p": None, "holm_adjusted_p": None, "adjusted_p_lt_alpha": False,
-                "rejected_at_alpha": False, "delta_gt_zero": False,
-                "secondary_mean_delta": None,
-                "included_in_holm_confirmatory_family": False, "test": None,
+                "raw_p": 1.0, "holm_adjusted_p": None, "conservative_holm_p": 1.0,
+                "adjusted_p_lt_alpha": False, "rejected_at_alpha": False,
+                "delta_gt_zero": False, "secondary_mean_delta": None,
+                "included_in_holm_confirmatory_family": True, "test": None,
             }
+            holm_candidates.append(metric)
+            raw_ps.append(1.0)
+            secondary_meta[metric] = False
+            untestable_holm_metrics.add(metric)
             continue
         res = exact_paired_sign_flip_dp(diffs, scale=scale, alternative="two-sided",
                                         score_direction=score_direction)
@@ -1010,13 +1052,25 @@ def evaluate_annex_hypothesis_family(primary_differences: Sequence[Any], *,
         alpha_frac = Fraction(str(alpha))
         for metric, h in zip(holm_candidates, holm):
             strict_adj = Fraction(str(h["holm_adjusted_p"])) < alpha_frac
-            rejected = bool(strict_adj and secondary_meta[metric])
-            secondary_out[metric].update({
+            if metric in untestable_holm_metrics:
+                rejected = False
+            else:
+                rejected = bool(strict_adj and secondary_meta[metric])
+            updates = {
                 "holm_adjusted_p": h["holm_adjusted_p"],
-                "adjusted_p_lt_alpha": bool(strict_adj),
+                "adjusted_p_lt_alpha": bool(strict_adj) if metric not in untestable_holm_metrics else False,
                 "rejected_at_alpha": rejected,
                 "status": "REJECTED" if rejected else "NOT_REJECTED",
-            })
+            }
+            if metric in untestable_holm_metrics:
+                updates.update({
+                    "status": "NOT_TESTABLE",
+                    "holm_adjusted_p": 1.0,
+                    "conservative_holm_p": 1.0,
+                    "adjusted_p_lt_alpha": False,
+                    "rejected_at_alpha": False,
+                })
+            secondary_out[metric].update(updates)
     out = dict(base)
     out.update({
         "status": "TESTED", "primary_outcome": primary_outcome,

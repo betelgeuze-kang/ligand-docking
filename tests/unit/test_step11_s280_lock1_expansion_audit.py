@@ -44,6 +44,8 @@ def safe_leakage_candidate(**updates):
         "tcov": 0.10,
         "alnlen": 10,
         "binding_site_gapped_identity": 0.10,
+        "pocket_similarity": 0.10,
+        "tm_score": 0.10,
     }
     candidate.update(updates)
     return candidate
@@ -562,7 +564,7 @@ def test_module_is_stdlib_only_without_local_home_paths():
         elif isinstance(node, ast.ImportFrom) and node.module:
             imported.add(node.module.split(".")[0])
     allowed = {
-        "__future__", "copy", "datetime", "math", "re", "typing",
+        "__future__", "copy", "datetime", "itertools", "math", "re", "typing",
     }
     assert imported <= allowed
     # Ensure no user-specific absolute home path prefix appears in source.
@@ -856,3 +858,458 @@ def test_recheck_clean_restored_stricter_ledger_passes_only_unexposed():
     assert res["scenario"] == "SCENARIO_1_PATH_A_FIRST_LOCK1_PRIORITY"
     assert res["lock1_sealing_allowed"] is False
     assert res["sealing_executed"] is False
+
+
+def canonical_five_channel_candidate(**updates):
+    candidate = {
+        "ligand_ecfp4_tanimoto": 0.10,
+        "P": 10,
+        "A": 100,
+        "B": 100,
+        "I": 1,
+        "local_alignment_identity": 0.10,
+        "local_alignment_length": 10,
+        "pocket_similarity": 0.10,
+        "tm_score": 0.10,
+    }
+    candidate.update(updates)
+    return candidate
+
+
+def test_pr664_empty_leakage_candidate_fails_closed_with_all_five_missing_codes():
+    res = audit.audit_five_channel_leakage({})
+    assert res["accepted"] is False
+    assert res["leakage_free"] is False
+    assert res["status"] != "LEAKAGE_FREE"
+    assert res["status"] == "FAIL_CLOSED"
+    for index in range(1, 6):
+        code = f"channel_{index}_evidence_missing_fail_closed"
+        assert code in res["failure_codes"]
+    assert res["missing_evidence_channels"] == [1, 2, 3, 4, 5]
+    assert res["all_channels_have_evidence"] is False
+    channel_keys = (
+        "channel_1_exact_duplicates_and_ligand_overlap",
+        "channel_2_full_chain_paired_global",
+        "channel_3_local_domain_alignment",
+        "channel_4_pocket_similarity",
+        "channel_5_structure_tm_score",
+    )
+    for index, key in enumerate(channel_keys, start=1):
+        channel = res["channels"][key]
+        assert channel["triggered"] is True
+        assert f"channel_{index}_evidence_missing_fail_closed" in channel[
+            "failure_codes"
+        ]
+        assert channel["evidence_missing"] is True
+
+
+@pytest.mark.parametrize(
+    "channel_number,keys_to_remove",
+    [
+        (1, ("ligand_ecfp4_tanimoto",)),
+        (2, ("P", "A", "B", "I")),
+        (2, ("P",)),
+        (3, ("local_alignment_identity", "local_alignment_length")),
+        (3, ("local_alignment_length",)),
+        (4, ("pocket_similarity",)),
+        (5, ("tm_score",)),
+    ],
+)
+def test_pr664_omitting_any_single_channel_fails_closed(
+    channel_number, keys_to_remove
+):
+    baseline = canonical_five_channel_candidate()
+    assert audit.audit_five_channel_leakage(baseline)["accepted"] is True
+    candidate = dict(baseline)
+    for key in keys_to_remove:
+        candidate.pop(key, None)
+    res = audit.audit_five_channel_leakage(candidate)
+    assert res["accepted"] is False
+    assert res["status"] != "LEAKAGE_FREE"
+    assert (
+        f"channel_{channel_number}_evidence_missing_fail_closed"
+        in res["failure_codes"]
+    )
+
+
+def test_pr664_validated_no_hit_passes_cleanly_when_other_channels_pass():
+    candidate = {
+        "ligand_ecfp4_tanimoto": 0.10,
+        "P": 10,
+        "A": 100,
+        "B": 100,
+        "I": 1,
+        "channel_3_no_hit": True,
+        "channel_4_no_hit": True,
+        "tm_score": 0.10,
+    }
+    res = audit.audit_five_channel_leakage(candidate)
+    assert res["accepted"] is True
+    assert res["leakage_free"] is True
+    assert res["status"] == "LEAKAGE_FREE"
+    assert res["failure_codes"] == []
+    assert res["missing_evidence_channels"] == []
+    assert res["channels"]["channel_3_local_domain_alignment"]["no_hit"] is True
+    assert res["channels"]["channel_4_pocket_similarity"]["no_hit"] is True
+    all_nohit_top = {
+        f"channel_{index}_no_hit": True for index in range(1, 6)
+    }
+    assert audit.audit_five_channel_leakage(all_nohit_top)["accepted"] is True
+    all_nohit_nested = {
+        "channel_1_exact_duplicates_and_ligand_overlap": {"no_hit": True},
+        "channel_2_full_chain_paired_global": {"no_hit": True},
+        "channel_3_local_domain_alignment": {"no_hit": True},
+        "channel_4_pocket_similarity": {"no_hit": True},
+        "channel_5_structure_tm_score": {"no_hit": True},
+    }
+    nested = audit.audit_five_channel_leakage(all_nohit_nested)
+    assert nested["accepted"] is True
+    assert nested["missing_evidence_channels"] == []
+
+
+@pytest.mark.parametrize("bad_no_hit", [1, "true", "yes", None, []])
+def test_pr664_non_bool_no_hit_fails_closed(bad_no_hit):
+    candidate = canonical_five_channel_candidate()
+    candidate.pop("local_alignment_identity")
+    candidate.pop("local_alignment_length")
+    candidate["channel_3_no_hit"] = bad_no_hit
+    res = audit.audit_five_channel_leakage(candidate)
+    assert res["accepted"] is False
+    assert res["status"] != "LEAKAGE_FREE"
+    assert "channel_3_no_hit_invalid_fail_closed" in res["failure_codes"]
+    # Invalid no_hit also supplied alongside metrics must fail closed.
+    with_metric = canonical_five_channel_candidate(channel_3_no_hit=bad_no_hit)
+    res2 = audit.audit_five_channel_leakage(with_metric)
+    assert res2["accepted"] is False
+    assert "channel_3_no_hit_invalid_fail_closed" in res2["failure_codes"]
+
+
+def test_pr664_no_hit_false_without_metrics_fails_closed():
+    candidate = canonical_five_channel_candidate()
+    candidate.pop("local_alignment_identity")
+    candidate.pop("local_alignment_length")
+    candidate["channel_3_no_hit"] = False
+    res = audit.audit_five_channel_leakage(candidate)
+    assert res["accepted"] is False
+    assert "channel_3_evidence_missing_fail_closed" in res["failure_codes"]
+    nested = {
+        "ligand_ecfp4_tanimoto": 0.10,
+        "P": 10,
+        "A": 100,
+        "B": 100,
+        "I": 1,
+        "channel_3_local_domain_alignment": {"no_hit": False},
+        "channel_4_no_hit": True,
+        "tm_score": 0.10,
+    }
+    res_nested = audit.audit_five_channel_leakage(nested)
+    assert res_nested["accepted"] is False
+    assert (
+        "channel_3_evidence_missing_fail_closed"
+        in res_nested["failure_codes"]
+    )
+
+
+def test_pr664_no_hit_true_cannot_bypass_violating_metrics():
+    tanimoto_conflict = canonical_five_channel_candidate(
+        channel_1_no_hit=True, ligand_ecfp4_tanimoto=0.90
+    )
+    res1 = audit.audit_five_channel_leakage(tanimoto_conflict)
+    assert res1["accepted"] is False
+    assert res1["status"] != "LEAKAGE_FREE"
+    assert "ligand_ecfp4_tanimoto_ge_0_85" in res1["failure_codes"]
+    tm_conflict = canonical_five_channel_candidate(
+        channel_5_no_hit=True, tm_score=0.65
+    )
+    res2 = audit.audit_five_channel_leakage(tm_conflict)
+    assert res2["accepted"] is False
+    assert "structure_tm_score_leakage_ge_threshold" in res2["failure_codes"]
+    nested_conflict = canonical_five_channel_candidate()
+    nested_conflict["channel_5_structure_tm_score"] = {
+        "no_hit": True,
+        "tm_score": 0.65,
+    }
+    res3 = audit.audit_five_channel_leakage(nested_conflict)
+    assert res3["accepted"] is False
+    assert "structure_tm_score_leakage_ge_threshold" in res3["failure_codes"]
+
+
+def test_pr664_nested_new_channel_metrics_supported():
+    candidate = {
+        "channel_1_exact_duplicates_and_ligand_overlap": {
+            "ligand_ecfp4_tanimoto": 0.10
+        },
+        "channel_2_full_chain_paired_global": {
+            "P": 10,
+            "A": 100,
+            "B": 100,
+            "I": 1,
+        },
+        "channel_3_local_domain_alignment": {
+            "identity": 0.10,
+            "length": 10,
+        },
+        "channel_4_pocket_similarity": {"pocket_similarity": 0.10},
+        "channel_5_structure_tm_score": {"tm_score": 0.10},
+    }
+    res = audit.audit_five_channel_leakage(candidate)
+    assert res["accepted"] is True
+    assert res["status"] == "LEAKAGE_FREE"
+
+
+def test_s284_astra_01_exact_counterexample_fails_closed_with_conflict_and_hit_codes():
+    candidate = {
+        "channel_1_no_hit": True,
+        "channel_2": {
+            "no_hit": True,
+            "P": 100,
+            "A": 100,
+            "B": 100,
+            "I": 10,
+        },
+        "P": 100,
+        "A": 100,
+        "B": 100,
+        "I": 40,
+        "channel_3_no_hit": True,
+        "channel_4_no_hit": True,
+        "channel_5_no_hit": True,
+    }
+    res = audit.audit_five_channel_leakage(candidate)
+    assert res["accepted"] is False
+    assert res["status"] != "LEAKAGE_FREE"
+    assert res["status"] == "FAIL_CLOSED"
+    assert (
+        "channel_2_conflicting_duplicate_metric_fail_closed"
+        in res["failure_codes"]
+    )
+    assert (
+        "full_chain_paired_global_leakage_ge_threshold"
+        in res["failure_codes"]
+    )
+    channel = res["channels"]["channel_2_full_chain_paired_global"]
+    assert channel["conflicting_duplicate_metric"] is True
+    assert channel["metric_values_by_field"]["I"] == [10, 40]
+    assert channel["triggered"] is True
+
+
+@pytest.mark.parametrize(
+    "channel_number,candidate,expected_codes",
+    [
+        (
+            1,
+            {
+                "channel_1_exact_duplicates_and_ligand_overlap": {
+                    "ligand_ecfp4_tanimoto": 0.10
+                },
+                "ligand_ecfp4_tanimoto": 0.90,
+                "P": 10,
+                "A": 100,
+                "B": 100,
+                "I": 1,
+                "channel_3_no_hit": True,
+                "channel_4_no_hit": True,
+                "tm_score": 0.10,
+            },
+            (
+                "channel_1_conflicting_duplicate_metric_fail_closed",
+                "ligand_ecfp4_tanimoto_ge_0_85",
+            ),
+        ),
+        (
+            3,
+            {
+                "ligand_ecfp4_tanimoto": 0.10,
+                "P": 10,
+                "A": 100,
+                "B": 100,
+                "I": 1,
+                "channel_3_local_domain_alignment": {
+                    "identity": 0.10,
+                    "length": 50,
+                },
+                "local_alignment_identity": 0.60,
+                "channel_4_no_hit": True,
+                "tm_score": 0.10,
+            },
+            (
+                "channel_3_conflicting_duplicate_metric_fail_closed",
+                "local_domain_alignment_leakage_ge_threshold",
+            ),
+        ),
+        (
+            4,
+            {
+                "ligand_ecfp4_tanimoto": 0.10,
+                "P": 10,
+                "A": 100,
+                "B": 100,
+                "I": 1,
+                "channel_3_no_hit": True,
+                "channel_4_pocket_similarity": {
+                    "pocket_similarity": 0.10
+                },
+                "pocket_similarity": 0.95,
+                "tm_score": 0.10,
+            },
+            (
+                "channel_4_conflicting_duplicate_metric_fail_closed",
+                "pocket_similarity_leakage_ge_threshold",
+            ),
+        ),
+        (
+            5,
+            {
+                "ligand_ecfp4_tanimoto": 0.10,
+                "P": 10,
+                "A": 100,
+                "B": 100,
+                "I": 1,
+                "channel_3_no_hit": True,
+                "channel_4_no_hit": True,
+                "channel_5_structure_tm_score": {"tm_score": 0.10},
+                "tm_score": 0.65,
+            },
+            (
+                "channel_5_conflicting_duplicate_metric_fail_closed",
+                "structure_tm_score_leakage_ge_threshold",
+            ),
+        ),
+    ],
+)
+def test_s284_astra_01_nested_vs_top_conflicts_on_channels_1_3_4_5(
+    channel_number, candidate, expected_codes
+):
+    res = audit.audit_five_channel_leakage(candidate)
+    assert res["accepted"] is False
+    assert res["status"] != "LEAKAGE_FREE"
+    for code in expected_codes:
+        assert code in res["failure_codes"]
+    assert res["channels"][
+        {
+            1: "channel_1_exact_duplicates_and_ligand_overlap",
+            3: "channel_3_local_domain_alignment",
+            4: "channel_4_pocket_similarity",
+            5: "channel_5_structure_tm_score",
+        }[channel_number]
+    ]["conflicting_duplicate_metric"] is True
+
+
+@pytest.mark.parametrize(
+    "channel_number,nested_key,top_key,section_payload",
+    [
+        (
+            1,
+            "channel_1_exact_duplicates_and_ligand_overlap",
+            "channel_1_no_hit",
+            {"no_hit": True},
+        ),
+        (
+            2,
+            "channel_2",
+            "channel_2_no_hit",
+            {"no_hit": True},
+        ),
+        (
+            3,
+            "channel_3_local_domain_alignment",
+            "channel_3_no_hit",
+            {"no_hit": True},
+        ),
+        (
+            4,
+            "channel_4_pocket_similarity",
+            "channel_4_no_hit",
+            {"no_hit": True},
+        ),
+        (
+            5,
+            "channel_5_structure_tm_score",
+            "channel_5_no_hit",
+            {"no_hit": True},
+        ),
+    ],
+)
+def test_s284_astra_01_conflicting_no_hit_flags_across_nested_and_top_fail_closed(
+    channel_number, nested_key, top_key, section_payload
+):
+    candidate = canonical_five_channel_candidate()
+    candidate[nested_key] = dict(section_payload)
+    candidate[top_key] = False
+    res = audit.audit_five_channel_leakage(candidate)
+    assert res["accepted"] is False
+    assert res["status"] != "LEAKAGE_FREE"
+    assert (
+        f"channel_{channel_number}_conflicting_no_hit_fail_closed"
+        in res["failure_codes"]
+    )
+
+
+def test_s284_astra_01_conflicting_metric_below_threshold_still_fails_closed():
+    candidate = {
+        "ligand_ecfp4_tanimoto": 0.10,
+        "P": 10,
+        "A": 100,
+        "B": 100,
+        "I": 1,
+        "channel_3_local_domain_alignment": {
+            "identity": 0.10,
+            "length": 10,
+        },
+        "local_alignment_identity": 0.20,
+        "channel_4_no_hit": True,
+        "tm_score": 0.10,
+    }
+    res = audit.audit_five_channel_leakage(candidate)
+    assert res["accepted"] is False
+    assert (
+        "channel_3_conflicting_duplicate_metric_fail_closed"
+        in res["failure_codes"]
+    )
+    assert (
+        "local_domain_alignment_leakage_ge_threshold"
+        not in res["failure_codes"]
+    )
+
+
+def test_s284_astra_01_identical_duplicates_allowed_across_nested_and_top():
+    candidate = {
+        "channel_1": {"ligand_ecfp4_tanimoto": 0.10},
+        "ligand_ecfp4_tanimoto": 0.10,
+        "channel_2": {"P": 10, "A": 100, "B": 100, "I": 1},
+        "P": 10,
+        "A": 100,
+        "B": 100,
+        "I": 1,
+        "channel_3": {"identity": 0.10, "length": 10},
+        "local_alignment_identity": 0.10,
+        "local_alignment_length": 10,
+        "channel_4": {"pocket_similarity": 0.10},
+        "pocket_similarity": 0.10,
+        "channel_5": {"tm_score": 0.10},
+        "tm_score": 0.10,
+    }
+    res = audit.audit_five_channel_leakage(candidate)
+    assert res["accepted"] is True
+    assert res["status"] == "LEAKAGE_FREE"
+
+
+def test_s284_astra_01_incompatible_bool_vs_int_duplicate_fails_closed():
+    candidate = {
+        "channel_1_no_hit": True,
+        "channel_2": {"no_hit": True, "P": 100, "A": 100, "B": 100, "I": 10},
+        "P": 100,
+        "A": 100,
+        "B": 100,
+        "I": True,
+        "channel_3_no_hit": True,
+        "channel_4_no_hit": True,
+        "channel_5_no_hit": True,
+    }
+    res = audit.audit_five_channel_leakage(candidate)
+    assert res["accepted"] is False
+    assert (
+        "channel_2_conflicting_duplicate_metric_fail_closed"
+        in res["failure_codes"]
+    )
+    assert "channel_2_non_finite_or_invalid_metric" in res["failure_codes"]

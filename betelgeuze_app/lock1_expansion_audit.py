@@ -7,6 +7,7 @@ ligands or sealed truth, or authorizes Lock-1 sealing.
 from __future__ import annotations
 
 import copy
+import itertools
 import math
 import re
 from datetime import datetime, timezone
@@ -47,6 +48,8 @@ MMSEQS2_COVERAGE_MIN = 0.80
 LOCAL_FIDENT_MIN = 0.50
 LOCAL_ALNLEN_MIN = 50
 BINDING_SITE_GAPPED_IDENTITY_MIN = 0.40
+POCKET_SIMILARITY_REJECT_GE = 0.80
+TM_SCORE_REJECT_GE = 0.50
 
 FIVE_STAGE_CHANNEL_NAMES: tuple[str, ...] = (
     "1_exact_duplicates_and_ligand_overlap",
@@ -60,6 +63,21 @@ CHANNEL_2_FULL_CHAIN_PAIRED_GLOBAL = FIVE_STAGE_CHANNEL_NAMES[1]
 CHANNEL_3_MMSEQS2_SPAN_B = FIVE_STAGE_CHANNEL_NAMES[2]
 CHANNEL_4_LOCAL_HIGH_IDENTITY = FIVE_STAGE_CHANNEL_NAMES[3]
 CHANNEL_5_BINDING_SITE_GAPPED = FIVE_STAGE_CHANNEL_NAMES[4]
+CHANNEL_3_LOCAL_DOMAIN_ALIGNMENT = "channel_3_local_domain_alignment"
+CHANNEL_4_POCKET_SIMILARITY = "channel_4_pocket_similarity"
+CHANNEL_5_STRUCTURE_TM_SCORE = "channel_5_structure_tm_score"
+CHANNEL_1_CANONICAL = "channel_1_exact_duplicates_and_ligand_overlap"
+CHANNEL_2_CANONICAL = "channel_2_full_chain_paired_global"
+CANONICAL_FIVE_STAGE_CHANNEL_NAMES: tuple[str, ...] = (
+    CHANNEL_1_CANONICAL,
+    CHANNEL_2_CANONICAL,
+    CHANNEL_3_LOCAL_DOMAIN_ALIGNMENT,
+    CHANNEL_4_POCKET_SIMILARITY,
+    CHANNEL_5_STRUCTURE_TM_SCORE,
+)
+CHANNEL_EVIDENCE_MISSING_CODES: tuple[str, ...] = tuple(
+    f"channel_{index}_evidence_missing_fail_closed" for index in range(1, 6)
+)
 
 TARGET_CLUSTERS = 150
 REQUIRED_ADDITIONAL_CLUSTERS = 49
@@ -424,6 +442,94 @@ def _metric(
     return False, None
 
 
+def _metric_in(
+    candidate: Mapping[str, Any],
+    nested_keys: Sequence[str],
+    aliases: Sequence[str],
+) -> tuple[bool, Any]:
+    entries = _metric_values_in(candidate, nested_keys, aliases)
+    if not entries:
+        return False, None
+    return True, entries[0][1]
+
+
+def _metric_values_in(
+    candidate: Mapping[str, Any],
+    nested_keys: Sequence[str],
+    aliases: Sequence[str],
+) -> list[tuple[str, Any]]:
+    found: list[tuple[str, Any]] = []
+    for nested_key in nested_keys:
+        value = candidate.get(nested_key)
+        if isinstance(value, Mapping):
+            for alias in aliases:
+                if alias in value and not isinstance(value.get(alias), Mapping):
+                    found.append((f"{nested_key}.{alias}", value.get(alias)))
+    for alias in aliases:
+        if alias in candidate and not isinstance(candidate.get(alias), Mapping):
+            found.append((alias, candidate.get(alias)))
+    return found
+
+
+def _values_equivalent(left: Any, right: Any) -> bool:
+    """Type-aware equality for duplicate logical-metric conflict checks."""
+    if type(left) is bool or type(right) is bool:
+        return type(left) is type(right) and left == right
+    if _is_real_number(left) and _is_real_number(right):
+        left_f = float(left)
+        right_f = float(right)
+        if not (math.isfinite(left_f) and math.isfinite(right_f)):
+            return False
+        return left_f == right_f
+    return type(left) is type(right) and left == right
+
+
+def _entries_conflict(entries: Sequence[tuple[str, Any]]) -> bool:
+    values = [value for _, value in entries]
+    if len(values) < 2:
+        return False
+    first = values[0]
+    return any(not _values_equivalent(first, other) for other in values[1:])
+
+
+def _metric_conflict_code(channel_index: int) -> str:
+    return f"channel_{channel_index}_conflicting_duplicate_metric_fail_closed"
+
+
+def _no_hit_conflict_code(channel_index: int) -> str:
+    return f"channel_{channel_index}_conflicting_no_hit_fail_closed"
+
+
+def _no_hit_state(
+    candidate: Mapping[str, Any],
+    channel_index: int,
+    nested_keys: Sequence[str],
+) -> dict[str, Any]:
+    raw: list[Any] = []
+    top_key = f"channel_{channel_index}_no_hit"
+    if top_key in candidate:
+        raw.append(candidate.get(top_key))
+    for nested_key in dict.fromkeys(nested_keys):
+        nested = candidate.get(nested_key)
+        if isinstance(nested, Mapping) and "no_hit" in nested:
+            raw.append(nested.get("no_hit"))
+    invalid = any(type(value) is not bool for value in raw)
+    has_true = any(type(value) is bool and value is True for value in raw)
+    has_false = any(type(value) is bool and value is False for value in raw)
+    conflict = has_true and has_false
+    supplied = bool(raw)
+    valid_true = (not invalid) and (not conflict) and has_true
+    return {
+        "supplied": supplied,
+        "raw": raw,
+        "has_invalid": invalid,
+        "has_conflict": conflict,
+        "invalid_or_conflict": invalid or conflict,
+        "valid_true": valid_true,
+        "has_false": has_false,
+    }
+
+
 def audit_five_channel_leakage(
     candidate: Mapping[str, Any],
     *,
@@ -431,14 +537,24 @@ def audit_five_channel_leakage(
     known_inchikeys: Iterable[str] | None = None,
     known_canonical_smiles: Iterable[str] | None = None,
 ) -> dict[str, Any]:
-    """Audit the five frozen leakage channels with fail-closed boundaries."""
+    """Audit all five mandatory leakage channels with fail-closed evidence checks.
+
+    Every channel requires either its metric evidence or an explicit strict
+    ``no_hit=True`` (bool exact) marker. Missing evidence fails closed with
+    ``channel_<1..5>_evidence_missing_fail_closed``.
+    """
     if not isinstance(candidate, Mapping):
+        missing = list(CHANNEL_EVIDENCE_MISSING_CODES)
         return {
             "accepted": False,
             "leakage_free": False,
             "status": "FAIL_CLOSED",
-            "failure_codes": ["invalid_candidate_record"],
+            "failure_codes": ["invalid_candidate_record"] + missing,
+            "rejection_codes": ["invalid_candidate_record"] + missing,
+            "reasons": ["candidate record is not a mapping"],
             "channels": {},
+            "channel_results": {},
+            "missing_evidence_channels": [1, 2, 3, 4, 5],
             "fail_closed_state": "UNKNOWN",
         }
     failures: list[str] = []
@@ -450,17 +566,29 @@ def audit_five_channel_leakage(
             failures.append(code)
             reasons.append(reason)
 
+    def add_codes(codes: list[str], label: str) -> None:
+        for code in codes:
+            add(code, f"{label}: {code}")
+
     # Explicit exclusion sets / forbidden tokens.
     for code in _explicit_exclusion_codes(candidate):
         add(code, f"explicit exclusion: {code}")
+
+    # ------------------------------------------------------------------
     # Channel 1: exact duplicates and ligand similarity.
+    # ------------------------------------------------------------------
     ch1_codes: list[str] = []
-    pdb_id = _first_present(candidate, ("pdb_id", "pdb", "structure_id"))
-    pinchi = _first_present(candidate, ("inchikey", "inchi_key"))
-    smiles = _first_present(
-        candidate,
-        ("canonical_smiles", "smiles", "ligand_canonical_smiles"),
+    ch1_nested_keys = (
+        CHANNEL_1_CANONICAL,
+        CHANNEL_1_EXACT_DUPLICATES,
+        "channel_1",
     )
+    ch1_nohit = _no_hit_state(candidate, 1, ch1_nested_keys)
+    if ch1_nohit["has_invalid"]:
+        ch1_codes.append("channel_1_no_hit_invalid_fail_closed")
+    if ch1_nohit["has_conflict"]:
+        ch1_codes.append(_no_hit_conflict_code(1))
+    ch1_conflicting_duplicate_metric = False
     pdb_set = {str(x) for x in known_pdb_ids} if known_pdb_ids is not None else set()
     inchi_set = (
         {str(x) for x in known_inchikeys} if known_inchikeys is not None else set()
@@ -470,51 +598,86 @@ def audit_five_channel_leakage(
         if known_canonical_smiles is not None
         else set()
     )
-    if (
-        _first_present(
-            candidate,
-            (
-                "exact_pdb_id_duplicate",
-                "pdb_id_duplicate",
-                "known_pdb_id_match",
-                "exact_pdb_overlap",
-            ),
-        )
-        is True
-        or (isinstance(pdb_id, str) and pdb_id in pdb_set)
+    pdb_flag_entries = _metric_values_in(
+        candidate,
+        ch1_nested_keys,
+        (
+            "exact_pdb_id_duplicate",
+            "pdb_id_duplicate",
+            "known_pdb_id_match",
+            "exact_pdb_overlap",
+        ),
+    )
+    inchikey_flag_entries = _metric_values_in(
+        candidate,
+        ch1_nested_keys,
+        (
+            "exact_inchikey_duplicate",
+            "inchikey_duplicate",
+            "exact_inchi_key_overlap",
+            "exact_inchikey_overlap",
+        ),
+    )
+    smiles_flag_entries = _metric_values_in(
+        candidate,
+        ch1_nested_keys,
+        (
+            "exact_smiles_duplicate",
+            "canonical_smiles_duplicate",
+            "smiles_duplicate",
+            "exact_smiles_overlap",
+        ),
+    )
+    pdb_id_entries = _metric_values_in(
+        candidate, ch1_nested_keys, ("pdb_id", "pdb", "structure_id")
+    )
+    inchikey_entries = _metric_values_in(
+        candidate, ch1_nested_keys, ("inchikey", "inchi_key")
+    )
+    smiles_entries = _metric_values_in(
+        candidate,
+        ch1_nested_keys,
+        ("canonical_smiles", "smiles", "ligand_canonical_smiles"),
+    )
+    for entries in (
+        pdb_flag_entries,
+        inchikey_flag_entries,
+        smiles_flag_entries,
+        pdb_id_entries,
+        inchikey_entries,
+        smiles_entries,
+    ):
+        if _entries_conflict(entries):
+            ch1_conflicting_duplicate_metric = True
+    if ch1_conflicting_duplicate_metric:
+        ch1_codes.append(_metric_conflict_code(1))
+    if any(
+        type(value) is bool and value is True
+        for _, value in pdb_flag_entries
+    ) or any(
+        isinstance(value, str) and value in pdb_set
+        for _, value in pdb_id_entries
     ):
         ch1_codes.append("exact_pdb_id_duplicate")
-    if (
-        _first_present(
-            candidate,
-            (
-                "exact_inchikey_duplicate",
-                "inchikey_duplicate",
-                "exact_inchi_key_overlap",
-                "exact_inchikey_overlap",
-            ),
-        )
-        is True
-        or (isinstance(pinchi, str) and pinchi in inchi_set)
+    if any(
+        type(value) is bool and value is True
+        for _, value in inchikey_flag_entries
+    ) or any(
+        isinstance(value, str) and value in inchi_set
+        for _, value in inchikey_entries
     ):
         ch1_codes.append("exact_inchikey_duplicate")
-    if (
-        _first_present(
-            candidate,
-            (
-                "exact_smiles_duplicate",
-                "canonical_smiles_duplicate",
-                "smiles_duplicate",
-                "exact_smiles_overlap",
-            ),
-        )
-        is True
-        or (isinstance(smiles, str) and smiles in smiles_set)
+    if any(
+        type(value) is bool and value is True
+        for _, value in smiles_flag_entries
+    ) or any(
+        isinstance(value, str) and value in smiles_set
+        for _, value in smiles_entries
     ):
         ch1_codes.append("exact_canonical_smiles_duplicate")
-    tan_present, tan_value = _metric(
+    tanimoto_entries = _metric_values_in(
         candidate,
-        "channel_1_exact_duplicates_and_ligand_overlap",
+        ch1_nested_keys,
         (
             "ligand_ecfp4_tanimoto",
             "ecfp4_tanimoto",
@@ -523,241 +686,607 @@ def audit_five_channel_leakage(
             "tanimoto",
         ),
     )
-    tanimoto = None
-    if tan_present:
-        if not _is_finite_number(tan_value) or not (0.0 <= float(tan_value) <= 1.0):
+    if _entries_conflict(tanimoto_entries):
+        ch1_conflicting_duplicate_metric = True
+        ch1_codes.append(_metric_conflict_code(1))
+    tanimoto: float | None = None
+    ch1_metric_violation = False
+    for alias, value in tanimoto_entries:
+        if not _is_finite_number(value) or not (0.0 <= float(value) <= 1.0):
             ch1_codes.append("ligand_ecfp4_tanimoto_invalid_fail_closed")
+            ch1_metric_violation = True
         else:
-            tanimoto = float(tan_value)
-            if tanimoto >= LIGAND_ECFP4_TANIMOTO_REJECT_GE:
-                ch1_codes.append("ligand_ecfp4_tanimoto_ge_0_85")
+            if tanimoto is None:
+                tanimoto = float(value)
+            if float(value) >= LIGAND_ECFP4_TANIMOTO_REJECT_GE:
+                if "ligand_ecfp4_tanimoto_ge_0_85" not in ch1_codes:
+                    ch1_codes.append("ligand_ecfp4_tanimoto_ge_0_85")
+                ch1_metric_violation = True
+    ch1_metric_present = len(tanimoto_entries) > 0
+    if ch1_nohit["valid_true"] and ch1_metric_violation:
+        ch1_codes.append("channel_1_no_hit_conflicts_with_hit_metric_fail_closed")
+    if not ch1_metric_present and not ch1_nohit["valid_true"]:
+        ch1_codes.append("channel_1_evidence_missing_fail_closed")
     channel_results[CHANNEL_1_EXACT_DUPLICATES] = {
         "triggered": bool(ch1_codes),
         "failure_codes": ch1_codes,
         "ligand_ecfp4_tanimoto": tanimoto,
         "threshold_reject_ge": LIGAND_ECFP4_TANIMOTO_REJECT_GE,
+        "metric_evidence_present": ch1_metric_present,
+        "no_hit": ch1_nohit["valid_true"],
+        "no_hit_supplied": ch1_nohit["supplied"],
+        "evidence_missing": "channel_1_evidence_missing_fail_closed" in ch1_codes,
+        "conflicting_duplicate_metric": ch1_conflicting_duplicate_metric,
     }
-    for code in ch1_codes:
-        add(code, f"channel 1 triggered: {code}")
-    # Channel 2: full-chain paired global alignment (exact integer comparisons).
+    channel_results[CHANNEL_1_CANONICAL] = channel_results[
+        CHANNEL_1_EXACT_DUPLICATES
+    ]
+    add_codes(ch1_codes, "channel 1")
+
+    # ------------------------------------------------------------------
+    # Channel 2: full-chain paired global alignment.
+    # ------------------------------------------------------------------
     ch2_codes: list[str] = []
-    ch2_present, _ = _metric(
-        candidate,
-        "channel_2_full_chain_paired_global",
-        ("P", "p"),
+    ch2_nested_keys = (
+        CHANNEL_2_CANONICAL,
+        CHANNEL_2_FULL_CHAIN_PAIRED_GLOBAL,
+        "channel_2",
     )
+    ch2_nohit = _no_hit_state(candidate, 2, ch2_nested_keys)
+    if ch2_nohit["has_invalid"]:
+        ch2_codes.append("channel_2_no_hit_invalid_fail_closed")
+    if ch2_nohit["has_conflict"]:
+        ch2_codes.append(_no_hit_conflict_code(2))
+    ch2_fields = {
+        "P": ("P", "p", "paired_identical_residues"),
+        "A": ("A", "a", "aligned_length_a", "paired_global_A"),
+        "B": ("B", "b", "aligned_length_b", "paired_global_B"),
+        "I": ("I", "i", "identical_residues", "paired_global_I"),
+    }
+    ch2_entries: dict[str, list[tuple[str, Any]]] = {}
+    for field, aliases in ch2_fields.items():
+        ch2_entries[field] = _metric_values_in(
+            candidate, ch2_nested_keys, aliases
+        )
+    ch2_any = any(len(entries) > 0 for entries in ch2_entries.values())
+    ch2_complete = all(len(entries) > 0 for entries in ch2_entries.values())
+    ch2_conflicting_duplicate_metric = False
+    for field, entries in ch2_entries.items():
+        if _entries_conflict(entries):
+            ch2_conflicting_duplicate_metric = True
+    if ch2_conflicting_duplicate_metric:
+        ch2_codes.append(_metric_conflict_code(2))
     p_metrics: dict[str, Any] = {}
-    if ch2_present:
-        found = {}
-        for field, aliases in (
-            ("P", ("P", "p", "paired_identical_residues")),
-            ("A", ("A", "a", "aligned_length_a", "paired_global_A")),
-            ("B", ("B", "b", "aligned_length_b", "paired_global_B")),
-            ("I", ("I", "i", "identical_residues", "paired_global_I")),
-        ):
-            present, value = _metric(
-                candidate, "channel_2_full_chain_paired_global", aliases
-            )
-            found[field] = (present, value)
-        missing = [f for f, (present, _) in found.items() if not present]
-        values: dict[str, int] = {}
-        if missing:
-            ch2_codes.append("channel_2_metrics_missing_fail_closed")
-        else:
-            for field, (_, value) in found.items():
-                if not _is_int(value) or value < 0:
+    p_metric_values_by_field: dict[str, list[int]] = {}
+    ch2_valid_values: dict[str, list[int]] = {field: [] for field in ch2_fields}
+    ch2_metric_violation = False
+    for field, entries in ch2_entries.items():
+        for _, value in entries:
+            if not _is_int(value) or value < 0:
+                if "channel_2_non_finite_or_invalid_metric" not in ch2_codes:
                     ch2_codes.append("channel_2_non_finite_or_invalid_metric")
-                else:
-                    values[field] = value
-        if len(values) == 4:
-            P, A, B, I = (values[k] for k in ("P", "A", "B", "I"))
-            p_metrics = values
+                ch2_metric_violation = True
+            else:
+                int_value = int(value)
+                if int_value not in ch2_valid_values[field]:
+                    ch2_valid_values[field].append(int_value)
+    if all(ch2_valid_values[field] for field in ch2_fields):
+        p_metric_values_by_field = {
+            field: sorted(values) for field, values in ch2_valid_values.items()
+        }
+        p_metrics = {
+            field: p_metric_values_by_field[field][0]
+            for field in ("P", "A", "B", "I")
+        }
+        for P, A, B, I in itertools.product(
+            p_metric_values_by_field["P"],
+            p_metric_values_by_field["A"],
+            p_metric_values_by_field["B"],
+            p_metric_values_by_field["I"],
+        ):
             if A <= 0 or B <= 0 or P <= 0:
-                ch2_codes.append("channel_2_zero_or_negative_denominator")
+                if (
+                    "channel_2_zero_or_negative_denominator"
+                    not in ch2_codes
+                ):
+                    ch2_codes.append(
+                        "channel_2_zero_or_negative_denominator"
+                    )
+                ch2_metric_violation = True
             elif (
                 P >= FULL_CHAIN_P_MIN
                 and 10 * P >= 8 * A
                 and 10 * P >= 8 * B
                 and 10 * I >= 3 * P
             ):
-                ch2_codes.append("full_chain_paired_global_leakage_ge_threshold")
+                if (
+                    "full_chain_paired_global_leakage_ge_threshold"
+                    not in ch2_codes
+                ):
+                    ch2_codes.append(
+                        "full_chain_paired_global_leakage_ge_threshold"
+                    )
+                ch2_metric_violation = True
+    if not ch2_complete and ch2_any:
+        if "channel_2_metrics_missing_fail_closed" not in ch2_codes:
+            ch2_codes.append("channel_2_metrics_missing_fail_closed")
+    if ch2_nohit["valid_true"] and ch2_metric_violation:
+        if (
+            "channel_2_no_hit_conflicts_with_hit_metric_fail_closed"
+            not in ch2_codes
+        ):
+            ch2_codes.append(
+                "channel_2_no_hit_conflicts_with_hit_metric_fail_closed"
+            )
+    if not ch2_complete and not ch2_nohit["valid_true"]:
+        if "channel_2_evidence_missing_fail_closed" not in ch2_codes:
+            ch2_codes.append("channel_2_evidence_missing_fail_closed")
+    elif ch2_any and not ch2_complete:
+        if "channel_2_evidence_missing_fail_closed" not in ch2_codes:
+            ch2_codes.append("channel_2_evidence_missing_fail_closed")
     channel_results[CHANNEL_2_FULL_CHAIN_PAIRED_GLOBAL] = {
         "triggered": bool(ch2_codes),
         "failure_codes": ch2_codes,
         "metrics": p_metrics,
+        "metric_values_by_field": p_metric_values_by_field,
         "thresholds": {
             "P_min": FULL_CHAIN_P_MIN,
             "P_over_A_min": FULL_CHAIN_PA_MIN,
             "P_over_B_min": FULL_CHAIN_PB_MIN,
             "I_over_P_min": FULL_CHAIN_IP_MIN,
         },
+        "metric_evidence_present": ch2_complete,
+        "no_hit": ch2_nohit["valid_true"],
+        "no_hit_supplied": ch2_nohit["supplied"],
+        "evidence_missing": "channel_2_evidence_missing_fail_closed" in ch2_codes,
+        "conflicting_duplicate_metric": ch2_conflicting_duplicate_metric,
     }
-    for code in ch2_codes:
-        add(code, f"channel 2: {code}")
-    # Channel 3: MMseqs2 Span B.
+    channel_results[CHANNEL_2_CANONICAL] = channel_results[
+        CHANNEL_2_FULL_CHAIN_PAIRED_GLOBAL
+    ]
+    add_codes(ch2_codes, "channel 2")
+
+    # ------------------------------------------------------------------
+    # Channel 3: local domain alignment (new mandatory schema) plus the
+    # legacy MMseqs2 Span B compatibility rule and code.
+    # ------------------------------------------------------------------
     ch3_codes: list[str] = []
-    nested_ch3 = _nested(candidate, "channel_3_mmseqs2_span_b")
-    if "mmseqs2_span_b" in candidate and isinstance(
-        candidate.get("mmseqs2_span_b"), Mapping
-    ):
-        nested_ch3 = candidate["mmseqs2_span_b"]
-    present_f, fident = _metric(
-        candidate, "channel_3_mmseqs2_span_b", ("fident", "mmseqs2_fident")
+    ch3_nested_keys = (
+        CHANNEL_3_LOCAL_DOMAIN_ALIGNMENT,
+        "local_domain_alignment",
+        CHANNEL_3_MMSEQS2_SPAN_B,
+        "mmseqs2_span_b",
+        "channel_3",
     )
-    present_q, qcov = _metric(
+    ch3_nohit = _no_hit_state(candidate, 3, ch3_nested_keys)
+    if ch3_nohit["has_invalid"]:
+        ch3_codes.append("channel_3_no_hit_invalid_fail_closed")
+    if ch3_nohit["has_conflict"]:
+        ch3_codes.append(_no_hit_conflict_code(3))
+    ch3_local_nested_keys = (
+        CHANNEL_3_LOCAL_DOMAIN_ALIGNMENT,
+        "local_domain_alignment",
+        CHANNEL_3_MMSEQS2_SPAN_B,
+        "mmseqs2_span_b",
+        "channel_3",
+    )
+    local_id_entries = _metric_values_in(
         candidate,
-        "channel_3_mmseqs2_span_b",
+        ch3_local_nested_keys,
+        (
+            "local_alignment_identity",
+            "local_alignment_fident",
+            "local_domain_identity",
+            "local_domain_fident",
+            "local_fident",
+            "local_identity_fident",
+            "local_sequence_identity",
+            "local_alignment_identity_score",
+            "local_domain_sequence_identity",
+            "local_identity",
+            "local_high_identity_fident",
+            "fident",
+            "mmseqs2_fident",
+            "identity",
+            "sequence_identity",
+        ),
+    )
+    local_len_entries = _metric_values_in(
+        candidate,
+        ch3_local_nested_keys,
+        (
+            "local_alignment_length",
+            "local_domain_length",
+            "local_alignment_alnlen",
+            "local_domain_alnlen",
+            "local_alnlen",
+            "local_length",
+            "local_alignment_len",
+            "alignment_len",
+            "aln_length",
+            "local_high_identity_alnlen",
+            "alnlen",
+            "alignment_length",
+            "length",
+        ),
+    )
+    mm_f_entries = _metric_values_in(
+        candidate,
+        ch3_nested_keys,
+        ("fident", "mmseqs2_fident"),
+    )
+    mm_q_entries = _metric_values_in(
+        candidate,
+        ch3_nested_keys,
         ("qcov", "query_span_coverage", "mmseqs2_qcov"),
     )
-    present_t, tcov = _metric(
+    mm_t_entries = _metric_values_in(
         candidate,
-        "channel_3_mmseqs2_span_b",
+        ch3_nested_keys,
         ("tcov", "target_span_coverage", "mmseqs2_tcov"),
     )
-    if "mmseqs2_span_b" in candidate and isinstance(
-        candidate.get("mmseqs2_span_b"), Mapping
-    ) and nested_ch3:
-        present_f = "fident" in nested_ch3
-        fident = nested_ch3.get("fident")
-        present_q = "qcov" in nested_ch3
-        qcov = nested_ch3.get("qcov")
-        present_t = "tcov" in nested_ch3
-        tcov = nested_ch3.get("tcov")
-    if present_q or present_t or (
-        present_f and ("mmseqs2_span_b" in candidate or nested_ch3)
+    ch3_conflicting_duplicate_metric = False
+    for entries in (
+        local_id_entries,
+        local_len_entries,
+        mm_f_entries,
+        mm_q_entries,
+        mm_t_entries,
     ):
-        if not (present_f and present_q and present_t):
-            ch3_codes.append("channel_3_metrics_missing_fail_closed")
-        elif not all(
-            _is_finite_number(v) and 0.0 <= float(v) <= 1.0
-            for v in (fident, qcov, tcov)
-        ):
+        if _entries_conflict(entries):
+            ch3_conflicting_duplicate_metric = True
+    if ch3_conflicting_duplicate_metric:
+        ch3_codes.append(_metric_conflict_code(3))
+    ch3_local_any = bool(local_id_entries or local_len_entries)
+    ch3_local_complete = bool(local_id_entries and local_len_entries)
+    ch3_metric_violation = False
+    valid_identity_vals: list[float] = []
+    valid_length_vals: list[float] = []
+    for _, value in local_id_entries:
+        if not _is_finite_number(value) or not (0.0 <= float(value) <= 1.0):
             ch3_codes.append("channel_3_invalid_metric_fail_closed")
-        elif float(fident) >= MMSEQS2_FIDENT_MIN and min(
-            float(qcov), float(tcov)
-        ) >= MMSEQS2_COVERAGE_MIN:
-            ch3_codes.append("mmseqs2_span_b_leakage_ge_threshold")
-    channel_results[CHANNEL_3_MMSEQS2_SPAN_B] = {
+            ch3_metric_violation = True
+        else:
+            valid_identity_vals.append(float(value))
+    for _, value in local_len_entries:
+        if not _is_finite_number(value) or float(value) < 0.0:
+            ch3_codes.append("channel_3_invalid_metric_fail_closed")
+            ch3_metric_violation = True
+        else:
+            valid_length_vals.append(float(value))
+    if valid_identity_vals and valid_length_vals and any(
+        identity >= LOCAL_FIDENT_MIN and length >= LOCAL_ALNLEN_MIN
+        for identity in valid_identity_vals
+        for length in valid_length_vals
+    ):
+        if "local_domain_alignment_leakage_ge_threshold" not in ch3_codes:
+            ch3_codes.append("local_domain_alignment_leakage_ge_threshold")
+        if "local_high_identity_domain_leakage_ge_threshold" not in ch3_codes:
+            ch3_codes.append("local_high_identity_domain_leakage_ge_threshold")
+        ch3_metric_violation = True
+    # Legacy MMseqs2 Span B rule (preserved for backward compatibility).
+    fident = mm_f_entries[0][1] if mm_f_entries else None
+    qcov = mm_q_entries[0][1] if mm_q_entries else None
+    tcov = mm_t_entries[0][1] if mm_t_entries else None
+    mm_nested_present = any(
+        isinstance(candidate.get(key), Mapping)
+        for key in (CHANNEL_3_MMSEQS2_SPAN_B, "mmseqs2_span_b")
+    )
+    mm_legacy_active = bool(
+        mm_q_entries
+        or mm_t_entries
+        or (mm_f_entries and mm_nested_present)
+    )
+    if mm_legacy_active:
+        if not (mm_f_entries and mm_q_entries and mm_t_entries):
+            ch3_codes.append("channel_3_metrics_missing_fail_closed")
+        else:
+            valid_mm_f: list[float] = []
+            valid_mm_q: list[float] = []
+            valid_mm_t: list[float] = []
+            for entries, target in (
+                (mm_f_entries, valid_mm_f),
+                (mm_q_entries, valid_mm_q),
+                (mm_t_entries, valid_mm_t),
+            ):
+                for _, value in entries:
+                    if not _is_finite_number(value) or not (
+                        0.0 <= float(value) <= 1.0
+                    ):
+                        if (
+                            "channel_3_invalid_metric_fail_closed"
+                            not in ch3_codes
+                        ):
+                            ch3_codes.append(
+                                "channel_3_invalid_metric_fail_closed"
+                            )
+                        ch3_metric_violation = True
+                    else:
+                        target.append(float(value))
+            if valid_mm_f and valid_mm_q and valid_mm_t:
+                for mf, mq, mt in itertools.product(
+                    valid_mm_f, valid_mm_q, valid_mm_t
+                ):
+                    if mf >= MMSEQS2_FIDENT_MIN and min(
+                        mq, mt
+                    ) >= MMSEQS2_COVERAGE_MIN:
+                        if (
+                            "mmseqs2_span_b_leakage_ge_threshold"
+                            not in ch3_codes
+                        ):
+                            ch3_codes.append(
+                                "mmseqs2_span_b_leakage_ge_threshold"
+                            )
+                        ch3_metric_violation = True
+    if ch3_nohit["valid_true"] and ch3_local_complete and ch3_metric_violation:
+        if (
+            "channel_3_no_hit_conflicts_with_hit_metric_fail_closed"
+            not in ch3_codes
+        ):
+            ch3_codes.append(
+                "channel_3_no_hit_conflicts_with_hit_metric_fail_closed"
+            )
+    if not ch3_local_complete:
+        if ch3_local_any:
+            if "channel_3_metrics_missing_fail_closed" not in ch3_codes:
+                ch3_codes.append("channel_3_metrics_missing_fail_closed")
+        if not ch3_nohit["valid_true"] or ch3_local_any:
+            if "channel_3_evidence_missing_fail_closed" not in ch3_codes:
+                ch3_codes.append("channel_3_evidence_missing_fail_closed")
+    channel_results[CHANNEL_3_LOCAL_DOMAIN_ALIGNMENT] = {
         "triggered": bool(ch3_codes),
         "failure_codes": ch3_codes,
         "metrics": {
+            "local_alignment_identity": valid_identity_vals[0]
+            if valid_identity_vals
+            else None,
+            "local_alignment_length": valid_length_vals[0]
+            if valid_length_vals
+            else None,
             "fident": float(fident) if _is_finite_number(fident) else None,
             "qcov": float(qcov) if _is_finite_number(qcov) else None,
             "tcov": float(tcov) if _is_finite_number(tcov) else None,
         },
         "thresholds": {
+            "local_identity_min": LOCAL_FIDENT_MIN,
+            "local_alnlen_min": LOCAL_ALNLEN_MIN,
             "fident_min": MMSEQS2_FIDENT_MIN,
             "min_coverage_min": MMSEQS2_COVERAGE_MIN,
         },
+        "metric_evidence_present": ch3_local_complete,
+        "no_hit": ch3_nohit["valid_true"],
+        "no_hit_supplied": ch3_nohit["supplied"],
+        "evidence_missing": "channel_3_evidence_missing_fail_closed" in ch3_codes,
+        "conflicting_duplicate_metric": ch3_conflicting_duplicate_metric,
     }
-    for code in ch3_codes:
-        add(code, f"channel 3: {code}")
-    # Channel 4: local high-identity domain.
+    channel_results[CHANNEL_3_MMSEQS2_SPAN_B] = channel_results[
+        CHANNEL_3_LOCAL_DOMAIN_ALIGNMENT
+    ]
+    add_codes(ch3_codes, "channel 3")
+
+    # ------------------------------------------------------------------
+    # Channel 4: binding-pocket similarity (new mandatory schema) plus
+    # the legacy binding-site gapped identity compatibility rule.
+    # ------------------------------------------------------------------
     ch4_codes: list[str] = []
-    nested_ch4 = _nested(candidate, "channel_4_local_high_identity_domain")
-    if "local_high_identity_domain" in candidate and isinstance(
-        candidate.get("local_high_identity_domain"), Mapping
-    ):
-        nested_ch4 = candidate["local_high_identity_domain"]
-    present_lf, local_fident = _metric(
+    ch4_nested_keys = (
+        CHANNEL_4_POCKET_SIMILARITY,
+        CHANNEL_4_LOCAL_HIGH_IDENTITY,
+        "pocket_similarity",
+        "local_high_identity_domain",
+        "channel_4",
+    )
+    ch4_nohit = _no_hit_state(candidate, 4, ch4_nested_keys)
+    if ch4_nohit["has_invalid"]:
+        ch4_codes.append("channel_4_no_hit_invalid_fail_closed")
+    if ch4_nohit["has_conflict"]:
+        ch4_codes.append(_no_hit_conflict_code(4))
+    pocket_entries = _metric_values_in(
         candidate,
-        "channel_4_local_high_identity_domain",
+        ch4_nested_keys,
         (
-            "local_fident",
-            "fident",
-            "local_identity_fident",
-            "local_high_identity_fident",
+            "pocket_similarity",
+            "pocket_identity",
+            "pocket_similarity_score",
+            "binding_pocket_similarity",
+            "binding_pocket_identity",
+            "binding_site_similarity",
+            "binding_site_identity",
+            "binding_pocket_score",
+            "pocket_identity_score",
+            "pocket_similarity_ratio",
+            "pocket_tanimoto",
+            "pocket_fident",
+            "pocket_similarity_max",
+            "binding_site_pocket_similarity",
+            "pocket_similarity_value",
+            "pocket_score",
+            "similarity",
+            "identity",
+            "score",
         ),
     )
-    present_aln, alnlen = _metric(
-        candidate,
-        "channel_4_local_high_identity_domain",
-        (
-            "alnlen",
-            "alignment_length",
-            "local_alnlen",
-            "local_alignment_length",
-        ),
-    )
-    if nested_ch4:
-        if "fident" in nested_ch4 or "local_fident" in nested_ch4:
-            present_lf = True
-            local_fident = nested_ch4.get("local_fident", nested_ch4.get("fident"))
-        if "alnlen" in nested_ch4 or "alignment_length" in nested_ch4:
-            present_aln = True
-            alnlen = nested_ch4.get("alnlen", nested_ch4.get("alignment_length"))
-    if present_aln or (present_lf and nested_ch4):
-        if not (present_lf and present_aln):
-            ch4_codes.append("channel_4_metrics_missing_fail_closed")
-        elif not all(
-            _is_finite_number(v) and float(v) >= 0.0
-            for v in (local_fident, alnlen)
-        ):
+    ch4_conflicting_duplicate_metric = _entries_conflict(pocket_entries)
+    if ch4_conflicting_duplicate_metric:
+        ch4_codes.append(_metric_conflict_code(4))
+    ch4_metric_violation = False
+    valid_pocket_vals: list[float] = []
+    for _, value in pocket_entries:
+        if not _is_finite_number(value) or not (0.0 <= float(value) <= 1.0):
             ch4_codes.append("channel_4_invalid_metric_fail_closed")
-        elif (
-            float(local_fident) >= LOCAL_FIDENT_MIN
-            and float(alnlen) >= LOCAL_ALNLEN_MIN
+            ch4_metric_violation = True
+        else:
+            valid_pocket_vals.append(float(value))
+            if float(value) >= POCKET_SIMILARITY_REJECT_GE:
+                if "pocket_similarity_leakage_ge_threshold" not in ch4_codes:
+                    ch4_codes.append("pocket_similarity_leakage_ge_threshold")
+                ch4_metric_violation = True
+    if ch4_nohit["valid_true"] and ch4_metric_violation:
+        if (
+            "channel_4_no_hit_conflicts_with_hit_metric_fail_closed"
+            not in ch4_codes
         ):
-            ch4_codes.append("local_high_identity_domain_leakage_ge_threshold")
-    channel_results[CHANNEL_4_LOCAL_HIGH_IDENTITY] = {
+            ch4_codes.append(
+                "channel_4_no_hit_conflicts_with_hit_metric_fail_closed"
+            )
+    if not pocket_entries and not ch4_nohit["valid_true"]:
+        ch4_codes.append("channel_4_evidence_missing_fail_closed")
+    # Legacy binding-site gapped identity rule/codes.
+    bs_entries = _metric_values_in(
+        candidate,
+        (
+            CHANNEL_5_BINDING_SITE_GAPPED,
+            "binding_site_gapped_identity",
+            "channel_5",
+        ),
+        (
+            "binding_site_gapped_identity",
+            "binding_site_gapped",
+            "gapped_identity",
+            "identity",
+        ),
+    )
+    bs_identity = bs_entries[0][1] if bs_entries else None
+    legacy_bs_codes: list[str] = []
+    if _entries_conflict(bs_entries):
+        legacy_bs_codes.append(_metric_conflict_code(5))
+    if bs_entries:
+        for _, bs_value in bs_entries:
+            if not _is_finite_number(bs_value) or not (
+                0.0 <= float(bs_value) <= 1.0
+            ):
+                if (
+                    "channel_5_invalid_metric_fail_closed"
+                    not in legacy_bs_codes
+                ):
+                    legacy_bs_codes.append(
+                        "channel_5_invalid_metric_fail_closed"
+                    )
+            elif float(bs_value) >= BINDING_SITE_GAPPED_IDENTITY_MIN:
+                if (
+                    "binding_site_gapped_identity_ge_threshold"
+                    not in legacy_bs_codes
+                ):
+                    legacy_bs_codes.append(
+                        "binding_site_gapped_identity_ge_threshold"
+                    )
+    channel_results[CHANNEL_4_POCKET_SIMILARITY] = {
         "triggered": bool(ch4_codes),
         "failure_codes": ch4_codes,
         "metrics": {
-            "fident": float(local_fident)
-            if _is_finite_number(local_fident)
-            else None,
-            "alnlen": float(alnlen) if _is_finite_number(alnlen) else None,
+            "pocket_similarity": valid_pocket_vals[0]
+            if valid_pocket_vals
+            else None
         },
-        "thresholds": {
-            "fident_min": LOCAL_FIDENT_MIN,
-            "alnlen_min": LOCAL_ALNLEN_MIN,
-        },
+        "thresholds": {"pocket_similarity_reject_ge": POCKET_SIMILARITY_REJECT_GE},
+        "metric_evidence_present": bool(pocket_entries),
+        "no_hit": ch4_nohit["valid_true"],
+        "no_hit_supplied": ch4_nohit["supplied"],
+        "evidence_missing": "channel_4_evidence_missing_fail_closed" in ch4_codes,
+        "conflicting_duplicate_metric": ch4_conflicting_duplicate_metric,
     }
-    for code in ch4_codes:
-        add(code, f"channel 4: {code}")
-    # Channel 5: binding-site gapped identity.
+    channel_results[CHANNEL_4_LOCAL_HIGH_IDENTITY] = channel_results[
+        CHANNEL_4_POCKET_SIMILARITY
+    ]
+    add_codes(ch4_codes, "channel 4")
+
+    # ------------------------------------------------------------------
+    # Channel 5: structure TM-score (new mandatory schema) plus legacy
+    # binding-site gapped identity compatibility codes.
+    # ------------------------------------------------------------------
     ch5_codes: list[str] = []
-    present_bs, bs_identity = _metric(
-        candidate,
-        "channel_5_binding_site_gapped_identity",
-        ("binding_site_gapped_identity", "binding_site_gapped"),
+    ch5_nested_keys = (
+        CHANNEL_5_STRUCTURE_TM_SCORE,
+        CHANNEL_5_BINDING_SITE_GAPPED,
+        "structure_tm_score",
+        "binding_site_gapped_identity",
+        "channel_5",
     )
-    nested_ch5 = _nested(candidate, "binding_site_gapped_identity")
-    if isinstance(bs_identity, Mapping):
-        nested_ch5 = bs_identity
-        bs_identity = nested_ch5.get("gapped_identity", nested_ch5.get("identity"))
-    if nested_ch5 and present_bs is False:
-        present_bs = True
-        bs_identity = nested_ch5.get(
-            "gapped_identity", nested_ch5.get("identity")
-        )
-    if present_bs:
-        if not _is_finite_number(bs_identity) or not (
-            0.0 <= float(bs_identity) <= 1.0
-        ):
+    ch5_nohit = _no_hit_state(candidate, 5, ch5_nested_keys)
+    if ch5_nohit["has_invalid"]:
+        ch5_codes.append("channel_5_no_hit_invalid_fail_closed")
+    if ch5_nohit["has_conflict"]:
+        ch5_codes.append(_no_hit_conflict_code(5))
+    tm_entries = _metric_values_in(
+        candidate,
+        ch5_nested_keys,
+        (
+            "tm_score",
+            "structure_tm_score",
+            "structural_tm_score",
+            "max_tm_score",
+            "tm_score_max",
+            "tm_score_value",
+            "structure_tm",
+            "tm_score_global",
+            "max_tm",
+            "tmscore",
+            "tm",
+            "score",
+            "value",
+        ),
+    )
+    ch5_conflicting_duplicate_metric = _entries_conflict(tm_entries)
+    if ch5_conflicting_duplicate_metric:
+        ch5_codes.append(_metric_conflict_code(5))
+    ch5_metric_violation = False
+    valid_tm_vals: list[float] = []
+    for _, value in tm_entries:
+        if not _is_finite_number(value) or not (0.0 <= float(value) <= 1.0):
             ch5_codes.append("channel_5_invalid_metric_fail_closed")
-        elif float(bs_identity) >= BINDING_SITE_GAPPED_IDENTITY_MIN:
-            ch5_codes.append("binding_site_gapped_identity_ge_threshold")
-    channel_results[CHANNEL_5_BINDING_SITE_GAPPED] = {
+            ch5_metric_violation = True
+        else:
+            valid_tm_vals.append(float(value))
+            if float(value) >= TM_SCORE_REJECT_GE:
+                if "structure_tm_score_leakage_ge_threshold" not in ch5_codes:
+                    ch5_codes.append("structure_tm_score_leakage_ge_threshold")
+                ch5_metric_violation = True
+    if ch5_nohit["valid_true"] and ch5_metric_violation:
+        if (
+            "channel_5_no_hit_conflicts_with_hit_metric_fail_closed"
+            not in ch5_codes
+        ):
+            ch5_codes.append(
+                "channel_5_no_hit_conflicts_with_hit_metric_fail_closed"
+            )
+    if not tm_entries and not ch5_nohit["valid_true"]:
+        ch5_codes.append("channel_5_evidence_missing_fail_closed")
+    ch5_codes.extend(legacy_bs_codes)
+    channel_results[CHANNEL_5_STRUCTURE_TM_SCORE] = {
         "triggered": bool(ch5_codes),
         "failure_codes": ch5_codes,
+        "tm_score": valid_tm_vals[0] if valid_tm_vals else None,
         "binding_site_gapped_identity": float(bs_identity)
         if _is_finite_number(bs_identity)
         else None,
         "thresholds": {
-            "binding_site_gapped_identity_min": BINDING_SITE_GAPPED_IDENTITY_MIN
+            "tm_score_reject_ge": TM_SCORE_REJECT_GE,
+            "binding_site_gapped_identity_min": BINDING_SITE_GAPPED_IDENTITY_MIN,
         },
+        "metric_evidence_present": bool(tm_entries),
+        "no_hit": ch5_nohit["valid_true"],
+        "no_hit_supplied": ch5_nohit["supplied"],
+        "evidence_missing": "channel_5_evidence_missing_fail_closed" in ch5_codes,
+        "conflicting_duplicate_metric": ch5_conflicting_duplicate_metric,
     }
-    for code in ch5_codes:
-        add(code, f"channel 5: {code}")
+    channel_results[CHANNEL_5_BINDING_SITE_GAPPED] = channel_results[
+        CHANNEL_5_STRUCTURE_TM_SCORE
+    ]
+    add_codes(ch5_codes, "channel 5")
+
     failures = sorted(dict.fromkeys(failures))
     accepted = len(failures) == 0
+    missing_evidence_channels = [
+        index
+        for index, code in enumerate(CHANNEL_EVIDENCE_MISSING_CODES, start=1)
+        if code in failures
+    ]
     channel_aliases = {
         "channel_1": channel_results[CHANNEL_1_EXACT_DUPLICATES],
         "channel_2": channel_results[CHANNEL_2_FULL_CHAIN_PAIRED_GLOBAL],
-        "channel_3": channel_results[CHANNEL_3_MMSEQS2_SPAN_B],
-        "channel_4": channel_results[CHANNEL_4_LOCAL_HIGH_IDENTITY],
-        "channel_5": channel_results[CHANNEL_5_BINDING_SITE_GAPPED],
+        "channel_3": channel_results[CHANNEL_3_LOCAL_DOMAIN_ALIGNMENT],
+        "channel_4": channel_results[CHANNEL_4_POCKET_SIMILARITY],
+        "channel_5": channel_results[CHANNEL_5_STRUCTURE_TM_SCORE],
     }
     return {
         "accepted": accepted,
@@ -770,7 +1299,11 @@ def audit_five_channel_leakage(
         "channels": channel_results,
         "channel_results": channel_results,
         **channel_aliases,
-        "five_stage_checklist": list(FIVE_STAGE_CHANNEL_NAMES),
+        "five_stage_checklist": list(CANONICAL_FIVE_STAGE_CHANNEL_NAMES),
+        "legacy_channel_names": list(FIVE_STAGE_CHANNEL_NAMES),
+        "channel_names": list(CANONICAL_FIVE_STAGE_CHANNEL_NAMES),
+        "missing_evidence_channels": missing_evidence_channels,
+        "all_channels_have_evidence": len(missing_evidence_channels) == 0,
     }
 
 
@@ -1665,6 +2198,15 @@ __all__ = [
     "R_FREE_MAX",
     "FORBIDDEN_EXPOSURE_TOKENS",
     "FIVE_STAGE_CHANNEL_NAMES",
+    "CANONICAL_FIVE_STAGE_CHANNEL_NAMES",
+    "CHANNEL_1_CANONICAL",
+    "CHANNEL_2_CANONICAL",
+    "CHANNEL_3_LOCAL_DOMAIN_ALIGNMENT",
+    "CHANNEL_4_POCKET_SIMILARITY",
+    "CHANNEL_5_STRUCTURE_TM_SCORE",
+    "CHANNEL_EVIDENCE_MISSING_CODES",
+    "POCKET_SIMILARITY_REJECT_GE",
+    "TM_SCORE_REJECT_GE",
     "EXPOSURE_STATES",
     "LEDGER_REQUIRED_FIELDS",
     "TARGET_CLUSTERS",

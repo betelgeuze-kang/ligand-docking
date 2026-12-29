@@ -706,7 +706,7 @@ def test_s281_astra02_trigger_a_no_valid_candidates():
     # validity_gate_passed=False with no v also forces no_valid_candidates
     res2 = stats.aggregate_cluster_outcomes({
         "pose_score_top5": {"c1": {"validity_gate_passed": False, "r4_error": True}}})
-    assert res2["r02_failure_reasons"] == ["no_valid_candidates"]
+    assert res2["r02_failure_reasons"] == ["no_valid_candidates", "coverage_partial"]
     assert res2["partial_with_failures"] is True
     assert res2["raw_state_table"]["pose_score_top5"]["counts"]["FAILURE"] == 1
 
@@ -727,11 +727,16 @@ def test_s281_astra02_trigger_b_candidate_pool_shortfall():
     # eligible_count defaults to v; v < top_k triggers shortfall; v == top_k is normal
     res2 = stats.aggregate_cluster_outcomes(
         {"pose_score_top5": {"c1": {"v": 4, "success": True}}})
-    assert res2["r02_failure_reasons"] == ["candidate_pool_shortfall"]
+    assert res2["r02_failure_reasons"] == ["candidate_pool_shortfall", "coverage_partial"]
     res3 = stats.aggregate_cluster_outcomes(
         {"pose_score_top5": {"c1": {"v": 5, "success": True}}})
-    assert res3["r02_failure_reasons"] == []
-    assert res3["partial_with_failures"] is False
+    assert res3["r02_failure_reasons"] == ["coverage_partial"]
+    assert res3["partial_with_failures"] is True
+    res4 = stats.aggregate_cluster_outcomes(
+        {"baseline_top5": {"c1": {"v": 5, "success": False}},
+         "pose_score_top5": {"c1": {"v": 5, "success": True}}})
+    assert res4["r02_failure_reasons"] == []
+    assert res4["partial_with_failures"] is False
 
 
 def test_s281_astra02_trigger_c_coverage_partial_unavailable():
@@ -755,7 +760,9 @@ def test_s281_astra02_trigger_c_coverage_partial_unavailable():
         unit = res["raw_state_table"]["pose_score_top5"]["unit_classifications"]["c1"]
         assert unit["outcome"] == "UNKNOWN" and unit["r02_tier"] == stats.TIER2
         assert unit["r02_failure_reasons"] == [expected_reason]
-        assert res["r02_failure_reasons"] == [expected_reason]
+        expected_agg = (["coverage_partial", expected_reason]
+                        if expected_reason == "coverage_unavailable" else [expected_reason])
+        assert res["r02_failure_reasons"] == expected_agg
         assert res["partial_with_failures"] is True
         assert res["confirmatory_test_eligible"] is False
 
@@ -886,22 +893,25 @@ def test_s282_astra01_no_early_return_combined_r02_counterexamples():
             "top_k": 5,
             "coverage_status": "complete",
             "invalid_in_selection": True,
-        }, ["candidate_pool_shortfall", "coverage_partial", "invalid_pose_score"]),
+        }, ["candidate_pool_shortfall", "coverage_partial", "invalid_pose_score"],
+         ["candidate_pool_shortfall", "coverage_partial", "invalid_pose_score"]),
         ({"v": 0, "invalid_in_selection": True},
-         ["no_valid_candidates", "invalid_pose_score"]),
+         ["no_valid_candidates", "invalid_pose_score"],
+         ["no_valid_candidates", "coverage_partial", "invalid_pose_score"]),
         ({
             "coverage_status": "partial",
             "eligible_count": 3,
             "top_k": 5,
             "invalid_in_selection": True,
-        }, ["candidate_pool_shortfall", "coverage_partial", "invalid_pose_score"]),
+        }, ["candidate_pool_shortfall", "coverage_partial", "invalid_pose_score"],
+         ["candidate_pool_shortfall", "coverage_partial", "invalid_pose_score"]),
     ]
-    for record, expected_reasons in cases:
+    for record, expected_unit_reasons, expected_reasons in cases:
         res = stats.aggregate_cluster_outcomes(
             {"pose_score_top5": {"c1": record}},
             path="PATH_A_LOCK1_150", path_a_activation_approved=True)
         unit = res["raw_state_table"]["pose_score_top5"]["unit_classifications"]["c1"]
-        assert unit["r02_failure_reasons"] == expected_reasons
+        assert unit["r02_failure_reasons"] == expected_unit_reasons
         assert res["r02_failure_reasons"] == expected_reasons
         assert res["partial_with_failures"] is True
         assert res["fail_closed_stop"] is True
@@ -933,3 +943,180 @@ def test_s282_astra01_no_early_return_combined_r02_counterexamples():
             assert entry["holm_adjusted_p"] is None
             assert entry["rejected_at_alpha"] is False
             assert entry["test"] is None
+
+
+# --- PR664-CODEX-02: missing paired counterparts are incomplete coverage ---
+
+def test_pr664_codex02_missing_paired_counterpart_not_dropped():
+    for base_ids, pose_ids, missing_cid, expected_cons_base, expected_cons_pose in [
+        (range(101), range(100), "c100", 101, 100),
+        (range(100), range(101), "c100", 100, 101),
+    ]:
+        base = {f"c{i}": "SUCCESS" for i in base_ids}
+        pose = {f"c{i}": "SUCCESS" for i in pose_ids}
+        res = stats.aggregate_cluster_outcomes(
+            {"baseline_top5": base, "pose_score_top5": pose},
+            path="PATH_A_LOCK1_150", path_a_activation_approved=True)
+        assert res["missing_paired_counterpart_count"] == 1
+        assert res["missing_paired_counterpart_clusters"] == [missing_cid]
+        assert missing_cid in res["unknown_cluster_ids"]
+        assert res["partial_with_failures"] is True
+        assert "coverage_partial" in res["r02_failure_reasons"]
+        assert res["p2_primary_confirmatory_claim_blocked"] is True
+        assert res["confirmatory_test_eligible"] is False
+        assert res["confirmatory_claim_allowed"] is False
+        assert res["paired_unknown_count"] == 1
+        assert res["total_unknown_including_missing_counterparts"] == 1
+        assert res["total_unknown_count"] == 0  # per-variant raw counts preserved
+        assert res["raw_state_table"]["baseline_top5"]["success_count"] == expected_cons_base
+        assert res["raw_state_table"]["pose_score_top5"]["success_count"] == expected_cons_pose
+        assert len(res["primary_paired_differences"]) == 100
+        assert len(res["conservative_paired_differences"]) == 101
+        # Missing counterpart is treated as 0 in conservative diagnostics.
+        if missing_cid in base:
+            assert res["conservative_paired_differences"][missing_cid] == -1
+        else:
+            assert res["conservative_paired_differences"][missing_cid] == 1
+        # Passing flags to the unified hypothesis gate blocks confirmatory claim.
+        ev = stats.evaluate_annex_hypothesis_family(
+            [1] * 100, path="PATH_A_LOCK1_150", path_a_activation_approved=True,
+            partial_with_failures=res["partial_with_failures"],
+            r02_failure_reasons=res["r02_failure_reasons"],
+            fail_closed_stop=res["fail_closed_stop"])
+        assert ev["confirmatory_claim_allowed"] is False
+        assert ev["primary_gate_passed"] is False
+        assert ev["primary_rejected"] is False
+        assert ev["confirmatory_gate_checks"]["partial_with_failures_false"] is False
+
+
+def test_pr664_codex02_no_missing_counterpart_when_both_arms_complete():
+    rows = {"baseline_top5": {f"c{i}": "SUCCESS" for i in range(100)},
+            "pose_score_top5": {f"c{i}": "SUCCESS" for i in range(100)}}
+    res = stats.aggregate_cluster_outcomes(rows, path="PATH_A_LOCK1_150",
+                                           path_a_activation_approved=True)
+    assert res["missing_paired_counterpart_count"] == 0
+    assert res["missing_paired_counterpart_clusters"] == []
+    assert res["paired_unknown_count"] == 0
+    assert res["total_unknown_including_missing_counterparts"] == 0
+    assert res["partial_with_failures"] is False
+    assert res["r02_failure_reasons"] == []
+    assert res["confirmatory_test_eligible"] is True
+
+
+# --- PR664-CODEX-03: untestable confirmatory secondary retained in Holm family ---
+
+def test_pr664_codex03_untestable_secondary_retained_in_holm_family():
+    res = stats.evaluate_annex_hypothesis_family(
+        [1] * 100,
+        secondary_differences={"sec_a": [1] * 6 + [0] * 94, "sec_b": []},
+        path="PATH_A_LOCK1_150", path_a_activation_approved=True, alpha=0.05)
+    assert res["primary_gate_passed"] is True
+    assert res["confirmatory_claim_allowed"] is True
+    assert res["hierarchical_fixed_sequence"]["secondary_gate_run"] is True
+    sec_a = res["secondary_tests"]["sec_a"]
+    sec_b = res["secondary_tests"]["sec_b"]
+    assert sec_a["raw_p"] == 0.03125
+    assert sec_a["holm_adjusted_p"] == 0.0625
+    assert sec_a["adjusted_p_lt_alpha"] is False
+    assert sec_a["rejected_at_alpha"] is False
+    assert sec_a["status"] == "NOT_REJECTED"
+    assert sec_b["included_in_holm_confirmatory_family"] is True
+    assert sec_b["raw_p"] == 1.0
+    assert sec_b["conservative_holm_p"] == 1.0
+    assert sec_b["holm_adjusted_p"] == 1.0
+    assert sec_b["status"] == "NOT_TESTABLE"
+    assert sec_b["rejected_at_alpha"] is False
+    assert sec_b["delta_gt_zero"] is False
+    assert sec_b["test"] is None
+    # ANNEX_SEC_TOP1 empty without separate approval remains exploratory and
+    # must not inflate the confirmatory Holm family.
+    res2 = stats.evaluate_annex_hypothesis_family(
+        [1] * 100,
+        secondary_differences={"sec_a": [1] * 6 + [0] * 94,
+                               "ANNEX_SEC_TOP1": []},
+        path="PATH_A_LOCK1_150", path_a_activation_approved=True, alpha=0.05)
+    ann = res2["secondary_tests"]["ANNEX_SEC_TOP1"]
+    sa = res2["secondary_tests"]["sec_a"]
+    assert ann["status"] == "EXPLORATORY_ONLY_UNLESS_SEPARATELY_APPROVED"
+    assert ann["included_in_holm_confirmatory_family"] is False
+    assert ann["holm_adjusted_p"] is None
+    assert sa["holm_adjusted_p"] == 0.03125
+    assert sa["rejected_at_alpha"] is True
+    assert sa["status"] == "REJECTED"
+    # With separate approval the empty ANNEX_SEC_TOP1 enters the family as untestable.
+    res3 = stats.evaluate_annex_hypothesis_family(
+        [1] * 100,
+        secondary_differences={"sec_a": [1] * 6 + [0] * 94,
+                               "ANNEX_SEC_TOP1": []},
+        path="PATH_A_LOCK1_150", path_a_activation_approved=True, alpha=0.05,
+        sec_top1_separately_approved=True)
+    ann3 = res3["secondary_tests"]["ANNEX_SEC_TOP1"]
+    assert ann3["included_in_holm_confirmatory_family"] is True
+    assert ann3["status"] == "NOT_TESTABLE"
+    assert ann3["holm_adjusted_p"] == 1.0
+    assert ann3["raw_p"] == 1.0
+    assert res3["secondary_tests"]["sec_a"]["holm_adjusted_p"] == 0.0625
+    assert res3["secondary_tests"]["sec_a"]["rejected_at_alpha"] is False
+
+
+# --- S284-ASTRA-02: one primary arm completely absent keeps paired union ---
+
+def test_s284_astra02_single_primary_arm_absent_preserves_missing_denominator():
+    base = {f"b{i:03d}": "SUCCESS" for i in range(101)}
+    res_base_only = stats.aggregate_cluster_outcomes(
+        {"baseline_top5": base}, path="PATH_A_LOCK1_150",
+        path_a_activation_approved=True)
+    assert res_base_only["paired_union_cluster_count"] == 101
+    assert res_base_only["missing_paired_counterpart_count"] == 101
+    assert res_base_only["missing_paired_counterpart_clusters"] == sorted(base)
+    assert sorted(res_base_only["unknown_cluster_ids"]) == sorted(base)
+    assert res_base_only["paired_unknown_count"] == 101
+    assert res_base_only["total_unknown_including_missing_counterparts"] == 101
+    assert res_base_only["r02_failure_reasons"] == ["coverage_partial"]
+    assert res_base_only["partial_with_failures"] is True
+    assert res_base_only["p2_primary_confirmatory_claim_blocked"] is True
+    assert res_base_only["confirmatory_test_eligible"] is False
+    assert res_base_only["confirmatory_claim_allowed"] is False
+    assert res_base_only["primary_paired_differences"] == {}
+    assert len(res_base_only["conservative_paired_differences"]) == 101
+    assert all(v == -1 for v in res_base_only["conservative_paired_differences"].values())
+
+    pose = {f"p{i:03d}": "SUCCESS" for i in range(100)}
+    res_pose_only = stats.aggregate_cluster_outcomes(
+        {"pose_score_top5": pose}, path="PATH_A_LOCK1_150",
+        path_a_activation_approved=True)
+    assert res_pose_only["paired_union_cluster_count"] == 100
+    assert res_pose_only["missing_paired_counterpart_count"] == 100
+    assert res_pose_only["missing_paired_counterpart_clusters"] == sorted(pose)
+    assert sorted(res_pose_only["unknown_cluster_ids"]) == sorted(pose)
+    assert res_pose_only["paired_unknown_count"] == 100
+    assert res_pose_only["total_unknown_including_missing_counterparts"] == 100
+    assert res_pose_only["r02_failure_reasons"] == ["coverage_partial"]
+    assert res_pose_only["partial_with_failures"] is True
+    assert res_pose_only["p2_primary_confirmatory_claim_blocked"] is True
+    assert res_pose_only["confirmatory_test_eligible"] is False
+    assert res_pose_only["confirmatory_claim_allowed"] is False
+    assert res_pose_only["primary_paired_differences"] == {}
+    assert len(res_pose_only["conservative_paired_differences"]) == 100
+    assert all(v == 1 for v in res_pose_only["conservative_paired_differences"].values())
+
+    # Explicitly empty pose mapping with 101 baseline records.
+    res_empty_pose = stats.aggregate_cluster_outcomes(
+        {"baseline_top5": base, "pose_score_top5": {}},
+        path="PATH_A_LOCK1_150", path_a_activation_approved=True)
+    assert res_empty_pose["paired_union_cluster_count"] == 101
+    assert res_empty_pose["missing_paired_counterpart_count"] == 101
+    assert res_empty_pose["r02_failure_reasons"] == ["coverage_partial"]
+    assert res_empty_pose["partial_with_failures"] is True
+    assert res_empty_pose["confirmatory_test_eligible"] is False
+    assert len(res_empty_pose["conservative_paired_differences"]) == 101
+
+    # Flags propagate to the unified hypothesis gate and block confirmatory claim.
+    ev = stats.evaluate_annex_hypothesis_family(
+        [1] * 100, path="PATH_A_LOCK1_150", path_a_activation_approved=True,
+        partial_with_failures=res_pose_only["partial_with_failures"],
+        r02_failure_reasons=res_pose_only["r02_failure_reasons"],
+        fail_closed_stop=res_pose_only["fail_closed_stop"])
+    assert ev["confirmatory_claim_allowed"] is False
+    assert ev["primary_gate_passed"] is False
+    assert ev["confirmatory_gate_checks"]["partial_with_failures_false"] is False

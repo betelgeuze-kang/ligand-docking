@@ -256,6 +256,11 @@ def _is_strict_int(value: Any) -> bool:
     return type(value) is int
 
 
+def _normalize_element(value: Any) -> str:
+    """Single centralized element normalization: strip whitespace and uppercase."""
+    return str(value).strip().upper()
+
+
 def _canonical_json_sha256(obj: Any) -> str:
     text = json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -364,7 +369,7 @@ def _parse_pdb_atom_line(line: Any, index: int) -> dict[str, Any]:
         insertion_code = line[26:27].strip()
         occupancy_text = line[54:60].strip()
         occupancy = float(occupancy_text) if occupancy_text else 1.0
-        element = line[76:78].strip().upper()
+        element = _normalize_element(line[76:78])
     except (ValueError, IndexError) as exc:
         raise IntakeGateFailure(
             "INTAKE_MALFORMED_PDB_RECORD",
@@ -375,7 +380,7 @@ def _parse_pdb_atom_line(line: Any, index: int) -> dict[str, Any]:
         _fail("INTAKE_MALFORMED_PDB_RECORD", check, f"empty atom or residue name at record {index}")
     if not element:
         letters = "".join(ch for ch in atom_name if ch.isalpha())
-        element = letters[0].upper() if letters else ""
+        element = _normalize_element(letters[0]) if letters else ""
     if not element:
         _fail("INTAKE_MALFORMED_PDB_RECORD", check, f"missing element at record {index}")
     if not all(_is_finite_number(value) for value in (x, y, z, occupancy)):
@@ -475,7 +480,7 @@ def select_receptor_heavy_atoms(records: Any) -> dict[str, Any]:
         selected.append(chosen)
         label = chosen["altloc"] if chosen["altloc"].strip() else " "
         altloc_counts[label] = altloc_counts.get(label, 0) + 1
-    heavy = [atom for atom in selected if atom["element"] != "H"]
+    heavy = [atom for atom in selected if _normalize_element(atom["element"]) != "H"]
     if not heavy:
         _fail(
             "INTAKE_MALFORMED_PDB_RECORD",
@@ -507,14 +512,14 @@ def _validate_ligand_atoms_and_coordinates(package: Mapping[str, Any]) -> tuple[
                 f"ligand atom {index} is not a mapping",
             )
         element = atom.get("element")
-        if not isinstance(element, str) or not element.strip():
+        if not isinstance(element, str) or not _normalize_element(element):
             _fail(
                 "INTAKE_ELEMENT_ORDER_MISMATCH",
                 "RCPT-07_element_order_match",
                 f"blank or missing ligand element at atom {index}",
             )
-        elements.append(element.strip().upper())
-    heavy_indices = [index for index, element in enumerate(elements) if element != "H"]
+        elements.append(_normalize_element(element))
+    heavy_indices = [index for index, element in enumerate(elements) if _normalize_element(element) != "H"]
     if len(heavy_indices) < 2:
         _fail(
             "INTAKE_MALFORMED_LIGAND_RECORD",
@@ -528,7 +533,7 @@ def _validate_ligand_atoms_and_coordinates(package: Mapping[str, Any]) -> tuple[
             "RCPT-07_element_order_match",
             "ligand_element_order length does not match ligand_atoms",
         )
-    normalized_order = [str(element).strip().upper() for element in element_order]
+    normalized_order = [_normalize_element(element) for element in element_order]
     if normalized_order != elements:
         _fail(
             "INTAKE_ELEMENT_ORDER_MISMATCH",
@@ -834,8 +839,19 @@ def validate_selected_candidate_ids(
     return selected
 
 
-def _validate_geometry_descriptor(coords: Sequence[tuple[float, float, float]], receptor_heavy: Sequence[Mapping[str, Any]], ligand_atoms: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    heavy_indices = [index for index, atom in enumerate(ligand_atoms) if str(atom["element"]).upper() != "H"]
+def _validate_geometry_descriptor(
+    coords: Sequence[tuple[float, float, float]],
+    receptor_heavy: Sequence[Mapping[str, Any]],
+    ligand_atoms: Sequence[Mapping[str, Any]],
+    normalized_elements: Sequence[str] | None = None,
+) -> dict[str, Any]:
+    if normalized_elements is None:
+        elements = [_normalize_element(atom.get("element", "")) for atom in ligand_atoms]
+    else:
+        elements = [_normalize_element(element) for element in normalized_elements]
+    if len(elements) != len(coords):
+        raise GeometryControlError("INVALID_CANDIDATE_PAYLOAD", "normalized element/coordinate count mismatch")
+    heavy_indices = [index for index, element in enumerate(elements) if _normalize_element(element) != "H"]
     min_distance = math.inf
     counts = {"lt_2_0": 0, "lt_2_5": 0, "lt_3_0": 0, "le_4_0": 0}
     contact_pair_count = 0
@@ -881,8 +897,8 @@ def _build_representative_geometry_record(
     pdb_diff: float,
     sdf_diff: float,
 ) -> dict[str, Any]:
-    geometry = _validate_geometry_descriptor(coordinates, receptor_heavy, ligand_atoms)
-    heavy_count = len([element for element in elements if element != "H"])
+    geometry = _validate_geometry_descriptor(coordinates, receptor_heavy, ligand_atoms, elements)
+    heavy_count = len([element for element in elements if _normalize_element(element) != "H"])
     record = {
         "cluster_id": package["cluster_id"],
         "representative_pdb_id": package["representative_pdb_id"],
@@ -901,6 +917,7 @@ def _build_representative_geometry_record(
         "pair_count_lt_2_5": geometry["pair_count_lt_2_5"],
         "pair_count_lt_3_0": geometry["pair_count_lt_3_0"],
         "pair_count_le_4_0": geometry["pair_count_le_4_0"],
+        "contact_pair_count_le_4_0": geometry["contact_pair_count_le_4_0"],
         "contact_residue_count_le_4_0": geometry["contact_residue_count_le_4_0"],
         "lig_rec_min_distance_A": geometry["lig_rec_min_distance_A"],
         "contact_residue_keys": geometry["contact_residue_keys"],
@@ -1276,14 +1293,14 @@ def _heavy_atom_coordinates(candidate: Mapping[str, Any]) -> list[tuple[float, f
             raise GeometryControlError("INVALID_CANDIDATE_PAYLOAD", "ligand_atoms length mismatch")
         heavy_indices = [
             index for index, atom in enumerate(ligand_atoms)
-            if not (isinstance(atom, Mapping) and str(atom.get("element", "")).upper() == "H")
+            if not (isinstance(atom, Mapping) and _normalize_element(atom.get("element", "")) == "H")
         ]
     elif elements is not None:
         if not isinstance(elements, list) or len(elements) != len(coords):
             raise GeometryControlError("INVALID_CANDIDATE_PAYLOAD", "elements length mismatch")
         heavy_indices = [
             index for index, element in enumerate(elements)
-            if str(element).upper() != "H"
+            if _normalize_element(element) != "H"
         ]
     else:
         heavy_indices = list(range(len(coords)))

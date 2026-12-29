@@ -62,6 +62,10 @@ def _eligible_leakage_candidate(**updates):
         "tcov": 0.10,
         "alnlen": 10,
         "binding_site_gapped_identity": 0.10,
+        "local_alignment_identity": 0.10,
+        "local_alignment_length": 10,
+        "pocket_similarity": 0.10,
+        "tm_score": 0.10,
     }
     candidate.update(updates)
     return candidate
@@ -173,16 +177,23 @@ def _ledger_entry(cluster_id, **updates):
     return entry
 
 
+def _preflight_cluster_ids():
+    return [f"e{i:03d}" for i in range(101)] + [
+        f"n{i:03d}" for i in range(49)
+    ]
+
+
 def _preflight_kwargs():
     existing = [f"e{i:03d}" for i in range(101)]
     new = [f"n{i:03d}" for i in range(49)]
+    all_ids = existing + new
     return {
         "candidate": _eligible_leakage_candidate(),
         "existing_clusters": existing,
         "new_candidates": new,
         "merge_edges": [],
-        "ledger_entries": [_ledger_entry("sealed_toy_001")],
-        "sealed_cluster_ids": ["sealed_toy_001"],
+        "exposure_ledger": [_ledger_entry(cid) for cid in all_ids],
+        "sealed_cluster_ids": list(all_ids),
         "path_b_exposed_cluster_ids": [],
         "geometry_package": _valid_geometry_package(),
         "checklist_evidence": copy.deepcopy(CHECKLIST_ALL_TRUE),
@@ -322,6 +333,14 @@ def test_path_a_preflight_happy_path_still_non_sealing_and_gates_preserved():
     assert result["pre_evaluation_recheck_ok"] is True
     assert result["pre_evaluation_non_exposure_recheck"]["recheck_passed"] is True
     assert result["pre_evaluation_non_exposure_recheck"]["scenario_2_fallback_triggered"] is False
+    assert result["population_recheck_binding_ok"] is True
+    binding = result["population_recheck_binding"]
+    assert binding["ok"] is True
+    assert binding["reclustered_population_count"] == 150
+    assert binding["rechecked_eligible_count"] == 150
+    assert binding["uncovered_reclustered_cluster_ids"] == []
+    assert binding["exposed_reclustered_cluster_ids"] == []
+    assert binding["contaminated_merged_components"] == []
     assert result["checklist_ok"] is True
     assert result["checklist"]["satisfied_count"] == 6
     assert result["geometry_intake_ok"] is True
@@ -369,7 +388,7 @@ def test_path_a_preflight_path_b_exposure_line117_disqualification_and_150_fallb
         path_a_reuse_eligible=False,
     )
     kwargs["sealed_cluster_ids"] = ["sealed_toy_001", "sealed_toy_002"]
-    kwargs["ledger_entries"] = [_ledger_entry("sealed_toy_001"), exposed]
+    kwargs["exposure_ledger"] = [_ledger_entry("sealed_toy_001"), exposed]
     result = harness.run_path_a_expansion_preflight(**kwargs)
     assert result["passed"] is False
     assert result["status"] == "FAIL_CLOSED"
@@ -467,11 +486,10 @@ def test_path_a_preflight_joint_reclustering_shortfall_fails():
 
 
 def test_s280_astra03_exposure_ledger_instance_copy_no_name_error_no_mutation():
-    clean = _ledger_entry("sealed_toy_001")
-    ledger = w2.ExposureAccessLedger.from_entries([clean])
+    entries = [_ledger_entry(cid) for cid in _preflight_cluster_ids()]
+    ledger = w2.ExposureAccessLedger.from_entries(entries)
     before = ledger.to_entries()
     kwargs = _preflight_kwargs()
-    kwargs["ledger_entries"] = None
     kwargs["exposure_ledger"] = ledger
     result = harness.run_path_a_expansion_preflight(**kwargs)
     assert result["passed"] is True
@@ -481,8 +499,8 @@ def test_s280_astra03_exposure_ledger_instance_copy_no_name_error_no_mutation():
 
 
 def test_s280_astra03_serialized_ledger_restores_all_post_states_losslessly():
-    entries = [
-        _ledger_entry("clean"),
+    counted_ids = _preflight_cluster_ids()
+    entries = [_ledger_entry(cid) for cid in counted_ids] + [
         _ledger_entry(
             "exposed",
             reference_access_event_id="evt-exposed",
@@ -502,8 +520,8 @@ def test_s280_astra03_serialized_ledger_restores_all_post_states_losslessly():
         ),
     ]
     kwargs = _preflight_kwargs()
-    kwargs["ledger_entries"] = copy.deepcopy(entries)
-    kwargs["sealed_cluster_ids"] = ["clean"]
+    kwargs["exposure_ledger"] = copy.deepcopy(entries)
+    kwargs["sealed_cluster_ids"] = list(counted_ids)
     ordered_entries = sorted(entries, key=lambda e: e["cluster_id"])
     clean_result = harness.run_path_a_expansion_preflight(**kwargs)
     assert clean_result["passed"] is True
@@ -516,7 +534,11 @@ def test_s280_astra03_serialized_ledger_restores_all_post_states_losslessly():
     assert by_id["legacy"]["post_path_b_status"] == "EXCLUDED_LEGACY"
     assert by_id["legacy"]["path_a_reuse_eligible"] is False
 
-    kwargs["sealed_cluster_ids"] = ["clean", "exposed", "tainted", "legacy"]
+    kwargs["sealed_cluster_ids"] = list(counted_ids) + [
+        "exposed",
+        "tainted",
+        "legacy",
+    ]
     tainted_result = harness.run_path_a_expansion_preflight(**kwargs)
     assert tainted_result["passed"] is False
     recheck = tainted_result["pre_evaluation_non_exposure_recheck"]
@@ -532,7 +554,7 @@ def test_s280_astra03_serialized_ledger_restores_all_post_states_losslessly():
 def test_s280_astra03_missing_sealed_cluster_not_auto_registered_scenario2():
     kwargs = _preflight_kwargs()
     kwargs["sealed_cluster_ids"] = ["sealed_toy_001", "ghost_cluster"]
-    kwargs["ledger_entries"] = [_ledger_entry("sealed_toy_001")]
+    kwargs["exposure_ledger"] = [_ledger_entry("sealed_toy_001")]
     result = harness.run_path_a_expansion_preflight(**kwargs)
     assert result["passed"] is False
     assert "PRE_EVALUATION_NON_EXPOSURE_RECHECK_FAILED" in result["failure_codes"]
@@ -1448,6 +1470,348 @@ def test_s282_astra01_exact_counterexample_propagates_fail_closed_stop():
     assert result["authorized_independent_evaluation_units"] == 0
     assert result["preserved_gates"]["G4"] == "BLOCKED"
     assert result["preserved_gates"]["R4.1"] == "BLOCKED"
+
+
+def test_pr664_codex01_empty_leakage_candidate_fails_preflight():
+    kwargs = _preflight_kwargs()
+    kwargs["leakage_candidate"] = {}
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert "FIVE_CHANNEL_LEAKAGE_FAILED" in result["failure_codes"]
+    assert result["leakage"]["all_accepted"] is False
+    leakage = result["leakage"]["results"][0]
+    assert leakage["accepted"] is False
+    assert leakage["status"] == "FAIL_CLOSED"
+    assert leakage["missing_evidence_channels"] == [1, 2, 3, 4, 5]
+    for channel in range(1, 6):
+        assert f"channel_{channel}_evidence_missing_fail_closed" in leakage[
+            "failure_codes"
+        ]
+    # Population binding fixture remains valid, isolating the leakage failure.
+    assert result["population_recheck_binding_ok"] is True
+
+
+def test_pr664_codex02_missing_paired_counterpart_blocks_confirmatory_claim():
+    baseline = {f"c{i:03d}": "NON_SUCCESS" for i in range(101)}
+    pose = {f"c{i:03d}": "SUCCESS" for i in range(100)}
+    result = harness.run_offline_annex_and_geometry_analysis(
+        target_runs=_small_target_runs("TOY_CODEX02"),
+        cluster_outcomes={
+            "baseline_top5": baseline,
+            "pose_score_top5": pose,
+        },
+        path="PATH_A_LOCK1_150",
+        path_a_activation_approved=True,
+    )
+    assert result["missing_paired_counterpart_count"] == 1
+    assert result["missing_paired_counterpart_clusters"] == ["c100"]
+    assert result["outcome_aggregation"][
+        "missing_paired_counterpart_count"
+    ] == 1
+    assert result["outcome_aggregation"][
+        "missing_paired_counterpart_clusters"
+    ] == ["c100"]
+    assert "coverage_partial" in result["r02_failure_reasons"]
+    assert "coverage_partial" in result["outcome_aggregation"][
+        "r02_failure_reasons"
+    ]
+    assert result["partial_with_failures"] is True
+    assert result["confirmatory_test_eligible"] is False
+    assert result["confirmatory_claim_allowed"] is False
+    hyp = result["hypothesis_family"]
+    assert hyp["partial_with_failures"] is True
+    assert hyp["missing_paired_counterpart_count"] == 1
+    assert hyp["status"] == "TESTED"
+    assert hyp["primary_outcome"] == "UNKNOWN"
+    assert hyp["primary_rejected"] is False
+    assert hyp["confirmatory_claim_allowed"] is False
+    assert hyp["confirmatory_gate_checks"][
+        "partial_with_failures_false"
+    ] is False
+    assert all(v is False for v in hyp["claim_flags"].values())
+    assert all(v is False for v in result["claim_flags"].values())
+
+
+def test_pr664_codex03_untestable_secondary_retained_in_holm_family():
+    result = harness.run_offline_annex_and_geometry_analysis(
+        target_runs=_small_target_runs("TOY_CODEX03"),
+        cluster_outcomes=_r02_rows(),
+        path="PATH_A_LOCK1_150",
+        path_a_activation_approved=True,
+        secondary_differences={
+            "sec_a": [1] * 6 + [0] * 94,
+            "sec_b": [],
+        },
+    )
+    hyp = result["hypothesis_family"]
+    assert hyp["status"] == "TESTED"
+    assert hyp["primary_gate_passed"] is True
+    assert hyp["hierarchical_fixed_sequence"]["secondary_gate_run"] is True
+    assert hyp["raw_w1_confirmatory_claim_allowed"] is True
+    assert hyp["confirmatory_claim_allowed"] is False
+    sec_a = hyp["secondary_tests"]["sec_a"]
+    sec_b = hyp["secondary_tests"]["sec_b"]
+    assert sec_a["raw_p"] == 0.03125
+    assert sec_a["holm_adjusted_p"] == 0.0625
+    assert sec_a["adjusted_p_lt_alpha"] is False
+    assert sec_a["rejected_at_alpha"] is False
+    assert sec_a["status"] == "NOT_REJECTED"
+    assert sec_b["status"] == "NOT_TESTABLE"
+    assert sec_b["raw_p"] == 1.0
+    assert sec_b["conservative_holm_p"] == 1.0
+    assert sec_b["holm_adjusted_p"] == 1.0
+    assert sec_b["rejected_at_alpha"] is False
+    assert sec_b["delta_gt_zero"] is False
+    assert sec_b["test"] is None
+    assert sec_b["included_in_holm_confirmatory_family"] is True
+    assert all(v is False for v in result["claim_flags"].values())
+
+
+def _padded_hydrogen_intake_package(element_value):
+    package = copy.deepcopy(_valid_geometry_package())
+    receptor_heavy_coords = [15.569, 21.601, -6.387]
+    package["coordinates"][3] = list(receptor_heavy_coords)
+    package["pdb_coordinates"][3] = list(receptor_heavy_coords)
+    package["sdf_coordinates"][3] = list(receptor_heavy_coords)
+    package["ligand_atoms"][3]["element"] = element_value
+    return package
+
+
+def test_pr664_codex04_padded_hydrogen_excluded_geometry_identical():
+    control = w3.evaluate_geometry_intake_package(
+        _padded_hydrogen_intake_package("H")
+    )
+    padded = w3.evaluate_geometry_intake_package(
+        _padded_hydrogen_intake_package(" H ")
+    )
+    assert control["status"] == "ADMITTED_NON_SEALING_AUDIT_PASS"
+    assert padded["status"] == "ADMITTED_NON_SEALING_AUDIT_PASS"
+    h_record = control["representative_geometry_record"]
+    padded_record = padded["representative_geometry_record"]
+    assert h_record["ligand_heavy_atom_count"] == 3
+    assert padded_record["ligand_heavy_atom_count"] == 3
+    assert padded_record["ligand_hydrogen_excluded_count"] == 1
+    assert (
+        padded_record["lig_rec_min_distance_A"]
+        == h_record["lig_rec_min_distance_A"]
+        > 1.0
+    )
+    assert (
+        padded_record["contact_pair_count_le_4_0"]
+        == h_record["contact_pair_count_le_4_0"]
+        == 0
+    )
+    assert padded_record == h_record
+
+
+def test_pr664_codex05_exact_counterexample_unrelated_sealed_cluster_fails_closed():
+    kwargs = _preflight_kwargs()
+    all_ids = _preflight_cluster_ids()
+    kwargs["exposure_ledger"] = [
+        _ledger_entry(cid) for cid in all_ids
+    ] + [_ledger_entry("sealed_toy_001")]
+    kwargs["sealed_cluster_ids"] = ["sealed_toy_001"]
+    kwargs["path_b_exposed_cluster_ids"] = list(all_ids)
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert "EXPOSURE_RECHECK_POPULATION_MISMATCH" in result["failure_codes"]
+    assert result["pre_evaluation_recheck_ok"] is True
+    assert result["pre_evaluation_non_exposure_recheck"][
+        "recheck_passed"
+    ] is True
+    binding = result["population_recheck_binding"]
+    assert binding["ok"] is False
+    assert binding["reclustered_population_count"] == 150
+    assert binding["rechecked_eligible_count"] == 1
+    assert set(binding["uncovered_reclustered_cluster_ids"]) == set(all_ids)
+    assert set(binding["exposed_reclustered_cluster_ids"]) == set(all_ids)
+    assert binding["contaminated_merged_components"] == []
+
+
+def test_pr664_codex05_one_unsealed_counted_cluster_fails_closed():
+    kwargs = _preflight_kwargs()
+    all_ids = _preflight_cluster_ids()
+    missing_id = all_ids[-1]
+    kwargs["sealed_cluster_ids"] = [
+        cid for cid in all_ids if cid != missing_id
+    ]
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert "EXPOSURE_RECHECK_POPULATION_MISMATCH" in result["failure_codes"]
+    assert result["pre_evaluation_recheck_ok"] is True
+    binding = result["population_recheck_binding"]
+    assert binding["ok"] is False
+    assert binding["reclustered_population_count"] == 150
+    assert binding["rechecked_eligible_count"] == 149
+    assert binding["uncovered_reclustered_cluster_ids"] == [missing_id]
+    assert binding["exposed_reclustered_cluster_ids"] == []
+    assert binding["contaminated_merged_components"] == []
+
+
+def test_pr664_codex05_exposed_member_of_merged_component_fails_closed():
+    kwargs = _preflight_kwargs()
+    existing = [f"e{i:03d}" for i in range(101)]
+    new = [f"n{i:03d}" for i in range(50)]
+    all_ids = existing + new
+    exposed_id = "n000"
+    entries = []
+    for cid in all_ids:
+        if cid == exposed_id:
+            entries.append(
+                _ledger_entry(
+                    cid,
+                    reference_access_event_id="evt-merged-exposed",
+                    post_path_b_status=w2.EXPOSURE_STATE_PATH_B,
+                    path_a_reuse_eligible=False,
+                )
+            )
+        else:
+            entries.append(_ledger_entry(cid))
+    kwargs["existing_clusters"] = existing
+    kwargs["new_candidates"] = new
+    kwargs["merge_edges"] = [("e000", exposed_id)]
+    kwargs["exposure_ledger"] = entries
+    kwargs["sealed_cluster_ids"] = list(all_ids)
+    kwargs["path_b_exposed_cluster_ids"] = [exposed_id]
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["joint_reclustering_ok"] is True
+    assert result["joint_reclustering"]["joint_total_clusters"] == 150
+    assert result["joint_reclustering"]["net_new_clusters"] == 49
+    assert "EXPOSURE_RECHECK_POPULATION_MISMATCH" in result["failure_codes"]
+    binding = result["population_recheck_binding"]
+    assert binding["ok"] is False
+    assert binding["reclustered_population_count"] == 151
+    assert binding["contaminated_merged_components"] == [
+        ["e000", "n000"]
+    ]
+    assert binding["exposed_reclustered_cluster_ids"] == [exposed_id]
+    assert binding["uncovered_reclustered_cluster_ids"] == [exposed_id]
+
+
+def test_s284_astra01_conflicting_channel2_duplicate_metrics_fails_preflight():
+    exact_candidate = {
+        "channel_1_no_hit": True,
+        "channel_2": {
+            "no_hit": True,
+            "P": 100,
+            "A": 100,
+            "B": 100,
+            "I": 10,
+        },
+        "P": 100,
+        "A": 100,
+        "B": 100,
+        "I": 40,
+        "channel_3_no_hit": True,
+        "channel_4_no_hit": True,
+        "channel_5_no_hit": True,
+    }
+    kwargs = _preflight_kwargs()
+    kwargs["leakage_candidate"] = exact_candidate
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert result["leakage"]["all_accepted"] is False
+    assert "FIVE_CHANNEL_LEAKAGE_FAILED" in result["failure_codes"]
+    leakage = result["leakage"]["results"][0]
+    assert leakage["accepted"] is False
+    assert leakage["status"] == "FAIL_CLOSED"
+    assert (
+        "channel_2_conflicting_duplicate_metric_fail_closed"
+        in leakage["failure_codes"]
+    )
+    assert (
+        "full_chain_paired_global_leakage_ge_threshold"
+        in leakage["failure_codes"]
+    )
+    assert (
+        "channel_2_no_hit_conflicts_with_hit_metric_fail_closed"
+        in leakage["failure_codes"]
+    )
+    channel = leakage["channels"]["channel_2_full_chain_paired_global"]
+    assert channel["triggered"] is True
+    assert channel["conflicting_duplicate_metric"] is True
+    assert channel["metric_values_by_field"]["I"] == [10, 40]
+    # Population binding fixture remains valid; failure is isolated to leakage.
+    assert result["population_recheck_binding_ok"] is True
+
+
+@pytest.mark.parametrize(
+    "outcomes,expected_missing,expected_ids",
+    [
+        (
+            {
+                "baseline_top5": {
+                    f"b{i:03d}": "SUCCESS" for i in range(101)
+                },
+                "pose_score_top5": {},
+            },
+            101,
+            [f"b{i:03d}" for i in range(101)],
+        ),
+        (
+            {
+                "baseline_top5": {},
+                "pose_score_top5": {
+                    f"p{i:03d}": "SUCCESS" for i in range(100)
+                },
+            },
+            100,
+            [f"p{i:03d}" for i in range(100)],
+        ),
+    ],
+)
+def test_s284_astra02_single_absent_primary_arm_e2e(
+    outcomes, expected_missing, expected_ids
+):
+    agg = w1.aggregate_cluster_outcomes(
+        copy.deepcopy(outcomes),
+        path="PATH_A_LOCK1_150",
+        path_a_activation_approved=True,
+    )
+    assert agg["paired_union_cluster_count"] == expected_missing
+    assert agg["missing_paired_counterpart_count"] == expected_missing
+    assert agg["missing_paired_counterpart_clusters"] == sorted(expected_ids)
+    assert "coverage_partial" in agg["r02_failure_reasons"]
+    assert agg["partial_with_failures"] is True
+    assert agg["confirmatory_test_eligible"] is False
+    assert agg["confirmatory_claim_allowed"] is False
+
+    result = harness.run_offline_annex_and_geometry_analysis(
+        target_runs=_small_target_runs("TOY_S284_ASTRA02"),
+        cluster_outcomes=outcomes,
+        path="PATH_A_LOCK1_150",
+        path_a_activation_approved=True,
+    )
+    assert result["missing_paired_counterpart_count"] == expected_missing
+    assert result["missing_paired_counterpart_clusters"] == sorted(
+        expected_ids
+    )
+    assert result["outcome_aggregation"][
+        "missing_paired_counterpart_count"
+    ] == expected_missing
+    assert result["outcome_aggregation"][
+        "missing_paired_counterpart_clusters"
+    ] == sorted(expected_ids)
+    assert "coverage_partial" in result["r02_failure_reasons"]
+    assert "coverage_partial" in result["outcome_aggregation"][
+        "r02_failure_reasons"
+    ]
+    assert result["partial_with_failures"] is True
+    assert result["confirmatory_test_eligible"] is False
+    assert result["confirmatory_claim_allowed"] is False
+    hyp = result["hypothesis_family"]
+    assert hyp["status"] == "NOT_TESTABLE"
+    assert hyp["primary_outcome"] == "UNKNOWN"
+    assert hyp["primary_rejected"] is False
+    assert hyp["partial_with_failures"] is True
+    assert hyp["missing_paired_counterpart_count"] == expected_missing
+    assert hyp["confirmatory_claim_allowed"] is False
+    assert all(v is False for v in hyp["claim_flags"].values())
+    assert all(v is False for v in result["claim_flags"].values())
 
 
 def test_stage28_hygiene_stdlib_only_no_local_home_paths_no_trailing_whitespace():

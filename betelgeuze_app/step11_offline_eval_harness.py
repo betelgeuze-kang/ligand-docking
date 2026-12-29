@@ -170,6 +170,191 @@ def _candidate_rows(
     return result
 
 
+def _population_node_id_text(item: Any) -> str | None:
+    """Normalize a reclustering/exposure identifier to a stable string ID."""
+    if isinstance(item, Mapping):
+        for key in ("candidate_id", "cluster_id", "id", "node_id"):
+            value = item.get(key)
+            if isinstance(value, (str, int)) and not isinstance(value, bool):
+                return str(value)
+        return None
+    if isinstance(item, (str, int)) and not isinstance(item, bool):
+        return str(item)
+    return None
+
+
+def _reclustering_component_members(
+    reclustering_result: Mapping[str, Any],
+) -> list[list[str]]:
+    """Extract every merged-component member list from clustering output."""
+    components: list[list[str]] = []
+    raw_components = reclustering_result.get("component_members", [])
+    if not isinstance(raw_components, Sequence) or isinstance(
+        raw_components, (str, bytes)
+    ):
+        return components
+    for entry in raw_components:
+        if isinstance(entry, Mapping):
+            raw_members = entry.get("members", [])
+        else:
+            raw_members = entry
+        if not isinstance(raw_members, Sequence) or isinstance(
+            raw_members, (str, bytes)
+        ):
+            continue
+        members = sorted(
+            {
+                node_id
+                for node_id in (
+                    _population_node_id_text(item) for item in raw_members
+                )
+                if node_id is not None
+            }
+        )
+        if members:
+            components.append(members)
+    return components
+
+
+def _population_recheck_binding(
+    *,
+    existing: Sequence[Any],
+    new_nodes: Sequence[Any],
+    reclustering_result: Mapping[str, Any],
+    recheck: Mapping[str, Any],
+    ledger_snapshot: Mapping[str, Any],
+    sealed_ids: Any,
+    exposed_ids: Any,
+    recheck_ok: bool,
+) -> dict[str, Any]:
+    """Bind the counted reclustering population to recheck-eligible IDs."""
+    components = _reclustering_component_members(reclustering_result)
+    population: set[str] = set()
+    for item in list(existing) + list(new_nodes):
+        node_id = _population_node_id_text(item)
+        if node_id is not None:
+            population.add(node_id)
+    for members in components:
+        population.update(members)
+    reclustered_population_ids = sorted(population)
+    merged_components = [
+        members for members in components if len(members) > 1
+    ]
+
+    ledger_entries: list[Mapping[str, Any]] = []
+    raw_entries = (
+        ledger_snapshot.get("entries", [])
+        if isinstance(ledger_snapshot, Mapping)
+        else []
+    )
+    if isinstance(raw_entries, Sequence) and not isinstance(
+        raw_entries, (str, bytes)
+    ):
+        ledger_entries = [
+            entry for entry in raw_entries if isinstance(entry, Mapping)
+        ]
+    ledger_by_id: dict[str, Mapping[str, Any]] = {}
+    ledger_ineligible_ids: set[str] = set()
+    for entry in ledger_entries:
+        cid = _population_node_id_text(entry.get("cluster_id"))
+        if cid is None:
+            continue
+        ledger_by_id[cid] = entry
+        if entry.get("path_a_reuse_eligible") is False:
+            ledger_ineligible_ids.add(cid)
+
+    exposed_input_ids: set[str] = set()
+    for item in _as_list(exposed_ids):
+        cid = _population_node_id_text(item)
+        if cid is not None:
+            exposed_input_ids.add(cid)
+
+    disqualified_ids: set[str] = set()
+    for key in ("disqualified_cluster_ids", "disqualified_clusters"):
+        raw = recheck.get(key, [])
+        if isinstance(raw, Sequence) and not isinstance(raw, (str, bytes)):
+            for item in raw:
+                cid = _population_node_id_text(item)
+                if cid is not None:
+                    disqualified_ids.add(cid)
+    missing_ids: set[str] = set()
+    for key in ("missing_from_ledger_cluster_ids", "missing_ledger_clusters"):
+        raw = recheck.get(key, [])
+        if isinstance(raw, Sequence) and not isinstance(raw, (str, bytes)):
+            for item in raw:
+                cid = _population_node_id_text(item)
+                if cid is not None:
+                    missing_ids.add(cid)
+
+    exposed_or_disqualified_ids = (
+        exposed_input_ids
+        | disqualified_ids
+        | missing_ids
+        | ledger_ineligible_ids
+    )
+
+    sealed_input_ids: list[str] = []
+    for item in _as_list(sealed_ids):
+        cid = _population_node_id_text(item)
+        if cid is not None:
+            sealed_input_ids.append(cid)
+    surviving_set: set[str] | None = None
+    for key in (
+        "surviving_eligible_clusters",
+        "surviving_independent_cluster_ids",
+    ):
+        raw = recheck.get(key)
+        if isinstance(raw, Sequence) and not isinstance(raw, (str, bytes)):
+            surviving_set = {
+                cid
+                for cid in (_population_node_id_text(item) for item in raw)
+                if cid is not None
+            }
+            break
+    rechecked_eligible_ids: set[str] = set()
+    for cid in sealed_input_ids:
+        if cid in exposed_or_disqualified_ids:
+            continue
+        if cid in disqualified_ids or cid in missing_ids:
+            continue
+        entry = ledger_by_id.get(cid)
+        if not isinstance(entry, Mapping):
+            continue
+        if entry.get("path_a_reuse_eligible") is not True:
+            continue
+        if surviving_set is not None and cid not in surviving_set:
+            continue
+        rechecked_eligible_ids.add(cid)
+
+    uncovered_ids = sorted(population - rechecked_eligible_ids)
+    exposed_ids_in_population = sorted(
+        population & exposed_or_disqualified_ids
+    )
+    contaminated_components = sorted(
+        [
+            members
+            for members in merged_components
+            if any(member in exposed_or_disqualified_ids for member in members)
+        ],
+        key=lambda members: members,
+    )
+    ok = bool(
+        reclustered_population_ids
+        and not uncovered_ids
+        and not exposed_ids_in_population
+        and not contaminated_components
+        and recheck_ok
+    )
+    return {
+        "ok": ok,
+        "reclustered_population_count": len(reclustered_population_ids),
+        "rechecked_eligible_count": len(rechecked_eligible_ids),
+        "uncovered_reclustered_cluster_ids": uncovered_ids,
+        "exposed_reclustered_cluster_ids": exposed_ids_in_population,
+        "contaminated_merged_components": contaminated_components,
+    }
+
+
 def run_path_a_expansion_preflight(
     *,
     candidate: Mapping[str, Any] | None = None,
@@ -384,6 +569,25 @@ def run_path_a_expansion_preflight(
             "Astra line-117 pre-evaluation non-exposure recheck failed or Scenario-2 fallback triggered"
         )
 
+    population_recheck_binding = _population_recheck_binding(
+        existing=existing,
+        new_nodes=new_nodes,
+        reclustering_result=reclustering_result,
+        recheck=recheck,
+        ledger_snapshot=ledger_snapshot if isinstance(ledger_snapshot, Mapping) else {},
+        sealed_ids=sealed_ids,
+        exposed_ids=exposed_ids,
+        recheck_ok=recheck_ok,
+    )
+    population_recheck_binding_ok = bool(population_recheck_binding["ok"])
+    if not population_recheck_binding_ok:
+        failure_codes.append("EXPOSURE_RECHECK_POPULATION_MISMATCH")
+        failure_reasons.append(
+            "counted reclustering population is not fully covered by the "
+            "non-exposure recheck eligible population or intersects "
+            "exposed/disqualified clusters or contaminated merged components"
+        )
+
     checklist = expansion_audit.evaluate_path_a_lock1_checklist(
         copy.deepcopy(dict(checklist_evidence or {}))
     )
@@ -496,6 +700,7 @@ def run_path_a_expansion_preflight(
         and leakage_ok
         and reclustering_ok
         and recheck_ok
+        and population_recheck_binding_ok
         and checklist_ok
         and geometry_ok
         and not live_requested
@@ -529,6 +734,8 @@ def run_path_a_expansion_preflight(
         "exposure_ledger": ledger_snapshot,
         "pre_evaluation_non_exposure_recheck": recheck,
         "pre_evaluation_recheck_ok": recheck_ok,
+        "population_recheck_binding": population_recheck_binding,
+        "population_recheck_binding_ok": population_recheck_binding_ok,
         "checklist": checklist,
         "checklist_ok": checklist_ok,
         "geometry_intake": {
@@ -1013,6 +1220,23 @@ def run_offline_annex_and_geometry_analysis(
     ordered_reasons = [reason for reason in reason_order if reason in reasons_acc]
     ordered_reasons.extend(sorted(reasons_acc - set(ordered_reasons)))
     r02_failure_reasons = ordered_reasons
+    missing_paired_clusters = outcome_aggregation.get(
+        "missing_paired_counterpart_clusters", []
+    )
+    if not isinstance(missing_paired_clusters, Sequence) or isinstance(
+        missing_paired_clusters, (str, bytes)
+    ):
+        missing_paired_clusters = []
+    missing_paired_clusters = [
+        str(item) for item in missing_paired_clusters
+    ]
+    raw_missing_count = outcome_aggregation.get(
+        "missing_paired_counterpart_count"
+    )
+    if type(raw_missing_count) is int and raw_missing_count >= 0:
+        missing_paired_counterpart_count = raw_missing_count
+    else:
+        missing_paired_counterpart_count = len(missing_paired_clusters)
     fail_closed_stop = bool(
         outcome_aggregation.get("fail_closed_stop") is True
         or outcome_aggregation.get("immediate_fail_closed_stop") is True
@@ -1020,6 +1244,7 @@ def run_offline_annex_and_geometry_analysis(
     partial_with_failures = bool(
         outcome_aggregation.get("partial_with_failures") is True
         or outcome_aggregation.get("total_unknown_count", 0) > 0
+        or missing_paired_counterpart_count > 0
         or bool(r02_failure_reasons)
         or fail_closed_stop
         or any(
@@ -1163,9 +1388,21 @@ def run_offline_annex_and_geometry_analysis(
     safe_aggregation["confirmatory_test_eligible"] = bool(
         confirmatory_test_eligible
     )
+    safe_aggregation["missing_paired_counterpart_count"] = int(
+        missing_paired_counterpart_count
+    )
+    safe_aggregation["missing_paired_counterpart_clusters"] = list(
+        missing_paired_clusters
+    )
     safe_hypothesis = _sanitize_result_claims(hypothesis_family)
     safe_hypothesis["confirmatory_test_eligible"] = bool(
         confirmatory_test_eligible
+    )
+    safe_hypothesis["missing_paired_counterpart_count"] = int(
+        missing_paired_counterpart_count
+    )
+    safe_hypothesis["missing_paired_counterpart_clusters"] = list(
+        missing_paired_clusters
     )
     preserved = build_preserved_gate_snapshot()
     return {
@@ -1176,6 +1413,12 @@ def run_offline_annex_and_geometry_analysis(
         "score_direction": annex_stats.SCORE_DIRECTION,
         "path": path,
         "partial_with_failures": partial_with_failures,
+        "missing_paired_counterpart_count": int(
+            missing_paired_counterpart_count
+        ),
+        "missing_paired_counterpart_clusters": list(
+            missing_paired_clusters
+        ),
         "r02_failure_reasons": list(r02_failure_reasons),
         "fail_closed_stop": bool(fail_closed_stop),
         "confirmatory_test_eligible": bool(confirmatory_test_eligible),
