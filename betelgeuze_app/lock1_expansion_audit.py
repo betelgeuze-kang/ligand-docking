@@ -610,9 +610,15 @@ def audit_five_channel_leakage(
     if ch1_nohit["has_conflict"]:
         ch1_codes.append(_no_hit_conflict_code(1))
     ch1_conflicting_duplicate_metric = False
-    pdb_set = {str(x) for x in known_pdb_ids} if known_pdb_ids is not None else set()
+    pdb_set = (
+        {str(x).strip().upper() for x in known_pdb_ids}
+        if known_pdb_ids is not None
+        else set()
+    )
     inchi_set = (
-        {str(x) for x in known_inchikeys} if known_inchikeys is not None else set()
+        {str(x).strip().upper() for x in known_inchikeys}
+        if known_inchikeys is not None
+        else set()
     )
     smiles_set = (
         {str(x) for x in known_canonical_smiles}
@@ -660,12 +666,26 @@ def audit_five_channel_leakage(
         ch1_nested_keys,
         ("canonical_smiles", "smiles", "ligand_canonical_smiles"),
     )
+    pdb_id_normalized_entries = [
+        (
+            alias,
+            value.strip().upper() if isinstance(value, str) else value,
+        )
+        for alias, value in pdb_id_entries
+    ]
+    inchikey_normalized_entries = [
+        (
+            alias,
+            value.strip().upper() if isinstance(value, str) else value,
+        )
+        for alias, value in inchikey_entries
+    ]
     for entries in (
         pdb_flag_entries,
         inchikey_flag_entries,
         smiles_flag_entries,
-        pdb_id_entries,
-        inchikey_entries,
+        pdb_id_normalized_entries,
+        inchikey_normalized_entries,
         smiles_entries,
     ):
         if _entries_conflict(entries):
@@ -677,7 +697,7 @@ def audit_five_channel_leakage(
         for _, value in pdb_flag_entries
     ) or any(
         isinstance(value, str) and value in pdb_set
-        for _, value in pdb_id_entries
+        for _, value in pdb_id_normalized_entries
     ):
         ch1_codes.append("exact_pdb_id_duplicate")
     if any(
@@ -685,7 +705,7 @@ def audit_five_channel_leakage(
         for _, value in inchikey_flag_entries
     ) or any(
         isinstance(value, str) and value in inchi_set
-        for _, value in inchikey_entries
+        for _, value in inchikey_normalized_entries
     ):
         ch1_codes.append("exact_inchikey_duplicate")
     if any(

@@ -164,6 +164,26 @@ def _valid_geometry_package():
     }
 
 
+def _geometry_package_for_new_id(cid):
+    package = copy.deepcopy(_valid_geometry_package())
+    package["package_id"] = f"synthetic_package_{cid}"
+    package["candidate_id"] = cid
+    package["pdb_id"] = cid
+    package["cluster_id"] = cid
+    package["representative_pdb_id"] = cid
+    package["cluster_member_pdb_ids"] = [cid, f"{cid}_X", f"{cid}_I"]
+    package["cluster_member_count"] = 3
+    package["ledger_rows"] = [
+        {"candidate_id": cid, "valid": True},
+        {"candidate_id": f"{cid}_X", "valid": True},
+        {"candidate_id": f"{cid}_I", "valid": False},
+    ]
+    package["invalid_candidate_ids"] = [f"{cid}_I"]
+    package["selected_candidate_ids"] = [cid]
+    package["observed_candidate_ids"] = [cid, f"{cid}_X", f"{cid}_I"]
+    return package
+
+
 def _ledger_entry(cluster_id, **updates):
     entry = {
         "cluster_id": cluster_id,
@@ -201,7 +221,9 @@ def _preflight_kwargs():
         "exposure_ledger": [_ledger_entry(cid) for cid in all_ids],
         "sealed_cluster_ids": list(all_ids),
         "path_b_exposed_cluster_ids": [],
-        "geometry_package": _valid_geometry_package(),
+        "geometry_packages": [
+            _geometry_package_for_new_id(cid) for cid in new
+        ],
         "checklist_evidence": copy.deepcopy(CHECKLIST_ALL_TRUE),
     }
 
@@ -360,6 +382,14 @@ def test_path_a_preflight_happy_path_still_non_sealing_and_gates_preserved():
     assert result["checklist_ok"] is True
     assert result["checklist"]["satisfied_count"] == 6
     assert result["geometry_intake_ok"] is True
+    geometry_binding = result["geometry_intake"][
+        "geometry_population_binding"
+    ]
+    assert geometry_binding["ok"] is True
+    assert geometry_binding["new_candidates_count"] == 49
+    assert geometry_binding["covered_geometry_new_count"] == 49
+    assert geometry_binding["uncovered_geometry_new_ids"] == []
+    assert result["geometry_population_binding_ok"] is True
     evaluation = result["geometry_intake"]["evaluations"][0]
     assert evaluation["status"] == "ADMITTED_NON_SEALING_AUDIT_PASS"
     assert evaluation["receipt"]["required_checks_evaluated"] == list(w3.REQUIRED_CHECKS_21)
@@ -465,7 +495,7 @@ def test_path_a_preflight_geometry_intake_failures_fail_preflight(
     kwargs = _preflight_kwargs()
     package = _valid_geometry_package()
     mutation(package)
-    kwargs["geometry_package"] = package
+    kwargs["geometry_packages"] = [package]
     result = harness.run_path_a_expansion_preflight(**kwargs)
     assert result["passed"] is False
     assert result["geometry_intake_ok"] is False
@@ -1243,6 +1273,7 @@ def test_s281_astra01_alpha_frozen_and_aggregate_never_authorizes_claim():
             {
                 "validity_gate_passed": True,
                 "v": 0,
+                "eligible_count": 0,
                 "r4_error": True,
                 "success": False,
             },
@@ -2086,6 +2117,202 @@ def test_s287_astra01_id_only_candidates_check_audit_row_alias_conflicts(
     assert audit_binding["uncovered_eligibility_new_ids"] == []
     assert audit_binding["uncovered_leakage_new_ids"] == []
     assert audit_binding["mismatched_new_node_metadata_ids"] == ["n000"]
+
+
+def test_pr664_codex07_unrelated_geometry_package_fails_closed():
+    kwargs = _preflight_kwargs()
+    kwargs["geometry_packages"] = [
+        _geometry_package_for_new_id("UNRELATED_001")
+    ]
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert "GEOMETRY_INTAKE_POPULATION_MISMATCH" in result["failure_codes"]
+    assert result["geometry_intake"]["all_accepted"] is False
+    assert result["geometry_intake"]["evaluations"][0]["accepted"] is True
+    binding = result["geometry_intake"]["geometry_population_binding"]
+    assert binding["ok"] is False
+    assert binding["new_candidates_count"] == 49
+    assert binding["covered_geometry_new_count"] == 0
+    assert binding["uncovered_geometry_new_ids"] == [
+        f"n{i:03d}" for i in range(49)
+    ]
+
+
+def test_pr664_codex07_partial_geometry_coverage_fails_closed():
+    kwargs = _preflight_kwargs()
+    kwargs["geometry_packages"] = kwargs["geometry_packages"][:-1]
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert "GEOMETRY_INTAKE_POPULATION_MISMATCH" in result["failure_codes"]
+    assert result["geometry_intake"]["all_accepted"] is False
+    binding = result["geometry_intake"]["geometry_population_binding"]
+    assert binding["ok"] is False
+    assert binding["new_candidates_count"] == 49
+    assert binding["covered_geometry_new_count"] == 48
+    assert binding["uncovered_geometry_new_ids"] == ["n048"]
+
+
+def test_pr664_codex08_ledger_derived_sealed_population_passes_and_exposure_fails():
+    kwargs = _preflight_kwargs()
+    kwargs.pop("sealed_cluster_ids", None)
+    kwargs.pop("sealed_eligible_cluster_ids", None)
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is True
+    assert result["status"] == "PASS"
+    assert result["failure_codes"] == []
+    assert result["pre_evaluation_recheck_ok"] is True
+    binding = result["population_recheck_binding"]
+    assert binding["ok"] is True
+    assert binding["rechecked_eligible_count"] == 150
+    assert binding["uncovered_reclustered_cluster_ids"] == []
+    assert binding["exposed_reclustered_cluster_ids"] == []
+
+    bad_kwargs = _preflight_kwargs()
+    bad_kwargs.pop("sealed_cluster_ids", None)
+    bad_kwargs.pop("sealed_eligible_cluster_ids", None)
+    entries = copy.deepcopy(bad_kwargs["exposure_ledger"])
+    for entry in entries:
+        if entry["cluster_id"] == "n000":
+            entry["reference_access_event_id"] = "evt-codex08-exposed"
+            entry["post_path_b_status"] = w2.EXPOSURE_STATE_PATH_B
+            entry["path_a_reuse_eligible"] = False
+    bad_kwargs["exposure_ledger"] = entries
+    bad = harness.run_path_a_expansion_preflight(**bad_kwargs)
+    assert bad["passed"] is False
+    assert bad["status"] == "FAIL_CLOSED"
+    assert bad["pre_evaluation_recheck_ok"] is False
+    bad_binding = bad["population_recheck_binding"]
+    assert bad_binding["ok"] is False
+    assert "n000" in bad_binding["uncovered_reclustered_cluster_ids"]
+    assert "n000" in bad_binding["exposed_reclustered_cluster_ids"]
+    assert "PRE_EVALUATION_NON_EXPOSURE_RECHECK_FAILED" in bad[
+        "failure_codes"
+    ]
+    assert "EXPOSURE_RECHECK_POPULATION_MISMATCH" in bad["failure_codes"]
+
+
+def test_pr664_codex09_zero_eligible_shortfall_blocks_confirmatory_claim():
+    pose = {f"c{i:02d}": "SUCCESS" for i in range(99)}
+    pose["c99"] = {"v": 5, "eligible_count": 0, "success": False}
+    outcomes = {
+        "baseline_top5": {
+            f"c{i:02d}": "NON_SUCCESS" for i in range(100)
+        },
+        "pose_score_top5": pose,
+    }
+    result = harness.run_offline_annex_and_geometry_analysis(
+        target_runs=_small_target_runs("TOY_CODEX09"),
+        cluster_outcomes=outcomes,
+        path="PATH_A_LOCK1_150",
+        path_a_activation_approved=True,
+    )
+    assert result["partial_with_failures"] is True
+    assert "candidate_pool_shortfall" in result["r02_failure_reasons"]
+    assert "candidate_pool_shortfall" in result["outcome_aggregation"][
+        "r02_failure_reasons"
+    ]
+    assert result["confirmatory_test_eligible"] is False
+    assert result["confirmatory_claim_allowed"] is False
+    hyp = result["hypothesis_family"]
+    assert hyp["partial_with_failures"] is True
+    assert hyp["confirmatory_gate_checks"][
+        "partial_with_failures_false"
+    ] is False
+    assert hyp["primary_gate_passed"] is False
+    assert hyp["confirmatory_claim_allowed"] is False
+    assert all(v is False for v in hyp["claim_flags"].values())
+    assert all(v is False for v in result["claim_flags"].values())
+
+
+def test_pr664_codex10_case_insensitive_pdb_id_duplicate_blocks_preflight():
+    kwargs = _preflight_kwargs()
+    leakage_rows = copy.deepcopy(kwargs["leakage_candidates"])
+    leakage_rows[0]["pdb_id"] = "1ABC"
+    kwargs["leakage_candidates"] = leakage_rows
+    kwargs["known_pdb_ids"] = ["1abc"]
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert result["leakage"]["all_accepted"] is False
+    leakage = result["leakage"]["results"][0]
+    assert leakage["accepted"] is False
+    assert "exact_pdb_id_duplicate" in leakage["failure_codes"]
+
+
+def test_s289_astra01_unvalidated_package_identity_keys_do_not_cover_missing_geometry():
+    kwargs = _preflight_kwargs()
+    packages = copy.deepcopy(kwargs["geometry_packages"])
+    packages = [
+        package
+        for package in packages
+        if package.get("candidate_id") != "n048"
+    ]
+    assert len(packages) == 48
+    unrelated = _geometry_package_for_new_id("UNRELATED_001")
+    unrelated["representative_id"] = "n048"
+    unrelated["cluster_representative_id"] = "n048"
+    packages.append(unrelated)
+    kwargs["geometry_packages"] = packages
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert "GEOMETRY_INTAKE_POPULATION_MISMATCH" in result["failure_codes"]
+    assert result["geometry_intake"]["all_accepted"] is False
+    binding = result["geometry_intake"]["geometry_population_binding"]
+    assert binding["ok"] is False
+    assert binding["new_candidates_count"] == 49
+    assert binding["covered_geometry_new_count"] == 48
+    assert "n048" in binding["uncovered_geometry_new_ids"]
+
+
+def test_s290_astra01_cluster_id_1to1_counterexample_fails_closed():
+    kwargs = _preflight_kwargs()
+    packages = copy.deepcopy(kwargs["geometry_packages"])
+    packages = [
+        package
+        for package in packages
+        if package.get("candidate_id") != "n048"
+    ]
+    assert len(packages) == 48
+    mutated = False
+    for package in packages:
+        if package.get("candidate_id") == "n047":
+            package["cluster_id"] = "n048"
+            assert package["representative_pdb_id"] == "n047"
+            mutated = True
+    assert mutated
+    kwargs["geometry_packages"] = packages
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert "GEOMETRY_INTAKE_POPULATION_MISMATCH" in result["failure_codes"]
+    assert result["geometry_intake"]["all_accepted"] is False
+    binding = result["geometry_intake"]["geometry_population_binding"]
+    assert binding["ok"] is False
+    assert binding["new_candidates_count"] == 49
+    assert binding["covered_geometry_new_count"] == 48
+    assert binding["uncovered_geometry_new_ids"] == ["n047"]
+    assert binding["duplicate_geometry_cluster_ids"] == []
+
+
+def test_s290_astra01_duplicate_geometry_cluster_ids_fail_closed():
+    kwargs = _preflight_kwargs()
+    packages = copy.deepcopy(kwargs["geometry_packages"])
+    packages.append(copy.deepcopy(packages[0]))
+    kwargs["geometry_packages"] = packages
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert "GEOMETRY_INTAKE_POPULATION_MISMATCH" in result["failure_codes"]
+    assert result["geometry_intake"]["all_accepted"] is False
+    binding = result["geometry_intake"]["geometry_population_binding"]
+    assert binding["ok"] is False
+    assert binding["new_candidates_count"] == 49
+    assert binding["covered_geometry_new_count"] == 49
+    assert binding["uncovered_geometry_new_ids"] == []
+    assert binding["duplicate_geometry_cluster_ids"] == ["n000"]
 
 
 def test_stage28_hygiene_stdlib_only_no_local_home_paths_no_trailing_whitespace():

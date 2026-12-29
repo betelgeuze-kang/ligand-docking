@@ -293,8 +293,17 @@ def _population_recheck_binding(
         | ledger_ineligible_ids
     )
 
+    if sealed_ids is None:
+        derived_sealed = recheck.get("sealed_eligible_clusters")
+        if not isinstance(derived_sealed, Sequence) or isinstance(
+            derived_sealed, (str, bytes)
+        ):
+            derived_sealed = recheck.get("sealed_eligible_cluster_ids", [])
+        sealed_source: Any = derived_sealed
+    else:
+        sealed_source = sealed_ids
     sealed_input_ids: list[str] = []
-    for item in _as_list(sealed_ids):
+    for item in _as_list(sealed_source):
         cid = _population_node_id_text(item)
         if cid is not None:
             sealed_input_ids.append(cid)
@@ -1089,6 +1098,37 @@ def _candidate_audit_binding(
     }
 
 
+def _geometry_receipt_cluster_id_state(
+    receipt: Mapping[str, Any],
+) -> tuple[str | None, str | None]:
+    """Read ONLY the single canonical cluster_id from a W3 receipt."""
+    values: list[str] = []
+    record = receipt.get("representative_geometry_record")
+    if isinstance(record, Mapping) and "cluster_id" in record:
+        value = record.get("cluster_id")
+        if not isinstance(value, str) or not value.strip():
+            return None, "invalid_cluster_id"
+        values.append(value.strip())
+    if "cluster_id" in receipt:
+        value = receipt.get("cluster_id")
+        if not isinstance(value, str) or not value.strip():
+            return None, "invalid_cluster_id"
+        values.append(value.strip())
+    if not values:
+        return None, "missing_cluster_id"
+    if len(set(values)) > 1:
+        return None, "conflicting_cluster_id"
+    return values[0], None
+
+
+def _geometry_validated_cluster_id(
+    receipt: Mapping[str, Any],
+) -> str | None:
+    """Return the single W3-validated canonical cluster_id (fail closed)."""
+    cluster_id, _issue = _geometry_receipt_cluster_id_state(receipt)
+    return cluster_id
+
+
 def run_path_a_expansion_preflight(
     *,
     candidate: Mapping[str, Any] | None = None,
@@ -1413,11 +1453,19 @@ def run_path_a_expansion_preflight(
                 and receipt.get("locked_v1_exists") is False
                 and receipt.get("real_execution_authorized") is False
             )
+            if passed_receipt:
+                validated_cluster_id, geometry_cluster_id_issue = (
+                    _geometry_receipt_cluster_id_state(receipt)
+                )
+            else:
+                validated_cluster_id, geometry_cluster_id_issue = None, None
             item = {
                 "package_index": index,
                 "status": receipt.get("status"),
                 "accepted": passed_receipt,
                 "receipt": receipt,
+                "validated_geometry_cluster_id": validated_cluster_id,
+                "geometry_cluster_id_issue": geometry_cluster_id_issue,
             }
             if not passed_receipt:
                 item.update(
@@ -1428,7 +1476,7 @@ def run_path_a_expansion_preflight(
                 )
                 geometry_failures.append(item)
             geometry_results.append(item)
-    geometry_ok = bool(
+    geometry_intake_ok = bool(
         packages
         and not geometry_failures
         and len(geometry_results) == len(packages)
@@ -1438,11 +1486,82 @@ def run_path_a_expansion_preflight(
             for item in geometry_results
         )
     )
-    if not geometry_ok:
+    if not geometry_intake_ok:
         failure_codes.append("W3_GEOMETRY_INTAKE_FAILED")
         failure_reasons.append(
             "one or more W3 21-check geometry intake packages failed or were missing"
         )
+
+    geometry_new_ids = sorted(
+        {
+            node_id
+            for node_id in (
+                _extract_new_node_identifier(item)[0] for item in new_nodes
+            )
+            if node_id is not None
+        }
+    )
+    geometry_cluster_id_counts: dict[str, int] = {}
+    invalid_geometry_cluster_id_package_indices: list[int] = []
+    for entry in geometry_results:
+        if not isinstance(entry, Mapping):
+            continue
+        if (
+            entry.get("accepted") is not True
+            or entry.get("status") != "ADMITTED_NON_SEALING_AUDIT_PASS"
+        ):
+            continue
+        issue = entry.get("geometry_cluster_id_issue")
+        cluster_id = entry.get("validated_geometry_cluster_id")
+        if issue is not None or not isinstance(cluster_id, str) or not cluster_id:
+            if isinstance(entry.get("package_index"), int):
+                invalid_geometry_cluster_id_package_indices.append(
+                    entry.get("package_index")
+                )
+            continue
+        geometry_cluster_id_counts[cluster_id] = (
+            geometry_cluster_id_counts.get(cluster_id, 0) + 1
+        )
+    duplicate_geometry_cluster_ids = sorted(
+        cluster_id
+        for cluster_id, count in geometry_cluster_id_counts.items()
+        if count > 1
+    )
+    covered_geometry_ids = set(geometry_cluster_id_counts)
+    uncovered_geometry_new_ids = sorted(
+        set(geometry_new_ids) - covered_geometry_ids
+    )
+    geometry_population_binding = {
+        "ok": bool(
+            geometry_new_ids
+            and geometry_results
+            and not geometry_failures
+            and not uncovered_geometry_new_ids
+            and not duplicate_geometry_cluster_ids
+            and not invalid_geometry_cluster_id_package_indices
+        ),
+        "new_candidates_count": len(geometry_new_ids),
+        "covered_geometry_new_count": len(
+            set(geometry_new_ids) & covered_geometry_ids
+        ),
+        "uncovered_geometry_new_ids": uncovered_geometry_new_ids,
+        "duplicate_geometry_cluster_ids": duplicate_geometry_cluster_ids,
+        "invalid_geometry_cluster_id_package_indices": (
+            invalid_geometry_cluster_id_package_indices
+        ),
+    }
+    geometry_population_binding_ok = bool(
+        geometry_population_binding["ok"]
+    )
+    if not geometry_population_binding_ok:
+        failure_codes.append("GEOMETRY_INTAKE_POPULATION_MISMATCH")
+        failure_reasons.append(
+            "accepted W3 geometry intake receipts do not strictly cover all "
+            "new reclustering candidate IDs"
+        )
+    geometry_ok = bool(
+        geometry_intake_ok and geometry_population_binding_ok
+    )
 
     if live_requested:
         failure_codes.append("LIVE_SEALING_REQUEST_PROHIBITED")
@@ -1502,8 +1621,12 @@ def run_path_a_expansion_preflight(
             "all_accepted": geometry_ok,
             "required_checks_count": len(geometry_intake.REQUIRED_CHECKS_21),
             "required_checks": list(geometry_intake.REQUIRED_CHECKS_21),
+            "geometry_population_binding": geometry_population_binding,
+            "geometry_population_binding_ok": geometry_population_binding_ok,
         },
         "geometry_intake_ok": geometry_ok,
+        "geometry_population_binding": geometry_population_binding,
+        "geometry_population_binding_ok": geometry_population_binding_ok,
         "preserved_gates": preserved,
         "non_execution_attestation": copy.deepcopy(NON_EXECUTION_ATTESTATION),
         "claim_flags": copy.deepcopy(CLAIM_FLAGS_ALL_FALSE),

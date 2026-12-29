@@ -1120,3 +1120,62 @@ def test_s284_astra02_single_primary_arm_absent_preserves_missing_denominator():
     assert ev["confirmatory_claim_allowed"] is False
     assert ev["primary_gate_passed"] is False
     assert ev["confirmatory_gate_checks"]["partial_with_failures_false"] is False
+
+
+# --- PR664-CODEX-09: zero eligible candidates count as candidate-pool shortfall ---
+
+def test_pr664_codex09_zero_eligible_with_positive_v_is_shortfall():
+    # Exact Codex counterexample: 100 paired Path-A outcomes, one pose record
+    # reports positive v with eligible_count=0 and success=False.
+    pose = {f"c{i}": "SUCCESS" for i in range(99)}
+    pose["c99"] = {"v": 5, "eligible_count": 0, "success": False}
+    rows = {"baseline_top5": {f"c{i}": "NON_SUCCESS" for i in range(100)},
+            "pose_score_top5": pose}
+    res = stats.aggregate_cluster_outcomes(rows, path="PATH_A_LOCK1_150",
+                                           path_a_activation_approved=True)
+    unit = res["raw_state_table"]["pose_score_top5"]["unit_classifications"]["c99"]
+    assert unit["r02_failure_reasons"] == ["candidate_pool_shortfall"]
+    assert "candidate_pool_shortfall" in res["r02_failure_reasons"]
+    assert res["partial_with_failures"] is True
+    assert res["confirmatory_test_eligible"] is False
+    assert res["confirmatory_claim_allowed"] is False
+    assert res["missing_paired_counterpart_count"] == 0
+    diffs = list(res["primary_paired_differences"].values())
+    ev = stats.evaluate_annex_hypothesis_family(
+        diffs, path="PATH_A_LOCK1_150", path_a_activation_approved=True,
+        partial_with_failures=res["partial_with_failures"],
+        r02_failure_reasons=res["r02_failure_reasons"],
+        fail_closed_stop=res["fail_closed_stop"])
+    assert ev["confirmatory_gate_checks"]["partial_with_failures_false"] is False
+    assert ev["primary_gate_passed"] is False
+    assert ev["confirmatory_claim_allowed"] is False
+    # Control: without the propagated failure flags the same data would pass.
+    control = stats.evaluate_annex_hypothesis_family(
+        diffs, path="PATH_A_LOCK1_150", path_a_activation_approved=True)
+    assert control["primary_gate_passed"] is True
+    assert control["confirmatory_claim_allowed"] is True
+
+
+def test_pr664_codex09_zero_eligible_without_v_and_contradictory_metadata():
+    res = stats.aggregate_cluster_outcomes({
+        "pose_score_top5": {"c1": {"eligible_count": 0, "top_k": 5,
+                                   "success": False}}})
+    unit = res["raw_state_table"]["pose_score_top5"]["unit_classifications"]["c1"]
+    assert unit["r02_failure_reasons"] == ["candidate_pool_shortfall"]
+    assert "candidate_pool_shortfall" in res["r02_failure_reasons"]
+    assert res["partial_with_failures"] is True
+    assert res["confirmatory_test_eligible"] is False
+    # v=0/eligible_count=0 is already no_valid_candidates; do not duplicate shortfall.
+    res_v0 = stats.aggregate_cluster_outcomes({
+        "baseline_top5": {"c1": "SUCCESS"},
+        "pose_score_top5": {"c1": {"v": 0, "eligible_count": 0, "success": False}}})
+    unit_v0 = res_v0["raw_state_table"]["pose_score_top5"]["unit_classifications"]["c1"]
+    assert unit_v0["r02_failure_reasons"] == ["no_valid_candidates"]
+    assert "candidate_pool_shortfall" not in res_v0["r02_failure_reasons"]
+    assert res_v0["partial_with_failures"] is True
+    # Contradictory eligible_count > v fails closed with INVALID_OUTCOME.
+    with pytest.raises(stats.AnnexStatsError) as ei:
+        stats.aggregate_cluster_outcomes({
+            "pose_score_top5": {"c1": {"v": 3, "eligible_count": 4,
+                                       "success": True}}})
+    assert ei.value.code == stats.INVALID_OUTCOME

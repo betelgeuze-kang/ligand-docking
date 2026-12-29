@@ -1395,3 +1395,87 @@ def test_s285_astra_n01_mapping_typed_scalar_metrics_fail_closed(
     assert res["accepted"] is False
     assert res["status"] != "LEAKAGE_FREE"
     assert expected_code in res["failure_codes"]
+
+
+def test_pr664_codex10_pdb_duplicate_case_insensitive_exact_counterexample():
+    res = audit.audit_five_channel_leakage(
+        safe_leakage_candidate(pdb_id="1ABC"),
+        known_pdb_ids={"1abc"},
+    )
+    assert res["accepted"] is False
+    assert res["status"] != "LEAKAGE_FREE"
+    assert "exact_pdb_id_duplicate" in res["failure_codes"]
+    channel_1 = res["channels"]["channel_1_exact_duplicates_and_ligand_overlap"]
+    assert channel_1["triggered"] is True
+    assert "exact_pdb_id_duplicate" in channel_1["failure_codes"]
+
+
+@pytest.mark.parametrize(
+    "candidate_pdb_id,known_pdb_id",
+    [
+        ("1abc", "1ABC"),
+        (" 1AbC ", "1ABC"),
+        ("1ABC", " 1aBc "),
+        (" 1AbC ", " 1aBc "),
+    ],
+)
+def test_pr664_codex10_pdb_duplicate_reverse_case_and_whitespace(
+    candidate_pdb_id, known_pdb_id
+):
+    res = audit.audit_five_channel_leakage(
+        safe_leakage_candidate(pdb_id=candidate_pdb_id),
+        known_pdb_ids={known_pdb_id},
+    )
+    assert res["accepted"] is False
+    assert "exact_pdb_id_duplicate" in res["failure_codes"]
+
+
+@pytest.mark.parametrize(
+    "candidate_inchikey,known_inchikey",
+    [
+        ("SAFE-INCHI-KEY", "safe-inchi-key"),
+        ("safe-inchi-key", "SAFE-INCHI-KEY"),
+        (" SafE-InChI-Key ", "safe-inchi-key"),
+    ],
+)
+def test_pr664_codex10_inchikey_duplicate_case_insensitive(
+    candidate_inchikey, known_inchikey
+):
+    res = audit.audit_five_channel_leakage(
+        safe_leakage_candidate(inchikey=candidate_inchikey),
+        known_inchikeys={known_inchikey},
+    )
+    assert res["accepted"] is False
+    assert res["status"] != "LEAKAGE_FREE"
+    assert "exact_inchikey_duplicate" in res["failure_codes"]
+
+
+def test_pr664_codex10_nested_candidate_pdb_id_case_insensitive():
+    candidate = safe_leakage_candidate()
+    candidate.pop("pdb_id")
+    candidate["channel_1"] = {"pdb_id": "1abc"}
+    res = audit.audit_five_channel_leakage(
+        candidate, known_pdb_ids={"1ABC"}
+    )
+    assert res["accepted"] is False
+    assert "exact_pdb_id_duplicate" in res["failure_codes"]
+
+
+def test_pr664_codex10_forbidden_token_case_insensitivity_consistent():
+    for token in ("4pci", "2Nj", " 4pci "):
+        eligibility = audit.audit_candidate_eligibility(
+            eligible_candidate(candidate_id=token)
+        )
+        assert eligibility["accepted"] is False
+        assert (
+            "forbidden_exposure_token_4pci_or_2nj"
+            in eligibility["failure_codes"]
+        )
+        leakage = audit.audit_five_channel_leakage(
+            safe_leakage_candidate(pdb_id=token)
+        )
+        assert leakage["accepted"] is False
+        assert (
+            "forbidden_exposure_token_4pci_or_2nj"
+            in leakage["failure_codes"]
+        )

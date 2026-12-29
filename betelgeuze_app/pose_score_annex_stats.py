@@ -360,6 +360,8 @@ def _classify_outcome(raw: Any) -> dict[str, Any]:
                 _fail(INVALID_OUTCOME, "eligible_count must be a non-negative integer")
         elif has_v:
             eligible_count = valid_count
+        if has_v and eligible_count is not None and eligible_count > valid_count:
+            _fail(INVALID_OUTCOME, "eligible_count cannot exceed valid_count/v")
         if "top_k" in raw:
             top_k = raw["top_k"]
             if not _is_int(top_k) or top_k < 1:
@@ -431,7 +433,8 @@ def _classify_outcome(raw: Any) -> dict[str, Any]:
                 _fail(INVALID_OUTCOME, f"cannot classify R-02 record keys={sorted(raw.keys())}")
         invalid_in_selection = bool(raw.get("invalid_in_selection"))
         validity_gate_breach = bool(raw.get("validity_gate_breach"))
-    if eligible_count is not None and 0 < eligible_count < top_k:
+    if (eligible_count is not None and eligible_count < top_k
+            and "no_valid_candidates" not in reasons):
         reasons.append("candidate_pool_shortfall")
     if invalid_in_selection or validity_gate_breach:
         reasons.append("invalid_pose_score")
