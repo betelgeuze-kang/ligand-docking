@@ -1,0 +1,1233 @@
+"""Stage 2.8.0 offline integration harness for Path-A expansion and annex stats.
+
+Pure Python standard library plus sibling Stage 2.8.0 stdlib-only modules.
+This harness performs zero network, model, docking, RMSD, or sealing work; all
+outputs remain synthetic/offline diagnostics and preserve every governance gate.
+"""
+
+from __future__ import annotations
+
+import copy
+import re
+from typing import Any, Mapping, Sequence
+
+from betelgeuze_app import lock1_expansion_audit as expansion_audit
+from betelgeuze_app import lock1_geometry_intake as geometry_intake
+from betelgeuze_app import pose_score_annex_stats as annex_stats
+
+HARNESS_SCHEMA_ID = "betelgeuze.stage2_8_0.offline_eval_harness/1.0.0"
+PREFLIGHT_SCHEMA_ID = "betelgeuze.stage2_8_0.path_a_expansion_preflight/1.0.0"
+ANNEX_ANALYSIS_SCHEMA_ID = "betelgeuze.stage2_8_0.offline_annex_geometry_analysis/1.0.0"
+INTEGRATION_BASE_COMMIT = "4b96ef7098e892d0b171c86374d1d17c0ac370b9"
+OWNER_DECISION_SHA256 = (
+    "6ce6db0b19c09dc05a57f7d8644c84adf7891655d8dce0c5c161807aa5540982"
+)
+C3_SATISFIED_EVIDENCE_SHA256 = (
+    "88e6c145590e1b6007335ece85b78a628a409aa99a417445a2f05ceb3984c16a"
+)
+FORBIDDEN_EXPOSURE_TOKENS = ("4PCI", "2NJ")
+CLAIM_FLAGS_ALL_FALSE = {
+    "calibrated": False,
+    "claim_safe": False,
+    "product_qualified": False,
+    "scientific_validity_green": False,
+    "scientifically_validated": False,
+}
+NON_EXECUTION_ATTESTATION = {
+    "offline_only": True,
+    "synthetic_only": True,
+    "network_access_performed": False,
+    "network_download_allowed": False,
+    "real_model_execution_performed": False,
+    "real_weight_loading_performed": False,
+    "real_docking_performed": False,
+    "rmsd_computation_performed": False,
+    "reference_ligand_access_performed": False,
+    "opt_v22_primary_227_101_access_performed": False,
+    "lock1_sealed_truth_access_performed": False,
+    "lock1_sealing_executed": False,
+    "real_execution_authorized": False,
+    "actor": "offline_synthetic_eval_harness",
+    "statement": (
+        "All inputs and outputs are synthetic/offline; no network, real model "
+        "or weight execution, real docking, RMSD, reference ligand, sealed truth, "
+        "or Lock-1 sealing occurred or is authorized by this module."
+    ),
+}
+
+
+class OfflineHarnessError(ValueError):
+    """Fail-closed offline harness error with stable code and message."""
+
+    def __init__(self, code: str, message: str = "") -> None:
+        self.code = str(code)
+        self.message = str(message)
+        super().__init__(f"{self.code}: {self.message}" if self.message else self.code)
+
+
+def build_preserved_gate_snapshot() -> dict[str, Any]:
+    """Return a fresh deep copy of exact preserved gates and attestations."""
+    return {
+        "schema_id": "betelgeuze.stage2_8_0.preserved_gate_snapshot/1.0.0",
+        "main_merged": True,
+        "merged_main_commit": INTEGRATION_BASE_COMMIT,
+        "owner_v2_3_8_digest_signed": True,
+        "owner_decision_record_s2612_sha256": OWNER_DECISION_SHA256,
+        "c3_satisfied": True,
+        "c3_satisfied_evidence_sha256": C3_SATISFIED_EVIDENCE_SHA256,
+        "G4": "BLOCKED",
+        "G6": "BLOCKED",
+        "R4.1": "BLOCKED",
+        "R4_1_retraining_and_affinity_claims": "PERMANENTLY_BLOCKED",
+        "G_POSE_DIAG": False,
+        "lock1_sealing_allowed": False,
+        "locked_v1_exists": False,
+        "vault_sealed": False,
+        "real_execution_authorized": False,
+        "authorized_independent_evaluation_units": 0,
+        "claim_flags": copy.deepcopy(CLAIM_FLAGS_ALL_FALSE),
+        "sealing_executed": False,
+        "non_execution_attestation": copy.deepcopy(NON_EXECUTION_ATTESTATION),
+    }
+
+
+def _scan_forbidden_tokens(value: Any, path: str = "$") -> list[tuple[str, str]]:
+    hits: list[tuple[str, str]] = []
+    if isinstance(value, str):
+        lower = value.lower()
+        for token in FORBIDDEN_EXPOSURE_TOKENS:
+            if token.lower() in lower:
+                hits.append((path, token))
+    elif isinstance(value, Mapping):
+        for key, item in value.items():
+            if isinstance(key, str):
+                lower = key.lower()
+                for token in FORBIDDEN_EXPOSURE_TOKENS:
+                    if token.lower() in lower:
+                        hits.append((f"{path}.{key}(key)", token))
+            hits.extend(_scan_forbidden_tokens(item, f"{path}.{key}"))
+    elif isinstance(value, (list, tuple, set, frozenset)):
+        for index, item in enumerate(value):
+            hits.extend(_scan_forbidden_tokens(item, f"{path}[{index}]"))
+    return hits
+
+
+def _reject_forbidden_tokens(*inputs: Any) -> None:
+    for label, value in inputs:
+        hits = _scan_forbidden_tokens(value, f"${label}")
+        if hits:
+            detail = ", ".join(f"{p}:{t}" for p, t in hits[:6])
+            raise OfflineHarnessError(
+                "FORBIDDEN_EXPOSURE_TOKEN",
+                f"4PCI/2NJ exposure token rejected ({detail})",
+            )
+
+
+def _as_list(value: Any) -> list[Any]:
+    if value is None:
+        return []
+    if isinstance(value, (str, bytes)):
+        return [value]
+    if isinstance(value, Mapping):
+        return [value]
+    if isinstance(value, Sequence):
+        return list(value)
+    return [value]
+
+
+def _normalize_ledger(
+    exposure_ledger: Any = None,
+    ledger_entries: Sequence[Any] | None = None,
+) -> expansion_audit.ExposureAccessLedger:
+    if isinstance(exposure_ledger, expansion_audit.ExposureAccessLedger):
+        return expansion_audit.ExposureAccessLedger.from_entries(
+            exposure_ledger.to_entries()
+        )
+    if exposure_ledger is not None:
+        return expansion_audit.ExposureAccessLedger.from_entries(exposure_ledger)
+    if ledger_entries is not None:
+        return expansion_audit.ExposureAccessLedger.from_entries(ledger_entries)
+    return expansion_audit.ExposureAccessLedger()
+
+
+def _candidate_rows(
+    primary: Any = None,
+    sequence_value: Any = None,
+    label: str = "candidates",
+) -> list[dict[str, Any]]:
+    if sequence_value is not None:
+        rows = _as_list(sequence_value)
+    elif primary is not None:
+        rows = [primary] if isinstance(primary, Mapping) else _as_list(primary)
+    else:
+        rows = []
+    result = []
+    for index, row in enumerate(rows):
+        if not isinstance(row, Mapping):
+            result.append({"invalid_input_index": index, "invalid_input": row})
+            continue
+        result.append(copy.deepcopy(dict(row)))
+    return result
+
+
+def run_path_a_expansion_preflight(
+    *,
+    candidate: Mapping[str, Any] | None = None,
+    candidates: Sequence[Mapping[str, Any]] | None = None,
+    eligibility_candidate: Mapping[str, Any] | None = None,
+    eligibility_candidates: Sequence[Mapping[str, Any]] | None = None,
+    leakage_candidate: Mapping[str, Any] | None = None,
+    leakage_candidates: Sequence[Mapping[str, Any]] | None = None,
+    known_pdb_ids: Sequence[str] | None = None,
+    known_inchikeys: Sequence[str] | None = None,
+    known_canonical_smiles: Sequence[str] | None = None,
+    existing_clusters: Sequence[Any] | None = None,
+    existing_cluster_ids: Sequence[Any] | None = None,
+    new_candidates: Sequence[Any] | None = None,
+    new_candidate_ids: Sequence[Any] | None = None,
+    merge_edges: Sequence[Any] | None = None,
+    edges: Sequence[Any] | None = None,
+    exposure_ledger: Any = None,
+    ledger: Any = None,
+    ledger_entries: Sequence[Any] | None = None,
+    sealed_eligible_cluster_ids: Sequence[str] | None = None,
+    sealed_cluster_ids: Sequence[str] | None = None,
+    path_b_exposed_cluster_ids: Sequence[str] | None = None,
+    exposed_cluster_ids: Sequence[str] | None = None,
+    geometry_package: Mapping[str, Any] | None = None,
+    geometry_packages: Sequence[Mapping[str, Any]] | None = None,
+    existing_ledger_ids: Sequence[str] | None = None,
+    checklist_evidence: Mapping[str, Any] | None = None,
+    sealing_requested: bool = False,
+    request_live_sealing: bool = False,
+    seal_now: bool = False,
+    target_clusters: int = 150,
+    required_additional_clusters: int = 49,
+) -> dict[str, Any]:
+    """Run offline Path-A expansion preflight orchestration (non-sealing)."""
+    eligibility_rows = _candidate_rows(
+        eligibility_candidate if eligibility_candidate is not None else candidate,
+        eligibility_candidates if eligibility_candidates is not None else candidates,
+        "eligibility",
+    )
+    leakage_rows = _candidate_rows(
+        leakage_candidate if leakage_candidate is not None else candidate,
+        leakage_candidates if leakage_candidates is not None else candidates,
+        "leakage",
+    )
+    existing = list(
+        existing_clusters
+        if existing_clusters is not None
+        else (existing_cluster_ids or [])
+    )
+    new_nodes = list(
+        new_candidates
+        if new_candidates is not None
+        else (new_candidate_ids or [])
+    )
+    edge_list = list(merge_edges if merge_edges is not None else (edges or []))
+    ledger_input = exposure_ledger if exposure_ledger is not None else ledger
+    sealed_ids = (
+        sealed_eligible_cluster_ids
+        if sealed_eligible_cluster_ids is not None
+        else sealed_cluster_ids
+    )
+    exposed_ids = (
+        path_b_exposed_cluster_ids
+        if path_b_exposed_cluster_ids is not None
+        else exposed_cluster_ids
+    )
+    packages = (
+        list(geometry_packages)
+        if geometry_packages is not None
+        else ([geometry_package] if geometry_package is not None else [])
+    )
+    _reject_forbidden_tokens(
+        ("eligibility_candidates", eligibility_rows),
+        ("leakage_candidates", leakage_rows),
+        ("existing_clusters", existing),
+        ("new_candidates", new_nodes),
+        ("merge_edges", edge_list),
+        ("ledger_input", ledger_input),
+        ("ledger_entries", ledger_entries),
+        ("sealed_cluster_ids", sealed_ids),
+        ("path_b_exposed_cluster_ids", exposed_ids),
+        ("checklist_evidence", checklist_evidence),
+    )
+    failure_codes: list[str] = []
+    failure_reasons: list[str] = []
+    live_requested = bool(sealing_requested or request_live_sealing or seal_now)
+
+    eligibility_results = [
+        expansion_audit.audit_candidate_eligibility(row)
+        for row in eligibility_rows
+    ]
+    eligibility_ok = bool(
+        eligibility_results
+        and len(eligibility_results) == len(eligibility_rows)
+        and all(item.get("accepted") is True for item in eligibility_results)
+    )
+    if not eligibility_ok:
+        failure_codes.append("CANDIDATE_ELIGIBILITY_FAILED")
+        failure_reasons.append(
+            "one or more candidates failed W2 eligibility/license/time/quality gates"
+        )
+
+    leakage_results = []
+    for row in leakage_rows:
+        leakage_results.append(
+            expansion_audit.audit_five_channel_leakage(
+                row,
+                known_pdb_ids=known_pdb_ids,
+                known_inchikeys=known_inchikeys,
+                known_canonical_smiles=known_canonical_smiles,
+            )
+        )
+    leakage_ok = bool(
+        leakage_results
+        and len(leakage_results) == len(leakage_rows)
+        and all(item.get("accepted") is True for item in leakage_results)
+    )
+    if not leakage_ok:
+        failure_codes.append("FIVE_CHANNEL_LEAKAGE_FAILED")
+        failure_reasons.append(
+            "one or more candidates failed W2 five-channel leakage re-audit"
+        )
+
+    reclustering_result: dict[str, Any]
+    reclustering_error: str | None = None
+    try:
+        reclustering_result = expansion_audit.compute_joint_reclustering_net_gain(
+            existing,
+            new_nodes,
+            edge_list,
+            target_clusters=target_clusters,
+            required_additional_clusters=required_additional_clusters,
+        )
+    except Exception as exc:  # noqa: BLE001 - fail-closed component result
+        reclustering_result = {
+            "status": "FAIL_CLOSED",
+            "error": f"{type(exc).__name__}: {exc}",
+            "meets_target_150": False,
+            "meets_required_additional_49": False,
+            "lock1_sealing_allowed": False,
+        }
+        reclustering_error = f"{type(exc).__name__}: {exc}"
+    reclustering_ok = bool(
+        reclustering_error is None
+        and reclustering_result.get("meets_target_150") is True
+        and reclustering_result.get("net_new_clusters", 0)
+        >= required_additional_clusters
+        and reclustering_result.get("meets_required_additional_49") is True
+        and reclustering_result.get("lock1_sealing_allowed") is False
+        and reclustering_result.get("meeting_150_alone_sufficient_for_sealing") is False
+    )
+    if not reclustering_ok:
+        failure_codes.append("JOINT_RECLUSTERING_NET_GAIN_INSUFFICIENT")
+        failure_reasons.append(
+            "W2 deterministic Union-Find joint reclustering did not meet target/net-gain threshold"
+        )
+
+    ledger_error: str | None = None
+    try:
+        ledger_obj = _normalize_ledger(
+            ledger_input,
+            ledger_entries,
+        )
+        ledger_snapshot = ledger_obj.snapshot()
+    except Exception as exc:  # noqa: BLE001
+        ledger_snapshot = {
+            "status": "FAIL_CLOSED",
+            "error": f"{type(exc).__name__}: {exc}",
+            "entry_count": 0,
+        }
+        ledger_error = f"{type(exc).__name__}: {exc}"
+    if ledger_error is not None:
+        failure_codes.append("EXPOSURE_LEDGER_INVALID")
+        failure_reasons.append(ledger_error)
+        recheck = {
+            "status": "FAIL_CLOSED",
+            "recheck_passed": False,
+            "accepted": False,
+            "scenario_2_fallback_triggered": True,
+            "lock1_sealing_allowed": False,
+            "sealing_executed": False,
+            "error": ledger_error,
+        }
+    else:
+        try:
+            recheck = expansion_audit.run_pre_evaluation_non_exposure_recheck(
+                ledger_obj,
+                sealed_ids,
+                path_b_exposed_cluster_ids=exposed_ids,
+            )
+        except Exception as exc:  # noqa: BLE001
+            recheck = {
+                "status": "FAIL_CLOSED",
+                "recheck_passed": False,
+                "accepted": False,
+                "scenario_2_fallback_triggered": True,
+                "lock1_sealing_allowed": False,
+                "sealing_executed": False,
+                "error": f"{type(exc).__name__}: {exc}",
+            }
+    recheck_ok = bool(
+        recheck.get("recheck_passed") is True
+        and recheck.get("accepted") is True
+        and recheck.get("scenario_2_fallback_triggered") is False
+        and recheck.get("lock1_sealing_allowed") is False
+        and recheck.get("sealing_executed") is False
+    )
+    if not recheck_ok:
+        failure_codes.append("PRE_EVALUATION_NON_EXPOSURE_RECHECK_FAILED")
+        failure_reasons.append(
+            "Astra line-117 pre-evaluation non-exposure recheck failed or Scenario-2 fallback triggered"
+        )
+
+    checklist = expansion_audit.evaluate_path_a_lock1_checklist(
+        copy.deepcopy(dict(checklist_evidence or {}))
+    )
+    checklist_ok = bool(
+        checklist.get("required_count") == 6
+        and checklist.get("all_conditions_satisfied") is True
+        and checklist.get("satisfied_count") == 6
+        and checklist.get("sealing_executed") is False
+        and checklist.get("lock1_sealing_allowed") is False
+    )
+    if not checklist_ok:
+        failure_codes.append("PATH_A_LOCK1_CHECKLIST_INCOMPLETE")
+        failure_reasons.append(
+            "W2 six-condition Path-A Lock-1 checklist is not fully satisfied"
+        )
+
+    geometry_results: list[dict[str, Any]] = []
+    geometry_failures: list[dict[str, Any]] = []
+    if not packages:
+        geometry_failures.append(
+            {
+                "status": "REJECTED_FAIL_CLOSED",
+                "code": "GEOMETRY_PACKAGE_MISSING",
+                "check_id": "RCPT-01_required_fields",
+                "message": "at least one geometry intake package is required",
+            }
+        )
+    for index, package in enumerate(packages):
+        try:
+            receipt = geometry_intake.evaluate_geometry_intake_package(
+                package,
+                existing_ledger_ids=existing_ledger_ids,
+            )
+        except geometry_intake.IntakeGateFailure as exc:
+            failure = {
+                "package_index": index,
+                "status": "REJECTED_FAIL_CLOSED",
+                "code": exc.code,
+                "check_id": exc.check_id,
+                "message": exc.message,
+                "receipt": exc.to_receipt(),
+            }
+            geometry_results.append(failure)
+            geometry_failures.append(failure)
+        except Exception as exc:  # noqa: BLE001
+            failure = {
+                "package_index": index,
+                "status": "REJECTED_FAIL_CLOSED",
+                "code": "GEOMETRY_INTAKE_ERROR",
+                "check_id": None,
+                "message": f"{type(exc).__name__}: {exc}",
+            }
+            geometry_results.append(failure)
+            geometry_failures.append(failure)
+        else:
+            passed_receipt = bool(
+                receipt.get("status") == "ADMITTED_NON_SEALING_AUDIT_PASS"
+                and list(receipt.get("required_checks_evaluated", []))
+                == list(geometry_intake.REQUIRED_CHECKS_21)
+                and len(receipt.get("check_results", [])) == 21
+                and all(
+                    item.get("passed") is True
+                    for item in receipt.get("check_results", [])
+                )
+                and receipt.get("fail_closed_codes_triggered") == []
+                and receipt.get("lock1_sealing_allowed") is False
+                and receipt.get("vault_sealed") is False
+                and receipt.get("locked_v1_exists") is False
+                and receipt.get("real_execution_authorized") is False
+            )
+            item = {
+                "package_index": index,
+                "status": receipt.get("status"),
+                "accepted": passed_receipt,
+                "receipt": receipt,
+            }
+            if not passed_receipt:
+                item.update(
+                    {
+                        "status": "REJECTED_FAIL_CLOSED",
+                        "code": "INTAKE_GATE_DID_NOT_PASS",
+                    }
+                )
+                geometry_failures.append(item)
+            geometry_results.append(item)
+    geometry_ok = bool(
+        packages
+        and not geometry_failures
+        and len(geometry_results) == len(packages)
+        and all(
+            item.get("accepted") is True
+            and item.get("status") == "ADMITTED_NON_SEALING_AUDIT_PASS"
+            for item in geometry_results
+        )
+    )
+    if not geometry_ok:
+        failure_codes.append("W3_GEOMETRY_INTAKE_FAILED")
+        failure_reasons.append(
+            "one or more W3 21-check geometry intake packages failed or were missing"
+        )
+
+    if live_requested:
+        failure_codes.append("LIVE_SEALING_REQUEST_PROHIBITED")
+        failure_reasons.append(
+            "live Lock-1 sealing request rejected; offline harness never seals"
+        )
+
+    passed = bool(
+        eligibility_ok
+        and leakage_ok
+        and reclustering_ok
+        and recheck_ok
+        and checklist_ok
+        and geometry_ok
+        and not live_requested
+    )
+    preserved = build_preserved_gate_snapshot()
+    return {
+        "schema_id": PREFLIGHT_SCHEMA_ID,
+        "status": "PASS" if passed else "FAIL_CLOSED",
+        "passed": passed,
+        "failure_codes": failure_codes,
+        "failure_reasons": failure_reasons,
+        "sealing_requested": live_requested,
+        "sealing_executed": False,
+        "lock1_sealing_allowed": False,
+        "locked_v1_exists": False,
+        "vault_sealed": False,
+        "real_execution_authorized": False,
+        "authorized_independent_evaluation_units": 0,
+        "eligibility": {
+            "results": eligibility_results,
+            "count": len(eligibility_rows),
+            "all_accepted": eligibility_ok,
+        },
+        "leakage": {
+            "results": leakage_results,
+            "count": len(leakage_rows),
+            "all_accepted": leakage_ok,
+        },
+        "joint_reclustering": reclustering_result,
+        "joint_reclustering_ok": reclustering_ok,
+        "exposure_ledger": ledger_snapshot,
+        "pre_evaluation_non_exposure_recheck": recheck,
+        "pre_evaluation_recheck_ok": recheck_ok,
+        "checklist": checklist,
+        "checklist_ok": checklist_ok,
+        "geometry_intake": {
+            "evaluations": geometry_results,
+            "failure_count": len(geometry_failures),
+            "all_accepted": geometry_ok,
+            "required_checks_count": len(geometry_intake.REQUIRED_CHECKS_21),
+            "required_checks": list(geometry_intake.REQUIRED_CHECKS_21),
+        },
+        "geometry_intake_ok": geometry_ok,
+        "preserved_gates": preserved,
+        "non_execution_attestation": copy.deepcopy(NON_EXECUTION_ATTESTATION),
+        "claim_flags": copy.deepcopy(CLAIM_FLAGS_ALL_FALSE),
+        "synthetic_only": True,
+        "real_execution_performed": False,
+    }
+
+
+def _is_compact_execution_spec(record: Mapping[str, Any]) -> bool:
+    arm = record.get("arm")
+    if isinstance(arm, str) and arm.strip():
+        return False
+    for flag in (
+        "baseline_top5",
+        "baseline",
+        "residual_only",
+        "reused_arm",
+        "reused",
+        "r4_response_reused",
+        "shared_response_reuse",
+        "shared_batch_calls",
+        "r4_call_count",
+    ):
+        if flag in record and record.get(flag) is not None:
+            return False
+    return True
+
+
+def _normalize_execution_record(record: Mapping[str, Any]) -> dict[str, Any]:
+    cluster_id = record.get("cluster_id", record.get("target_id"))
+    seed = record.get("seed", record.get("seed_value"))
+    m = record.get(
+        "m",
+        record.get("total_candidate_count", record.get("observed_m")),
+    )
+    v = record.get(
+        "v",
+        record.get("valid_candidate_count", record.get("observed_v")),
+    )
+    raw_arm = record.get("arm")
+    arm_text = raw_arm if isinstance(raw_arm, str) and raw_arm.strip() else None
+    baseline = bool(
+        record.get("baseline_top5")
+        or record.get("baseline")
+        or arm_text in ("baseline_top5", "baseline")
+    )
+    residual = bool(
+        record.get("residual_only")
+        or arm_text in ("residual_only", "residual_only_input_reused")
+    )
+    reused = bool(
+        record.get("reused_arm")
+        or record.get("reused")
+        or record.get("r4_response_reused")
+        or record.get("shared_response_reuse")
+        or arm_text
+        in (
+            "reused_arm",
+            "shared_response_reuse",
+            "shared_response_reused",
+            "reuse",
+            "reused",
+        )
+    )
+    if arm_text is None:
+        if baseline:
+            arm_text = "baseline_top5"
+        elif residual:
+            arm_text = "residual_only"
+        elif reused:
+            arm_text = "shared_response_reused"
+        else:
+            arm_text = "pose_score_top5"
+    return {
+        "cluster_id": cluster_id,
+        "seed": seed,
+        "m": m,
+        "v": v,
+        "arm": arm_text,
+        "baseline_top5": baseline,
+        "residual_only": residual,
+        "reused_arm": reused,
+        "r4_call_count": record.get("r4_call_count"),
+        "shared_batch_calls": record.get("shared_batch_calls"),
+        "shared_response_key_present": bool(
+            record.get("shared_response_key")
+            or record.get("r4_shared_response_key")
+            or record.get("r4_response_reused")
+            or record.get("reused_arm")
+            or record.get("shared_response_reuse")
+            or reused
+        ),
+    }
+
+
+def _expand_compact_execution_spec(spec: Mapping[str, Any]) -> list[dict[str, Any]]:
+    base = {
+        "cluster_id": spec.get("cluster_id"),
+        "seed": spec.get("seed"),
+        "m": spec.get("m"),
+        "v": spec.get("v"),
+    }
+    return [
+        {
+            **base,
+            "arm": "baseline_top5",
+            "baseline_top5": True,
+            "residual_only": False,
+            "reused_arm": False,
+            "r4_call_count": None,
+            "shared_batch_calls": None,
+            "shared_response_key_present": False,
+        },
+        {
+            **base,
+            "arm": "pose_score_top5",
+            "baseline_top5": False,
+            "residual_only": False,
+            "reused_arm": False,
+            "r4_call_count": None,
+            "shared_batch_calls": None,
+            "shared_response_key_present": True,
+        },
+        {
+            **base,
+            "arm": "vs_rank_top5",
+            "baseline_top5": False,
+            "residual_only": False,
+            "reused_arm": True,
+            "r4_call_count": None,
+            "shared_batch_calls": None,
+            "shared_response_key_present": True,
+        },
+        {
+            **base,
+            "arm": "residual_only",
+            "baseline_top5": False,
+            "residual_only": True,
+            "reused_arm": False,
+            "r4_call_count": None,
+            "shared_batch_calls": None,
+            "shared_response_key_present": True,
+        },
+    ]
+
+
+def _derive_compact_specs_from_runs(
+    target_runs: Sequence[Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    specs: list[dict[str, Any]] = []
+    for run in target_runs:
+        if not isinstance(run, Mapping):
+            continue
+        target_id = run.get("target_id", run.get("cluster_id"))
+        seed = run.get("seed", run.get("seed_value"))
+        candidates = run.get("candidates", [])
+        if (
+            isinstance(target_id, str)
+            and target_id
+            and isinstance(seed, int)
+            and not isinstance(seed, bool)
+            and isinstance(candidates, Sequence)
+            and not isinstance(candidates, (str, bytes))
+        ):
+            specs.append(
+                {
+                    "cluster_id": target_id,
+                    "seed": seed,
+                    "m": len(candidates),
+                    "v": sum(
+                        1
+                        for item in candidates
+                        if isinstance(item, Mapping) and item.get("valid") is True
+                    ),
+                }
+            )
+    return specs
+
+
+def _sanitize_result_claims(result: Mapping[str, Any]) -> dict[str, Any]:
+    safe = copy.deepcopy(dict(result))
+    safe["raw_w1_confirmatory_claim_allowed"] = safe.get(
+        "confirmatory_claim_allowed"
+    )
+    safe["confirmatory_claim_allowed"] = False
+    safe["synthetic_non_authoritative"] = True
+    safe["claim_flags"] = copy.deepcopy(CLAIM_FLAGS_ALL_FALSE)
+    return safe
+
+
+def run_offline_annex_and_geometry_analysis(
+    *,
+    score_direction: str = annex_stats.SCORE_DIRECTION,
+    path: str = annex_stats.PATH_B_UNSEALED_101["path"],
+    target_runs: Sequence[Mapping[str, Any]] | None = None,
+    geometry_runs: Sequence[Mapping[str, Any]] | None = None,
+    execution_records: Sequence[Mapping[str, Any]] | None = None,
+    budget_records: Sequence[Mapping[str, Any]] | None = None,
+    cluster_outcomes: Mapping[str, Any] | Sequence[Mapping[str, Any]] | None = None,
+    primary_differences: Sequence[Any] | None = None,
+    secondary_differences: Mapping[str, Sequence[Any]] | None = None,
+    primary_alternative: str = "two-sided",
+    scale: int = 1,
+    alpha: float = annex_stats.ALPHA_DEFAULT,
+    path_a_activation_approved: bool = False,
+    sec_top1_separately_approved: bool = False,
+    max_r4_candidate_evaluations: int | None = None,
+    max_shared_batch_calls: int | None = None,
+    max_clusters: int | None = None,
+) -> dict[str, Any]:
+    """Run W1 budget/stats + W3 geometry controls with fail-closed consistency."""
+    annex_stats.require_score_direction(score_direction)
+    runs = list(
+        target_runs if target_runs is not None else (geometry_runs or [])
+    )
+    explicit_provided = execution_records is not None or budget_records is not None
+    explicit_records = (
+        execution_records
+        if execution_records is not None
+        else budget_records
+    )
+    _reject_forbidden_tokens(
+        ("target_runs", runs),
+        ("execution_records", explicit_records),
+        ("cluster_outcomes", cluster_outcomes),
+        ("primary_differences", primary_differences),
+        ("secondary_differences", secondary_differences),
+    )
+    if not runs:
+        raise OfflineHarnessError(
+            "EMPTY_CROSS_MODULE_KEYS",
+            "no W3 target runs; cannot perform cross-module denominator check",
+        )
+    seen_w3_keys: set[tuple[str, int]] = set()
+    w3_pre_map: dict[tuple[str, int], tuple[int, int]] = {}
+    for run in runs:
+        if not isinstance(run, Mapping):
+            continue
+        target_id = run.get("target_id", run.get("cluster_id"))
+        seed = run.get("seed", run.get("seed_value"))
+        if (
+            isinstance(target_id, str)
+            and target_id
+            and isinstance(seed, int)
+            and not isinstance(seed, bool)
+        ):
+            key = (target_id, seed)
+            if key in seen_w3_keys:
+                raise OfflineHarnessError(
+                    "DUPLICATE_W3_TARGET_SEED",
+                    f"duplicate W3 (target_id, seed) key: {key}",
+                )
+            seen_w3_keys.add(key)
+            candidates = run.get("candidates", [])
+            if isinstance(candidates, Sequence) and not isinstance(
+                candidates, (str, bytes)
+            ):
+                w3_pre_map[key] = (
+                    len(candidates),
+                    sum(
+                        1
+                        for item in candidates
+                        if isinstance(item, Mapping)
+                        and item.get("valid") is True
+                    ),
+                )
+    normalized_records: list[dict[str, Any]] = []
+    if explicit_provided:
+        if isinstance(explicit_records, Mapping):
+            raw_records = [explicit_records]
+        elif isinstance(explicit_records, Sequence) and not isinstance(
+            explicit_records, (str, bytes)
+        ):
+            raw_records = list(explicit_records)
+        else:
+            raise OfflineHarnessError(
+                "INVALID_EXECUTION_RECORDS",
+                "execution records must be a sequence of mappings",
+            )
+        if len(raw_records) == 0:
+            raise OfflineHarnessError(
+                "EMPTY_CROSS_MODULE_KEYS",
+                "no W1 budget execution records supplied",
+            )
+        for item in raw_records:
+            if not isinstance(item, Mapping):
+                raise OfflineHarnessError(
+                    "INVALID_EXECUTION_RECORDS",
+                    "each W1 execution record must be a mapping",
+                )
+            if _is_compact_execution_spec(item):
+                base = _normalize_execution_record(item)
+                pref_key = (str(base.get("cluster_id")), base.get("seed"))
+                if pref_key in w3_pre_map:
+                    if base.get("m") is None:
+                        base["m"] = w3_pre_map[pref_key][0]
+                    if base.get("v") is None:
+                        base["v"] = w3_pre_map[pref_key][1]
+                normalized_records.extend(
+                    _expand_compact_execution_spec(base)
+                )
+            else:
+                record = _normalize_execution_record(item)
+                pref_key = (str(record.get("cluster_id")), record.get("seed"))
+                if pref_key in w3_pre_map:
+                    if record.get("m") is None:
+                        record["m"] = w3_pre_map[pref_key][0]
+                    if record.get("v") is None:
+                        record["v"] = w3_pre_map[pref_key][1]
+                normalized_records.append(record)
+    else:
+        compact_specs = _derive_compact_specs_from_runs(runs)
+        for spec in compact_specs:
+            normalized_records.extend(_expand_compact_execution_spec(spec))
+    if not normalized_records:
+        raise OfflineHarnessError(
+            "EMPTY_CROSS_MODULE_KEYS",
+            "no W1 budget execution records available for cross-check",
+        )
+    tracker = annex_stats.AnnexBudgetTracker(
+        path,
+        score_direction=score_direction,
+        max_r4_candidate_evaluations=max_r4_candidate_evaluations,
+        max_shared_batch_calls=max_shared_batch_calls,
+        max_clusters=max_clusters,
+    )
+    for record in normalized_records:
+        kwargs: dict[str, Any] = {"arm": record["arm"]}
+        if record.get("r4_call_count") is not None:
+            kwargs["r4_call_count"] = record["r4_call_count"]
+        if record.get("shared_batch_calls") is not None:
+            kwargs["shared_batch_calls"] = record["shared_batch_calls"]
+        if record.get("baseline_top5") is True:
+            kwargs["baseline_top5"] = True
+        if record.get("residual_only") is True:
+            kwargs["residual_only"] = True
+        if record.get("reused_arm") is True:
+            kwargs["reused_arm"] = True
+        tracker.record_execution(
+            record["cluster_id"],
+            record["seed"],
+            record["m"],
+            record["v"],
+            **kwargs,
+        )
+    budget_summary = tracker.summary()
+    executions = copy.deepcopy(tracker.executions)
+    w1_map: dict[tuple[str, int], tuple[int, int]] = {}
+    for record in executions:
+        key = (str(record.get("cluster_id")), int(record.get("seed")))
+        denom = (record.get("m"), record.get("v"))
+        if key in w1_map and w1_map[key] != denom:
+            raise OfflineHarnessError(
+                "W1_ARM_DENOMINATOR_MISMATCH",
+                f"W1 arm records for {key} disagree on (m, v): {w1_map[key]} vs {denom}",
+            )
+        if not (
+            type(denom[0]) is int
+            and type(denom[1]) is int
+            and denom[0] >= 0
+            and 0 <= denom[1] <= denom[0]
+        ):
+            raise OfflineHarnessError(
+                "W1_ARM_DENOMINATOR_INVALID",
+                f"W1 arm record for {key} has invalid strict-int (m, v): {denom}",
+            )
+        w1_map[key] = denom
+    if not w1_map:
+        raise OfflineHarnessError(
+            "EMPTY_CROSS_MODULE_KEYS",
+            "W1 execution records yielded no (cluster_id, seed) keys",
+        )
+    baseline_records = [r for r in executions if r.get("baseline_top5") is True]
+    residual_records = [r for r in executions if r.get("residual_only") is True]
+    reused_records = [r for r in executions if r.get("reused_arm") is True]
+    initial_records = [
+        r
+        for r in executions
+        if not r.get("baseline_top5")
+        and not r.get("residual_only")
+        and not r.get("reused_arm")
+    ]
+    per_key_arm_counts: dict[tuple[str, int], int] = {}
+    for record in executions:
+        key = (str(record.get("cluster_id")), int(record.get("seed")))
+        per_key_arm_counts[key] = per_key_arm_counts.get(key, 0) + 1
+    budget_result = {
+        "summary": budget_summary,
+        "executions": executions,
+        "baseline_top5_r4_call_count_total": sum(
+            int(r.get("r4_call_count", 0)) for r in baseline_records
+        ),
+        "residual_only_r4_call_count_total": sum(
+            int(r.get("r4_call_count", 0)) for r in residual_records
+        ),
+        "shared_response_reuse_r4_call_count_total": sum(
+            int(r.get("r4_call_count", 0)) for r in reused_records
+        ),
+        "initial_r4_call_count_total": sum(
+            int(r.get("r4_call_count", 0)) for r in initial_records
+        ),
+        "initial_shared_batch_calls_total": sum(
+            int(r.get("shared_batch_calls", 0)) for r in initial_records
+        ),
+        "baseline_top5_zero_r4_calls": all(
+            r.get("r4_call_count") == 0 for r in baseline_records
+        ),
+        "residual_only_zero_r4_calls": all(
+            r.get("r4_call_count") == 0 for r in residual_records
+        ),
+        "shared_response_reuse_zero_r4_calls": all(
+            r.get("r4_call_count") == 0 for r in reused_records
+        ),
+        "baseline_top5_record_count": len(baseline_records),
+        "residual_only_record_count": len(residual_records),
+        "shared_response_reuse_record_count": len(reused_records),
+        "initial_record_count": len(initial_records),
+        "shared_response_reuse_present": bool(reused_records),
+        "multi_arm_same_cluster_seed_present": bool(
+            per_key_arm_counts
+            and max(per_key_arm_counts.values()) > 1
+        ),
+        "max_arm_records_per_cluster_seed": max(
+            per_key_arm_counts.values(), default=0
+        ),
+        "residual_only_additional_r4_calls": annex_stats.RESIDUAL_ONLY_ADDITIONAL_R4_CALLS,
+        "all_structure_sensitivity_budget_status": annex_stats.ALL_STRUCTURE_SENSITIVITY_BUDGET_STATUS,
+    }
+
+    if cluster_outcomes is None:
+        outcomes_input: Any = {}
+    elif isinstance(cluster_outcomes, Mapping):
+        outcomes_input = copy.deepcopy(dict(cluster_outcomes))
+    else:
+        outcomes_input = copy.deepcopy(list(cluster_outcomes))
+    outcome_aggregation = annex_stats.aggregate_cluster_outcomes(
+        outcomes_input,
+        path=path,
+        score_direction=score_direction,
+        path_a_activation_approved=path_a_activation_approved,
+    )
+    reasons_acc: set[str] = set()
+    raw_reasons = outcome_aggregation.get("r02_failure_reasons", [])
+    if isinstance(raw_reasons, Sequence) and not isinstance(raw_reasons, (str, bytes)):
+        reasons_acc.update(str(item) for item in raw_reasons)
+    for container_key in (
+        "raw_state_table",
+        "primary_table",
+        "per_variant",
+    ):
+        container = outcome_aggregation.get(container_key, {})
+        if isinstance(container, Mapping):
+            for variant_row in container.values():
+                if not isinstance(variant_row, Mapping):
+                    continue
+                variant_reasons = variant_row.get("r02_failure_reasons", [])
+                if isinstance(variant_reasons, Sequence) and not isinstance(
+                    variant_reasons, (str, bytes)
+                ):
+                    reasons_acc.update(str(item) for item in variant_reasons)
+    reason_order = getattr(
+        annex_stats,
+        "R02_FAILURE_REASON_ORDER",
+        (
+            "no_valid_candidates",
+            "candidate_pool_shortfall",
+            "coverage_partial",
+            "coverage_unavailable",
+            "invalid_pose_score",
+        ),
+    )
+    ordered_reasons = [reason for reason in reason_order if reason in reasons_acc]
+    ordered_reasons.extend(sorted(reasons_acc - set(ordered_reasons)))
+    r02_failure_reasons = ordered_reasons
+    fail_closed_stop = bool(
+        outcome_aggregation.get("fail_closed_stop") is True
+        or outcome_aggregation.get("immediate_fail_closed_stop") is True
+    )
+    partial_with_failures = bool(
+        outcome_aggregation.get("partial_with_failures") is True
+        or outcome_aggregation.get("total_unknown_count", 0) > 0
+        or bool(r02_failure_reasons)
+        or fail_closed_stop
+        or any(
+            isinstance(variant, Mapping)
+            and variant.get("partial_with_failures") is True
+            for variant in outcome_aggregation.get(
+                "primary_table", {}
+            ).values()
+        )
+    )
+    for container_key in ("raw_state_table", "primary_table", "per_variant"):
+        container = outcome_aggregation.get(container_key, {})
+        if isinstance(container, Mapping):
+            for variant_row in container.values():
+                if (
+                    isinstance(variant_row, Mapping)
+                    and variant_row.get("fail_closed_stop") is True
+                ):
+                    fail_closed_stop = True
+    aggregate_confirmatory_test_eligible = outcome_aggregation.get(
+        "confirmatory_test_eligible"
+    )
+    if isinstance(aggregate_confirmatory_test_eligible, bool):
+        confirmatory_test_eligible = aggregate_confirmatory_test_eligible
+    else:
+        min_clusters = getattr(
+            annex_stats, "MIN_CONFIRMATORY_CLUSTERS", 100
+        )
+        evaluable = outcome_aggregation.get(
+            "evaluable_count",
+            outcome_aggregation.get(
+                "primary_paired_complete_cluster_count", 0
+            ),
+        )
+        confirmatory_test_eligible = bool(
+            path == annex_stats.PATH_A_LOCK1_150["path"]
+            and path_a_activation_approved is True
+            and partial_with_failures is False
+            and fail_closed_stop is False
+            and isinstance(evaluable, int)
+            and not isinstance(evaluable, bool)
+            and evaluable >= min_clusters
+            and not r02_failure_reasons
+        )
+    if primary_differences is None:
+        paired = outcome_aggregation.get("primary_paired_differences", {})
+        primary_diffs = [paired[key] for key in sorted(paired)]
+    else:
+        primary_diffs = list(primary_differences)
+    secondary_input = (
+        {
+            str(key): list(value)
+            for key, value in secondary_differences.items()
+        }
+        if secondary_differences is not None
+        else {}
+    )
+    hypothesis_family = annex_stats.evaluate_annex_hypothesis_family(
+        primary_diffs,
+        secondary_differences=secondary_input,
+        path=path,
+        scale=scale,
+        primary_alternative=primary_alternative,
+        alpha=alpha,
+        score_direction=score_direction,
+        path_a_activation_approved=path_a_activation_approved,
+        sec_top1_separately_approved=sec_top1_separately_approved,
+        partial_with_failures=partial_with_failures,
+        r02_failure_reasons=r02_failure_reasons,
+        fail_closed_stop=fail_closed_stop,
+    )
+
+    geometry_controls = geometry_intake.evaluate_multitarget_geometry_controls(runs)
+    w3_map: dict[tuple[str, int], tuple[int, int]] = {}
+    for run in geometry_controls.get("runs", []):
+        key = (str(run.get("target_id")), int(run.get("seed")))
+        if key in w3_map:
+            raise OfflineHarnessError(
+                "DUPLICATE_W3_TARGET_SEED",
+                f"duplicate W3 (target_id, seed) key in controls result: {key}",
+            )
+        w3_map[key] = (
+            run.get("total_candidate_count_m"),
+            run.get("valid_candidate_count_v"),
+        )
+    if not w3_map:
+        raise OfflineHarnessError(
+            "EMPTY_CROSS_MODULE_KEYS",
+            "W3 geometry controls yielded no (target_id, seed) keys",
+        )
+    w1_keys = set(w1_map)
+    w3_keys = set(w3_map)
+    missing_in_w1 = sorted(w3_keys - w1_keys)
+    missing_in_w3 = sorted(w1_keys - w3_keys)
+    if missing_in_w1 or missing_in_w3:
+        raise OfflineHarnessError(
+            "CROSS_MODULE_KEY_SET_MISMATCH",
+            f"W1/W3 key sets differ: missing_in_w1={missing_in_w1}; "
+            f"missing_in_w3={missing_in_w3}",
+        )
+    common_keys = sorted(w1_keys)
+    if not common_keys or len(common_keys) != len(w1_map) or len(common_keys) != len(w3_map):
+        raise OfflineHarnessError(
+            "EMPTY_CROSS_MODULE_KEYS",
+            "no comparable W1/W3 (target_id, seed) keys",
+        )
+    mismatches: list[dict[str, Any]] = []
+    for key in common_keys:
+        w1_m, w1_v = w1_map[key]
+        w3_m, w3_v = w3_map[key]
+        if not (
+            type(w1_m) is int
+            and type(w1_v) is int
+            and type(w3_m) is int
+            and type(w3_v) is int
+            and w1_m == w3_m
+            and w1_v == w3_v
+        ):
+            mismatches.append(
+                {
+                    "target_id": key[0],
+                    "seed": key[1],
+                    "w1_m_v": [w1_m, w1_v],
+                    "w3_m_v": [w3_m, w3_v],
+                }
+            )
+    if mismatches:
+        details = "; ".join(
+            f"({m['target_id']}, seed={m['seed']}): W1={m['w1_m_v']} vs W3={m['w3_m_v']}"
+            for m in mismatches[:5]
+        )
+        raise OfflineHarnessError(
+            "CROSS_MODULE_DENOMINATOR_MISMATCH",
+            f"W1/W3 (m, v) mismatch: {details}",
+        )
+
+    safe_aggregation = _sanitize_result_claims(outcome_aggregation)
+    safe_aggregation["partial_with_failures"] = partial_with_failures
+    safe_aggregation["r02_failure_reasons"] = list(r02_failure_reasons)
+    safe_aggregation["fail_closed_stop"] = bool(fail_closed_stop)
+    safe_aggregation["confirmatory_test_eligible"] = bool(
+        confirmatory_test_eligible
+    )
+    safe_hypothesis = _sanitize_result_claims(hypothesis_family)
+    safe_hypothesis["confirmatory_test_eligible"] = bool(
+        confirmatory_test_eligible
+    )
+    preserved = build_preserved_gate_snapshot()
+    return {
+        "schema_id": ANNEX_ANALYSIS_SCHEMA_ID,
+        "status": "OFFLINE_SYNTHETIC_ANALYSIS_ONLY",
+        "execution_performed": False,
+        "synthetic_only": True,
+        "score_direction": annex_stats.SCORE_DIRECTION,
+        "path": path,
+        "partial_with_failures": partial_with_failures,
+        "r02_failure_reasons": list(r02_failure_reasons),
+        "fail_closed_stop": bool(fail_closed_stop),
+        "confirmatory_test_eligible": bool(confirmatory_test_eligible),
+        "budget": budget_result,
+        "outcome_aggregation": safe_aggregation,
+        "hypothesis_family": safe_hypothesis,
+        "geometry_controls": geometry_controls,
+        "cross_module_consistency": {
+            "compared_key_count": len(common_keys),
+            "w1_key_count": len(w1_map),
+            "w3_key_count": len(w3_map),
+            "matched_key_count": len(common_keys),
+            "mismatch_count": 0,
+            "missing_in_w1": [],
+            "missing_in_w3": [],
+            "mismatches": [],
+            "common_keys": [
+                {"target_id": key[0], "seed": key[1]} for key in common_keys
+            ],
+            "w1_records": [
+                {"cluster_id": key[0], "seed": key[1], "m": value[0], "v": value[1]}
+                for key, value in sorted(w1_map.items())
+            ],
+            "w3_runs": [
+                {"target_id": key[0], "seed": key[1], "m": value[0], "v": value[1]}
+                for key, value in sorted(w3_map.items())
+            ],
+            "passed": True,
+        },
+        "preserved_gates": preserved,
+        "non_execution_attestation": copy.deepcopy(NON_EXECUTION_ATTESTATION),
+        "sealing_executed": False,
+        "lock1_sealing_allowed": False,
+        "locked_v1_exists": False,
+        "vault_sealed": False,
+        "real_execution_authorized": False,
+        "authorized_independent_evaluation_units": 0,
+        "claim_flags": copy.deepcopy(CLAIM_FLAGS_ALL_FALSE),
+        "confirmatory_claim_allowed": False,
+    }
+
+
+__all__ = [
+    "HARNESS_SCHEMA_ID",
+    "PREFLIGHT_SCHEMA_ID",
+    "ANNEX_ANALYSIS_SCHEMA_ID",
+    "INTEGRATION_BASE_COMMIT",
+    "FORBIDDEN_EXPOSURE_TOKENS",
+    "NON_EXECUTION_ATTESTATION",
+    "CLAIM_FLAGS_ALL_FALSE",
+    "OfflineHarnessError",
+    "build_preserved_gate_snapshot",
+    "run_path_a_expansion_preflight",
+    "run_offline_annex_and_geometry_analysis",
+]

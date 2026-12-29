@@ -1,0 +1,858 @@
+"""Tests for offline Lock-1 +49 expansion audit engine (stdlib only)."""
+from __future__ import annotations
+
+import copy
+import math
+
+import pytest
+
+try:
+    from betelgeuze_app import lock1_expansion_audit as audit
+except ImportError:
+    import lock1_expansion_audit as audit
+
+
+def eligible_candidate(**updates):
+    candidate = {
+        "source": "RCSB_PDB",
+        "license": "CC0 1.0",
+        "release_date": "2020-06-01T12:00:00Z",
+        "experimental_method": "X-RAY DIFFRACTION",
+        "resolution_angstrom": 2.0,
+        "r_free": 0.20,
+        "is_non_polymer_ligand": True,
+        "posebusters_0_3_1_dock_passed": True,
+        "posebusters_0_3_1_redock_passed": True,
+        "rdkit_prefilter_passed": True,
+    }
+    candidate.update(updates)
+    return candidate
+
+
+def safe_leakage_candidate(**updates):
+    candidate = {
+        "pdb_id": "SAFE001",
+        "inchikey": "SAFE-INCHI-KEY",
+        "canonical_smiles": "CCO",
+        "ligand_ecfp4_tanimoto": 0.10,
+        "P": 10,
+        "A": 100,
+        "B": 100,
+        "I": 1,
+        "fident": 0.10,
+        "qcov": 0.10,
+        "tcov": 0.10,
+        "alnlen": 10,
+        "binding_site_gapped_identity": 0.10,
+    }
+    candidate.update(updates)
+    return candidate
+
+
+def test_module_constants_match_frozen_plan():
+    assert audit.ALLOWED_SOURCES_AND_LICENSES == {
+        "BindingDB_direct": "CC BY 4.0",
+        "RCSB_PDB": "CC0 1.0",
+    }
+    assert audit.TEMPORAL_WINDOW_START_UTC == "2015-01-01T00:00:00Z"
+    assert audit.TEMPORAL_WINDOW_END_UTC == "2026-12-23T00:00:00Z"
+    assert audit.FORBIDDEN_EXPOSURE_TOKENS == ("4PCI", "2NJ")
+    assert audit.EXPOSURE_STATES == (
+        "UNEXPOSED_INDEPENDENT_ELIGIBLE",
+        "PATH_B_DIAGNOSTIC_EXPOSED",
+        "HISTORICAL_EXPOSED_EXCLUDED",
+        "EXTERNAL_HOLD_EXCLUDED",
+    )
+    assert audit.LEDGER_REQUIRED_FIELDS == (
+        "cluster_id",
+        "pre_path_b_status",
+        "reference_access_event_id",
+        "post_path_b_status",
+        "development_feedback_flag",
+        "path_a_reuse_eligible",
+    )
+    assert audit.MEETING_150_ALONE_SUFFICIENT_FOR_SEALING is False
+    assert audit.LOCK1_SEALING_ALLOWED is False
+    assert audit.POST_PATH_B_EXPOSURE_REQUIRED_FRESH_CLUSTERS == 150
+
+
+def test_eligibility_allowed_sources_and_licenses():
+    for source, license_name in (
+        ("BindingDB_direct", "CC BY 4.0"),
+        ("RCSB_PDB", "CC0 1.0"),
+    ):
+        res = audit.audit_candidate_eligibility(
+            eligible_candidate(source=source, license=license_name)
+        )
+        assert res["accepted"] is True
+        assert res["eligible"] is True
+        assert res["failure_codes"] == []
+    mismatch = audit.audit_candidate_eligibility(
+        eligible_candidate(source="RCSB_PDB", license="CC BY 4.0")
+    )
+    assert mismatch["accepted"] is False
+    assert "source_license_pair_mismatch" in mismatch["failure_codes"]
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "ChEMBL",
+        "PDBbind",
+        "BioLiP",
+        "BioLiP2",
+        "HiQBind",
+        "PubChem",
+        "PDSP",
+        "unknown",
+        "BindingDB",
+        "",
+        None,
+    ],
+)
+def test_eligibility_forbidden_sources_rejected(source):
+    res = audit.audit_candidate_eligibility(eligible_candidate(source=source))
+    assert res["accepted"] is False
+    assert res["fail_closed_state"] == "UNKNOWN"
+    assert "source_not_allowed" in res["failure_codes"]
+
+
+def test_eligibility_license_missing_or_unknown_rejected():
+    for lic in (None, "", "CC BY-SA 3.0", "NC"):
+        res = audit.audit_candidate_eligibility(eligible_candidate(license=lic))
+        assert res["accepted"] is False
+        assert "license_not_allowed" in res["failure_codes"]
+
+
+@pytest.mark.parametrize(
+    "timestamp,expected",
+    [
+        ("2015-01-01T00:00:00Z", True),
+        ("2026-12-23T00:00:00Z", True),
+        ("2014-12-31T23:59:59Z", False),
+        ("2026-12-23T00:00:01Z", False),
+        ("2020-06-01T12:00:00+00:00", True),
+        ("2020-06-01T12:00:00", False),
+        ("2020-06-01", False),
+        ("2020-06-01T12:00:00+09:00", False),
+        ("not-a-date", False),
+        (None, False),
+    ],
+)
+def test_eligibility_time_window_boundaries(timestamp, expected):
+    res = audit.audit_candidate_eligibility(
+        eligible_candidate(release_date=timestamp)
+    )
+    assert res["accepted"] is expected
+    if not expected:
+        assert res["fail_closed_state"] == "UNKNOWN"
+
+
+def test_eligibility_xray_method_normalization_and_rejection():
+    for method in ("X-RAY DIFFRACTION", "x-ray", "X-ray"):
+        res = audit.audit_candidate_eligibility(
+            eligible_candidate(experimental_method=method)
+        )
+        assert res["accepted"] is True
+    for method in ("NMR", "ELECTRON MICROSCOPY", "X-RAY? ", "", None):
+        res = audit.audit_candidate_eligibility(
+            eligible_candidate(experimental_method=method)
+        )
+        assert res["accepted"] is False
+        assert "experimental_method_not_xray" in res["failure_codes"]
+
+
+def test_eligibility_quality_boundaries_and_fail_closed_types():
+    ok = audit.audit_candidate_eligibility(
+        eligible_candidate(resolution_angstrom=2.5, r_free=0.28)
+    )
+    assert ok["accepted"] is True
+    for updates, code in [
+        ({"resolution_angstrom": 2.5001}, "resolution_above_2_5"),
+        ({"r_free": 0.2801}, "r_free_above_0_28"),
+        ({"resolution_angstrom": None}, "resolution_missing_or_invalid"),
+        ({"resolution_angstrom": True}, "resolution_missing_or_invalid"),
+        ({"resolution_angstrom": float("nan")}, "resolution_missing_or_invalid"),
+        ({"r_free": None}, "r_free_missing_or_invalid"),
+        ({"r_free": False}, "r_free_missing_or_invalid"),
+        ({"r_free": float("inf")}, "r_free_missing_or_invalid"),
+        ({"is_non_polymer_ligand": False}, "non_polymer_ligand_not_true"),
+        ({"is_non_polymer_ligand": None}, "non_polymer_ligand_not_true"),
+        ({"is_non_polymer_ligand": 1}, "non_polymer_ligand_not_true"),
+        ({"posebusters_0_3_1_dock_passed": False}, "posebusters_0_3_1_dock_not_passed"),
+        ({"posebusters_0_3_1_dock_passed": None}, "posebusters_0_3_1_dock_not_passed"),
+        ({"posebusters_0_3_1_dock_passed": True}, "x"),  # replaced below
+    ]:
+        if code == "x":
+            continue
+        res = audit.audit_candidate_eligibility(eligible_candidate(**updates))
+        assert res["accepted"] is False
+        assert code in res["failure_codes"]
+        assert res["fail_closed_state"] == "UNKNOWN"
+    for update, code in [
+        ("posebusters_0_3_1_redock_passed", "posebusters_0_3_1_redock_not_passed"),
+        ("rdkit_prefilter_passed", "rdkit_prefilter_not_passed"),
+    ]:
+        for bad in (False, None, 0, "true"):
+            res = audit.audit_candidate_eligibility(
+                eligible_candidate(**{update: bad})
+            )
+            assert res["accepted"] is False
+            assert code in res["failure_codes"]
+
+
+def test_eligibility_explicit_exclusions_and_forbidden_tokens():
+    for token in ("4PCI", "2nj", "x4pci_path"):
+        res = audit.audit_candidate_eligibility(
+            eligible_candidate(candidate_id=token)
+        )
+        assert res["accepted"] is False
+        assert "forbidden_exposure_token_4pci_or_2nj" in res["failure_codes"]
+    lit = audit.audit_candidate_eligibility(
+        eligible_candidate(belongs_to_lit_pcba=True)
+    )
+    assert lit["accepted"] is False
+    assert "lit_pcba_membership_excluded" in lit["failure_codes"]
+    hold = audit.audit_candidate_eligibility(
+        eligible_candidate(in_external_hold_87=True)
+    )
+    assert hold["accepted"] is False
+    assert "external_hold_87_membership_excluded" in hold["failure_codes"]
+
+
+def test_leakage_channel1_boundaries_and_duplicates():
+    assert audit.audit_five_channel_leakage(
+        safe_leakage_candidate(ligand_ecfp4_tanimoto=0.85)
+    )["accepted"] is False
+    assert audit.audit_five_channel_leakage(
+        safe_leakage_candidate(ligand_ecfp4_tanimoto=0.849999)
+    )["accepted"] is True
+    for key, code in [
+        ("exact_pdb_id_duplicate", "exact_pdb_id_duplicate"),
+        ("exact_inchikey_duplicate", "exact_inchikey_duplicate"),
+        ("exact_smiles_duplicate", "exact_canonical_smiles_duplicate"),
+    ]:
+        res = audit.audit_five_channel_leakage(safe_leakage_candidate(**{key: True}))
+        assert res["accepted"] is False
+        assert code in res["failure_codes"]
+    res = audit.audit_five_channel_leakage(
+        safe_leakage_candidate(pdb_id="KNOWN"),
+        known_pdb_ids={"KNOWN"},
+    )
+    assert res["accepted"] is False
+    assert "exact_pdb_id_duplicate" in res["failure_codes"]
+    invalid = audit.audit_five_channel_leakage(
+        safe_leakage_candidate(ligand_ecfp4_tanimoto=float("nan"))
+    )
+    assert invalid["accepted"] is False
+    assert "ligand_ecfp4_tanimoto_invalid_fail_closed" in invalid["failure_codes"]
+
+
+def test_leakage_channel2_boundaries_and_denominators():
+    base = safe_leakage_candidate(
+        P=50, A=62, B=62, I=15, fident=0.1, qcov=0.1, tcov=0.1, alnlen=10
+    )
+    res = audit.audit_five_channel_leakage(base)
+    assert res["accepted"] is False
+    assert "full_chain_paired_global_leakage_ge_threshold" in res["failure_codes"]
+    # Just below I/P threshold.
+    res = audit.audit_five_channel_leakage(
+        safe_leakage_candidate(P=50, A=62, B=62, I=14, fident=0.1, qcov=0.1, tcov=0.1, alnlen=10)
+    )
+    assert res["accepted"] is True
+    # P below 50.
+    res = audit.audit_five_channel_leakage(
+        safe_leakage_candidate(P=49, A=49, B=49, I=49, fident=0.1, qcov=0.1, tcov=0.1, alnlen=10)
+    )
+    assert res["accepted"] is True
+    for bad_payload in (
+        {"P": 50, "A": 0, "B": 62, "I": 15},
+        {"P": 50, "A": -1, "B": 62, "I": 15},
+        {"P": 0, "A": 62, "B": 62, "I": 15},
+        {"P": 50, "A": float("nan"), "B": 62, "I": 15},
+        {"P": 50, "A": 62, "B": 0, "I": 15},
+        {"P": 50, "A": 62, "B": 62, "I": -1},
+    ):
+        payload = safe_leakage_candidate(
+            fident=0.1, qcov=0.1, tcov=0.1, alnlen=10, **bad_payload
+        )
+        res = audit.audit_five_channel_leakage(payload)
+        assert res["accepted"] is False
+        assert any(
+            code.startswith("channel_2_") for code in res["failure_codes"]
+        )
+
+
+def test_leakage_channel3_channel4_channel5_boundaries():
+    ch3_reject = audit.audit_five_channel_leakage(
+        safe_leakage_candidate(fident=0.30, qcov=0.80, tcov=0.80, alnlen=10)
+    )
+    assert ch3_reject["accepted"] is False
+    assert "mmseqs2_span_b_leakage_ge_threshold" in ch3_reject["failure_codes"]
+    ch3_accept = audit.audit_five_channel_leakage(
+        safe_leakage_candidate(fident=0.2999, qcov=0.7999, tcov=0.80, alnlen=10)
+    )
+    assert ch3_accept["accepted"] is True
+    ch4_reject = audit.audit_five_channel_leakage(
+        safe_leakage_candidate(fident=0.50, qcov=0.1, tcov=0.1, alnlen=50)
+    )
+    assert ch4_reject["accepted"] is False
+    assert "local_high_identity_domain_leakage_ge_threshold" in ch4_reject["failure_codes"]
+    ch4_accept = audit.audit_five_channel_leakage(
+        safe_leakage_candidate(fident=0.4999, qcov=0.1, tcov=0.1, alnlen=49)
+    )
+    assert ch4_accept["accepted"] is True
+    ch5_reject = audit.audit_five_channel_leakage(
+        safe_leakage_candidate(binding_site_gapped_identity=0.40)
+    )
+    assert ch5_reject["accepted"] is False
+    assert "binding_site_gapped_identity_ge_threshold" in ch5_reject["failure_codes"]
+    ch5_accept = audit.audit_five_channel_leakage(
+        safe_leakage_candidate(binding_site_gapped_identity=0.3999)
+    )
+    assert ch5_accept["accepted"] is True
+    bad = audit.audit_five_channel_leakage(
+        safe_leakage_candidate(binding_site_gapped_identity=float("inf"))
+    )
+    assert bad["accepted"] is False
+    assert "channel_5_invalid_metric_fail_closed" in bad["failure_codes"]
+
+
+def test_leakage_explicit_exclusion_sets_and_tokens():
+    for payload, code in [
+        ({"pdb_id": "4PCI_A"}, "forbidden_exposure_token_4pci_or_2nj"),
+        ({"candidate_id": "2NJ_candidate"}, "forbidden_exposure_token_4pci_or_2nj"),
+        ({"lit_pcba": True}, "lit_pcba_membership_excluded"),
+        ({"external_hold_87": True}, "external_hold_87_membership_excluded"),
+        ({"exclusion_sets": ["lit_pcba"]}, "lit_pcba_membership_excluded"),
+    ]:
+        res = audit.audit_five_channel_leakage(
+            safe_leakage_candidate(**payload)
+        )
+        assert res["accepted"] is False
+        assert code in res["failure_codes"]
+
+
+def test_joint_reclustering_101_plus_55_merges_to_148_below_target():
+    existing = [f"e{i:03d}" for i in range(101)]
+    new = [f"n{i:03d}" for i in range(55)]
+    edges = [(f"n{2*i:03d}", f"n{2*i+1:03d}") for i in range(8)]
+    res = audit.compute_joint_reclustering_net_gain(existing, new, edges)
+    assert res["joint_total_clusters"] == 148
+    assert res["net_new_clusters"] == 47
+    assert res["existing_cluster_merge_loss"] == 0
+    assert res["new_candidate_merge_loss"] == 8
+    assert res["absorbed_into_existing_clusters"] == 0
+    assert res["meets_target_150"] is False
+    assert res["shortfall_to_target_150"] == 2
+    assert res["meeting_150_alone_sufficient_for_sealing"] is False
+    assert res["lock1_sealing_allowed"] is False
+    assert res["additional_requirement_status"] == (
+        "CONDITIONAL_MINIMUM_SHORTFALL_NOT_CONFIRMED_ACQUISITION"
+    )
+    assert res["plus_49_is_conditional_minimum_not_confirmed_acquisition"] is True
+
+
+def test_joint_reclustering_150_meeting_never_allows_sealing():
+    existing = [f"e{i:03d}" for i in range(101)]
+    new = [f"n{i:03d}" for i in range(49)]
+    res = audit.compute_joint_reclustering_net_gain(existing, new, [])
+    assert res["joint_total_clusters"] == 150
+    assert res["net_new_clusters"] == 49
+    assert res["meets_target_150"] is True
+    assert res["shortfall_to_target_150"] == 0
+    assert res["meeting_150_alone_sufficient_for_sealing"] is False
+    assert res["lock1_sealing_allowed"] is False
+
+
+def test_joint_reclustering_existing_merge_and_absorption_losses():
+    existing = ["e0", "e1", "e2"]
+    new = ["n0", "n1", "n2"]
+    res = audit.compute_joint_reclustering_net_gain(
+        existing, new, [("e0", "e1"), ("n0", "e2")]
+    )
+    assert res["existing_cluster_merge_loss"] == 1
+    assert res["absorbed_into_existing_clusters"] == 1
+    assert res["absorbed_into_existing_cluster_ids"] == ["n0"]
+    assert res["pure_new_clusters"] == 2
+    assert res["new_candidate_merge_loss"] == 0
+    assert res["joint_total_clusters"] == 4
+    assert res["net_new_clusters"] == 1
+    assert res["meets_target_150"] is False
+    for edges in ([("missing", "e0")], [("e0",)]):
+        with pytest.raises(audit.AuditInputError):
+            audit.compute_joint_reclustering_net_gain(existing, new, edges)
+    with pytest.raises(audit.AuditInputError):
+        audit.compute_joint_reclustering_net_gain(["e0", "e0"], new, [])
+
+
+def test_exposure_ledger_required_fields_and_transitions():
+    ledger = audit.ExposureAccessLedger()
+    entry = ledger.register_cluster("c1")
+    assert set(entry.keys()) == set(audit.LEDGER_REQUIRED_FIELDS)
+    assert list(entry.keys()) == list(audit.LEDGER_REQUIRED_FIELDS)
+    assert entry["pre_path_b_status"] == "UNEXPOSED_INDEPENDENT_ELIGIBLE"
+    assert entry["post_path_b_status"] == "UNEXPOSED_INDEPENDENT_ELIGIBLE"
+    assert entry["path_a_reuse_eligible"] is True
+    assert ledger.is_path_a_reuse_eligible("c1") is True
+    exposed = ledger.record_path_b_exposure("c1", "evt-001")
+    assert exposed["reference_access_event_id"] == "evt-001"
+    assert exposed["post_path_b_status"] == "PATH_B_DIAGNOSTIC_EXPOSED"
+    assert exposed["path_a_reuse_eligible"] is False
+    assert exposed["development_feedback_flag"] is False
+    assert ledger.get_status("c1") == "PATH_B_DIAGNOSTIC_EXPOSED"
+    assert ledger.is_path_a_reuse_eligible("c1") is False
+    assert (
+        ledger.PATH_B_EXPOSURE_BEFORE_PATH_A_PROHIBITED is True
+    )
+    assert (
+        ledger.AUTOMATIC_REUSE_AS_PATH_A_UNEXPOSED_INDEPENDENT_PROHIBITED
+        is True
+    )
+    assert (
+        ledger.DEFAULT_PATH_A_REUSE_ELIGIBLE_AFTER_PATH_B_ACCESS is False
+    )
+    with pytest.raises(ValueError):
+        ledger.record_path_b_exposure("c1", "")
+    with pytest.raises(ValueError):
+        ledger.register_cluster("c2", pre_path_b_status="PATH_B_DIAGNOSTIC_EXPOSED")
+    hist = ledger.register_cluster(
+        "c3", pre_path_b_status="HISTORICAL_EXPOSED_EXCLUDED"
+    )
+    assert hist["path_a_reuse_eligible"] is False
+    ext = ledger.register_cluster(
+        "c4", pre_path_b_status="EXTERNAL_HOLD_EXCLUDED"
+    )
+    assert ext["path_a_reuse_eligible"] is False
+    feedback = ledger.register_cluster(
+        "c5", development_feedback_flag=True
+    )
+    assert feedback["post_path_b_status"] == "PATH_B_DIAGNOSTIC_EXPOSED"
+    assert feedback["path_a_reuse_eligible"] is False
+    snap = ledger.snapshot()
+    assert snap["entry_count"] == 4
+    assert snap["required_per_cluster_fields"] == list(
+        audit.LEDGER_REQUIRED_FIELDS
+    )
+    assert snap["path_b_exposure_before_path_a_prohibited"] is True
+    assert sum(snap["state_counts"].values()) == 4
+
+
+def test_pre_evaluation_recheck_fail_closed_and_scenario2_fallback():
+    ledger = audit.ExposureAccessLedger()
+    ledger.register_cluster("c1")
+    ledger.register_cluster("c2")
+    clean = audit.run_pre_evaluation_non_exposure_recheck(
+        ledger, ["c1", "c2"]
+    )
+    assert clean["recheck_passed"] is True
+    assert clean["accepted"] is True
+    assert clean["scenario_2_fallback_triggered"] is False
+    assert clean["remaining_eligible_cluster_count"] == 2
+    assert clean["lock1_sealing_allowed"] is False
+    ledger.record_path_b_exposure("c2", "evt-002")
+    recheck = audit.run_pre_evaluation_non_exposure_recheck(
+        ledger, ["c1", "c2"]
+    )
+    assert recheck["recheck_passed"] is False
+    assert recheck["accepted"] is False
+    assert recheck["status"] == "FAIL_CLOSED"
+    assert recheck["fail_closed"] is True
+    assert recheck["fail_closed_state"] == "UNKNOWN"
+    assert recheck["disqualified_clusters"] == ["c2"]
+    assert recheck["surviving_eligible_clusters"] == ["c1"]
+    assert recheck["counting_eligible_clusters"] == []
+    assert recheck["remaining_eligible_cluster_count"] == 0
+    assert recheck["scenario_2_fallback_triggered"] is True
+    assert recheck["fallback_sequence"] == (
+        "SCENARIO_2_PATH_B_FIRST_EXPOSURE_OCCURS_EMERGENCY_FALLBACK_ONLY"
+    )
+    assert recheck["post_path_b_exposure_required_fresh_clusters"] == 150
+    assert recheck["fresh_clusters_required"] == 150
+    assert recheck["fresh_clusters_must_be_separate_from_existing_101"] is True
+    assert (
+        recheck["existing_101_cannot_count_toward_150_after_exposure"] is True
+    )
+    assert (
+        recheck["sealing_time_eligibility_is_not_permanent_guarantee"] is True
+    )
+    assert recheck["lock1_sealing_allowed"] is False
+    assert recheck["sealing_executed"] is False
+
+
+def test_pre_evaluation_recheck_feedback_and_missing_ledger_fail_closed():
+    entries = [
+        {
+            "cluster_id": "lead",
+            "pre_path_b_status": "UNEXPOSED_INDEPENDENT_ELIGIBLE",
+            "reference_access_event_id": None,
+            "post_path_b_status": "PATH_B_DIAGNOSTIC_EXPOSED",
+            "development_feedback_flag": True,
+            "path_a_reuse_eligible": False,
+        }
+    ]
+    res = audit.run_pre_evaluation_non_exposure_recheck(entries, ["lead"])
+    assert res["recheck_passed"] is False
+    assert res["scenario_2_fallback_triggered"] is True
+    assert res["disqualified_clusters"] == ["lead"]
+    missing = audit.run_pre_evaluation_non_exposure_recheck(entries, ["lead", "ghost"])
+    assert missing["recheck_passed"] is False
+    assert "ghost" in missing["missing_ledger_clusters"]
+    assert missing["scenario_2_fallback_triggered"] is True
+
+
+def test_checklist_six_exact_conditions_and_sealing_never_allowed():
+    empty = audit.evaluate_path_a_lock1_checklist()
+    assert empty["required_count"] == 6
+    assert empty["satisfied_count"] == 0
+    assert empty["satisfied_fraction"] == "0/6"
+    assert [c["id"] for c in empty["conditions"]] == list(
+        audit.PATH_A_LOCK1_CHECKLIST_CONDITION_IDS
+    )
+    assert empty["sealing_executed"] is False
+    assert empty["lock1_sealing_allowed"] is False
+    assert empty["path_a_authorized_now"] is False
+    evidence = {cid: True for cid in audit.PATH_A_LOCK1_CHECKLIST_CONDITION_IDS}
+    full = audit.evaluate_path_a_lock1_checklist(evidence)
+    assert full["satisfied_count"] == 6
+    assert full["all_conditions_satisfied"] is True
+    assert full["missing_condition_ids"] == []
+    assert full["sealing_executed"] is False
+    assert full["lock1_sealing_allowed"] is False
+    assert full["sealing_allowed_now"] is False
+    assert full["path_a_authorized_now"] is False
+    assert full["meeting_150_alone_sufficient_for_sealing"] is False
+    assert full["gates"]["G4"] == "BLOCKED"
+    assert full["gates"]["G6"] == "BLOCKED"
+    assert full["gates"]["R4.1"] == "BLOCKED"
+    assert full["gates"]["G_POSE_DIAG"] is False
+    assert full["gates"]["lock1_sealing_allowed"] is False
+    assert full["gates"]["locked_v1_exists"] is False
+    assert full["gates"]["vault_sealed"] is False
+    assert full["gates"]["real_execution_authorized"] is False
+    assert full["gates"]["authorized_independent_evaluation_units"] == 0
+    assert all(v is False for v in full["claim_flags"].values())
+    count_form = audit.evaluate_path_a_lock1_checklist(
+        {
+            "unexposed_independent_clusters": 150,
+            "leakage_reaudit_completed": True,
+            "unresolved_leakage_overlap_count": 0,
+            "w3_geometry_intake_gate_passed": True,
+            "locked_v1_exists": True,
+            "sealed_truth_present": True,
+            "g6_lock1_gate_satisfied": True,
+            "explicit_owner_sealing_approval": True,
+        }
+    )
+    assert count_form["satisfied_count"] == 6
+    assert count_form["lock1_sealing_allowed"] is False
+
+
+def test_module_is_stdlib_only_without_local_home_paths():
+    import ast
+    from pathlib import Path
+
+    source = Path(audit.__file__).read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    imported = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                imported.add(alias.name.split(".")[0])
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imported.add(node.module.split(".")[0])
+    allowed = {
+        "__future__", "copy", "datetime", "math", "re", "typing",
+    }
+    assert imported <= allowed
+    # Ensure no user-specific absolute home path prefix appears in source.
+    assert "/" + "home" not in source
+
+
+def ledger_entry(cluster_id, **updates):
+    entry = {
+        "cluster_id": cluster_id,
+        "pre_path_b_status": "UNEXPOSED_INDEPENDENT_ELIGIBLE",
+        "reference_access_event_id": None,
+        "post_path_b_status": "UNEXPOSED_INDEPENDENT_ELIGIBLE",
+        "development_feedback_flag": False,
+        "path_a_reuse_eligible": True,
+    }
+    entry.update(updates)
+    return entry
+
+
+def test_ledger_lossless_round_trip_core_and_stricter_post_states():
+    entries = [
+        ledger_entry("clean"),
+        ledger_entry(
+            "path_b",
+            reference_access_event_id="evt-b",
+            post_path_b_status="PATH_B_DIAGNOSTIC_EXPOSED",
+            path_a_reuse_eligible=False,
+        ),
+        ledger_entry(
+            "exposed_alias",
+            reference_access_event_id="evt-alias",
+            post_path_b_status="EXPOSED_PATH_B",
+            path_a_reuse_eligible=False,
+        ),
+        ledger_entry(
+            "feedback_tainted",
+            development_feedback_flag=True,
+            post_path_b_status="DEVELOPMENT_FEEDBACK_TAINTED",
+            path_a_reuse_eligible=False,
+        ),
+        ledger_entry(
+            "legacy_excluded",
+            post_path_b_status="EXCLUDED_LEGACY",
+            path_a_reuse_eligible=False,
+        ),
+        ledger_entry(
+            "historical",
+            pre_path_b_status="HISTORICAL_EXPOSED_EXCLUDED",
+            post_path_b_status="HISTORICAL_EXPOSED_EXCLUDED",
+            path_a_reuse_eligible=False,
+        ),
+        ledger_entry(
+            "external",
+            pre_path_b_status="EXTERNAL_HOLD_EXCLUDED",
+            post_path_b_status="EXTERNAL_HOLD_EXCLUDED",
+            path_a_reuse_eligible=False,
+        ),
+    ]
+    ledger = audit.ExposureAccessLedger.from_entries(entries)
+    round_tripped = {
+        e["cluster_id"]: e for e in ledger.to_entries()
+    }
+    for expected in entries:
+        assert round_tripped[expected["cluster_id"]] == expected
+    restored = audit.ExposureAccessLedger.from_entries(ledger.to_entries())
+    assert restored.to_entries() == ledger.to_entries()
+    init_ledger = audit.ExposureAccessLedger(entries=entries)
+    assert init_ledger.to_entries() == ledger.to_entries()
+    assert ledger.get_status("exposed_alias") == "EXPOSED_PATH_B"
+    assert ledger.is_path_a_reuse_eligible("exposed_alias") is False
+    assert (
+        ledger.get_status("feedback_tainted")
+        == "DEVELOPMENT_FEEDBACK_TAINTED"
+    )
+    assert ledger.get_status("legacy_excluded") == "EXCLUDED_LEGACY"
+    assert ledger.is_path_a_reuse_eligible("legacy_excluded") is False
+    snap = ledger.snapshot()
+    assert snap["entry_count"] == 7
+    assert sum(snap["state_counts"].values()) == 7
+    assert snap["state_counts"]["EXPOSED_PATH_B"] == 1
+    assert snap["state_counts"]["DEVELOPMENT_FEEDBACK_TAINTED"] == 1
+    assert snap["state_counts"]["EXCLUDED_LEGACY"] == 1
+
+
+def test_ledger_rejects_duplicate_cluster_id_entries_and_cluster_ids():
+    duplicate_entries = [ledger_entry("dup"), ledger_entry("dup")]
+    with pytest.raises(audit.AuditInputError, match="duplicate"):
+        audit.ExposureAccessLedger.from_entries(duplicate_entries)
+    with pytest.raises(audit.AuditInputError, match="duplicate"):
+        audit.ExposureAccessLedger(entries=duplicate_entries)
+    with pytest.raises(audit.AuditInputError, match="duplicate"):
+        audit.ExposureAccessLedger(entries=[ledger_entry("dup")], cluster_ids=["dup"])
+    with pytest.raises(audit.AuditInputError, match="duplicate"):
+        audit.ExposureAccessLedger(cluster_ids=["dup", "dup"])
+
+
+@pytest.mark.parametrize(
+    "tampered",
+    [
+        ledger_entry(
+            "bad_pre",
+            pre_path_b_status="HISTORICAL_EXPOSED_EXCLUDED",
+            post_path_b_status="UNEXPOSED_INDEPENDENT_ELIGIBLE",
+            path_a_reuse_eligible=True,
+        ),
+        ledger_entry(
+            "bad_event",
+            reference_access_event_id="evt-1",
+            post_path_b_status="UNEXPOSED_INDEPENDENT_ELIGIBLE",
+            path_a_reuse_eligible=True,
+        ),
+        ledger_entry(
+            "bad_feedback",
+            development_feedback_flag=True,
+            post_path_b_status="UNEXPOSED_INDEPENDENT_ELIGIBLE",
+            path_a_reuse_eligible=True,
+        ),
+        ledger_entry(
+            "bad_eligible",
+            reference_access_event_id="evt-2",
+            post_path_b_status="EXPOSED_PATH_B",
+            path_a_reuse_eligible=True,
+        ),
+        ledger_entry(
+            "bad_core_eligible",
+            post_path_b_status="PATH_B_DIAGNOSTIC_EXPOSED",
+            path_a_reuse_eligible=True,
+        ),
+        ledger_entry(
+            "bad_shorthand",
+            pre_path_b_status="HISTORICAL_EXPOSED_EXCLUDED",
+            post_path_b_status="UNEXPOSED",
+            path_a_reuse_eligible=True,
+        ),
+        ledger_entry(
+            "bad_feedback_flag_only",
+            development_feedback_flag=True,
+            post_path_b_status="UNEXPOSED",
+            path_a_reuse_eligible=True,
+        ),
+    ],
+)
+def test_ledger_tampered_state_inconsistency_rejected(tampered):
+    with pytest.raises(audit.AuditInputError, match="LEDGER_STATE_INCONSISTENCY"):
+        audit.ExposureAccessLedger.from_entries([tampered])
+    with pytest.raises(audit.AuditInputError, match="LEDGER_STATE_INCONSISTENCY"):
+        audit.ExposureAccessLedger(entries=[tampered])
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("development_feedback_flag", 1),
+        ("development_feedback_flag", "false"),
+        ("development_feedback_flag", None),
+        ("path_a_reuse_eligible", 1),
+        ("path_a_reuse_eligible", "true"),
+        ("path_a_reuse_eligible", None),
+    ],
+)
+def test_ledger_rejects_invalid_exact_bool_types(field, value):
+    entry = ledger_entry("bad-bool")
+    entry[field] = value
+    with pytest.raises(audit.AuditInputError, match="LEDGER_STATE_INCONSISTENCY"):
+        audit.ExposureAccessLedger.from_entries([entry])
+
+
+@pytest.mark.parametrize(
+    "mutator",
+    [
+        lambda e: e.pop("post_path_b_status"),
+        lambda e: e.pop("path_a_reuse_eligible"),
+        lambda e: e.pop("reference_access_event_id"),
+        lambda e: e.update(cluster_id=""),
+        lambda e: e.update(cluster_id=None),
+        lambda e: e.update(pre_path_b_status="UNKNOWN_PRE"),
+        lambda e: e.update(post_path_b_status="UNKNOWN_POST"),
+        lambda e: e.update(reference_access_event_id=""),
+    ],
+)
+def test_ledger_rejects_malformed_and_unknown_status_entries(mutator):
+    entry = ledger_entry("malformed")
+    mutator(entry)
+    with pytest.raises(audit.AuditInputError):
+        audit.ExposureAccessLedger.from_entries([entry])
+
+
+def test_recheck_missing_ledger_entry_fail_closed_without_auto_register():
+    ledger = audit.ExposureAccessLedger()
+    ledger.register_cluster("present")
+    before = ledger.entries
+    res = audit.run_pre_evaluation_non_exposure_recheck(
+        ledger, ["present", "missing"]
+    )
+    assert ledger.entries == before
+    assert "missing" not in ledger
+    assert len(ledger) == 1
+    assert res["missing_from_ledger_cluster_ids"] == ["missing"]
+    assert res["missing_ledger_clusters"] == ["missing"]
+    assert "missing" in res["disqualified_cluster_ids"]
+    assert "missing" in res["disqualified_clusters"]
+    assert res["recheck_passed"] is False
+    assert res["accepted"] is False
+    assert res["status"] == "FAIL_CLOSED"
+    assert res["scenario"] == "SCENARIO_2_FRESH_150_CLUSTERS_REQUIRED"
+    assert res["fallback_sequence"] == (
+        "SCENARIO_2_PATH_B_FIRST_EXPOSURE_OCCURS_EMERGENCY_FALLBACK_ONLY"
+    )
+    assert res["lock1_sealing_allowed"] is False
+    assert res["sealing_executed"] is False
+    assert "MISSING_LEDGER_ENTRY" in res["fail_closed_reason"]
+    assert "MISSING_LEDGER_ENTRY" in res["fail_closed_reasons"]
+    assert res["scenario_2_fallback_triggered"] is True
+    assert res["counting_eligible_clusters"] == []
+    assert res["fresh_clusters_required"] == 150
+    assert res["G4"] == "BLOCKED"
+    assert res["G6"] == "BLOCKED"
+    assert res["R4.1"] == "BLOCKED"
+    assert res["G_POSE_DIAG"] is False
+    assert all(v is False for v in res["claim_flags"].values())
+    assert res["claim_flags_all_false"] is True
+
+
+def test_recheck_empty_and_duplicate_sealed_ids_raise_fail_closed():
+    ledger = audit.ExposureAccessLedger(cluster_ids=["c1", "c2"])
+    with pytest.raises(audit.AuditInputError):
+        audit.run_pre_evaluation_non_exposure_recheck(ledger, [])
+    with pytest.raises(audit.AuditInputError):
+        audit.run_pre_evaluation_non_exposure_recheck(
+            ledger, ["c1", "c1"]
+        )
+    with pytest.raises(audit.AuditInputError):
+        audit.run_pre_evaluation_non_exposure_recheck(
+            audit.ExposureAccessLedger(), None
+        )
+
+
+def test_recheck_sequence_entries_restored_strictly_via_from_entries():
+    entries = [
+        ledger_entry("clean"),
+        ledger_entry(
+            "tainted",
+            development_feedback_flag=True,
+            post_path_b_status="DEVELOPMENT_FEEDBACK_TAINTED",
+            path_a_reuse_eligible=False,
+        ),
+        ledger_entry(
+            "legacy",
+            post_path_b_status="EXCLUDED_LEGACY",
+            path_a_reuse_eligible=False,
+        ),
+    ]
+    res = audit.run_pre_evaluation_non_exposure_recheck(
+        entries, ["clean", "tainted", "legacy"]
+    )
+    assert res["recheck_passed"] is False
+    assert res["scenario"] == "SCENARIO_2_FRESH_150_CLUSTERS_REQUIRED"
+    assert res["disqualified_cluster_ids"] == ["legacy", "tainted"]
+    assert res["surviving_eligible_clusters"] == ["clean"]
+    assert res["counting_eligible_clusters"] == []
+    assert res["fresh_clusters_required"] == 150
+    assert res["fallback_sequence"] == (
+        "SCENARIO_2_PATH_B_FIRST_EXPOSURE_OCCURS_EMERGENCY_FALLBACK_ONLY"
+    )
+    assert res["lock1_sealing_allowed"] is False
+    assert res["sealing_executed"] is False
+    with pytest.raises(audit.AuditInputError, match="duplicate"):
+        audit.run_pre_evaluation_non_exposure_recheck(
+            [ledger_entry("dup"), ledger_entry("dup")], ["dup"]
+        )
+    bad = ledger_entry(
+        "tampered",
+        post_path_b_status="EXPOSED_PATH_B",
+        path_a_reuse_eligible=True,
+    )
+    with pytest.raises(audit.AuditInputError, match="LEDGER_STATE_INCONSISTENCY"):
+        audit.run_pre_evaluation_non_exposure_recheck([bad], ["tampered"])
+
+
+def test_recheck_clean_restored_stricter_ledger_passes_only_unexposed():
+    entries = [
+        ledger_entry("ok"),
+        ledger_entry(
+            "legacy",
+            post_path_b_status="EXCLUDED_LEGACY",
+            path_a_reuse_eligible=False,
+        ),
+    ]
+    res = audit.run_pre_evaluation_non_exposure_recheck(entries, ["ok"])
+    assert res["recheck_passed"] is True
+    assert res["scenario"] == "SCENARIO_1_PATH_A_FIRST_LOCK1_PRIORITY"
+    assert res["lock1_sealing_allowed"] is False
+    assert res["sealing_executed"] is False

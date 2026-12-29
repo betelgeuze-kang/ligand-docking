@@ -1,0 +1,1500 @@
+"""Synthetic integration and Stage 2.8.1 regression tests for the harness."""
+
+from __future__ import annotations
+
+import ast
+import copy
+import sys
+from pathlib import Path
+
+import pytest
+
+from betelgeuze_app import lock1_expansion_audit as w2
+from betelgeuze_app import lock1_geometry_intake as w3
+from betelgeuze_app import pose_score_annex_stats as w1
+from betelgeuze_app import step11_offline_eval_harness as harness
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+NEW_STAGE28_FILES = (
+    "betelgeuze_app/pose_score_annex_stats.py",
+    "tests/unit/test_step11_s280_pose_score_annex_stats.py",
+    "betelgeuze_app/lock1_expansion_audit.py",
+    "tests/unit/test_step11_s280_lock1_expansion_audit.py",
+    "betelgeuze_app/lock1_geometry_intake.py",
+    "tests/unit/test_step11_s280_lock1_geometry_intake.py",
+    "betelgeuze_app/step11_offline_eval_harness.py",
+    "tests/unit/test_step11_s280_offline_integration.py",
+)
+PRODUCTION_MODULES = (
+    "betelgeuze_app/pose_score_annex_stats.py",
+    "betelgeuze_app/lock1_expansion_audit.py",
+    "betelgeuze_app/lock1_geometry_intake.py",
+    "betelgeuze_app/step11_offline_eval_harness.py",
+)
+SEEDS = w1.ANNEX_POSE_SCORE_SEED_SET_V1
+CHECKLIST_ALL_TRUE = {
+    cid: True for cid in w2.PATH_A_LOCK1_CHECKLIST_CONDITION_IDS
+}
+
+
+def _eligible_leakage_candidate(**updates):
+    candidate = {
+        "source": "RCSB_PDB",
+        "license": "CC0 1.0",
+        "release_date": "2020-06-01T12:00:00Z",
+        "experimental_method": "X-RAY DIFFRACTION",
+        "resolution_angstrom": 2.0,
+        "r_free": 0.20,
+        "is_non_polymer_ligand": True,
+        "posebusters_0_3_1_dock_passed": True,
+        "posebusters_0_3_1_redock_passed": True,
+        "rdkit_prefilter_passed": True,
+        "pdb_id": "9SYN",
+        "inchikey": "SYN-INCHI-KEY",
+        "canonical_smiles": "CCO",
+        "ligand_ecfp4_tanimoto": 0.10,
+        "P": 10,
+        "A": 100,
+        "B": 100,
+        "I": 1,
+        "fident": 0.10,
+        "qcov": 0.10,
+        "tcov": 0.10,
+        "alnlen": 10,
+        "binding_site_gapped_identity": 0.10,
+    }
+    candidate.update(updates)
+    return candidate
+
+
+def _atom_line(
+    serial,
+    name,
+    altloc,
+    resname,
+    chain,
+    resseq,
+    x,
+    y,
+    z,
+    occ,
+    element,
+    bfactor=0.0,
+):
+    return (
+        f"ATOM  {serial:5d} {name:<4s}{altloc:1s}{resname:>3s} {chain:1s}{resseq:4d}    "
+        f"{x:8.3f}{y:8.3f}{z:8.3f}{occ:6.2f}{bfactor:6.2f}          {element:>2s}  "
+    )
+
+
+def _valid_geometry_package():
+    coords = [
+        (1.234, 0.500, -0.250),
+        (2.250, 0.500, -0.250),
+        (1.600, 1.300, 0.000),
+        (1.300, -0.200, 0.100),
+    ]
+    receptor_pdb_records = [
+        _atom_line(1, "N", " ", "SER", "A", 42, 15.569, 21.601, -6.387, 0.70, "N"),
+        _atom_line(2, "CA", "A", "CYS", "A", 42, 16.112, 20.257, -6.558, 0.72, "C"),
+        _atom_line(3, "CA", "B", "CYS", "A", 42, 16.150, 20.300, -6.550, 0.28, "C"),
+        _atom_line(4, "H", " ", "SER", "A", 42, 15.000, 20.000, -6.000, 1.00, "H"),
+    ]
+    attestation = copy.deepcopy(w3.NON_SEALING_ATTESTATION)
+    return {
+        "package_id": "synthetic_package_001",
+        "intake_gate_id": w3.INTAKE_GATE_ID,
+        "cluster_id": "synthetic_cluster_001",
+        "representative_pdb_id": "9SYN",
+        "cluster_member_pdb_ids": ["9SYN", "9SYO", "9SYP"],
+        "cluster_member_count": 3,
+        "representative_selection_rule": "frozen_cluster_inventory_representative_pdb_id",
+        "candidate_id": "9SYN",
+        "pdb_id": "9SYN",
+        "ligand_atoms": [
+            {"element": "C", "name": "C1"},
+            {"element": "N", "name": "N2"},
+            {"element": "O", "name": "O3"},
+            {"element": "H", "name": "H4"},
+        ],
+        "coordinates": [list(row) for row in coords],
+        "receptor_atoms": [
+            {"element": "N", "coordinates": [15.569, 21.601, -6.387], "residue_key": "A:SER42"},
+            {"element": "C", "coordinates": [16.112, 20.257, -6.558], "residue_key": "A:CYS42"},
+        ],
+        "receptor_pdb_records": receptor_pdb_records,
+        "ligand_element_order": ["C", "N", "O", "H"],
+        "pdb_coordinates": [list(row) for row in coords],
+        "sdf_coordinates": [list(row) for row in coords],
+        "contact_definition": "heavy-atom ligand-receptor pair distance <= 4.0 A inclusive",
+        "ledger_rows": [
+            {"candidate_id": "9SYN", "valid": True},
+            {"candidate_id": "9SYX", "valid": True},
+            {"candidate_id": "9SYI", "valid": False},
+        ],
+        "invalid_candidate_ids": ["9SYI"],
+        "selected_candidate_ids": ["9SYN"],
+        "pair_non_independence_disclosed": True,
+        "continuous_metrics_order_invariant": True,
+        "clusterings_primary": False,
+        "reference_ligand_access_count": 0,
+        "new_rmsd_computation_count": 0,
+        "three_angstrom_filter_used": False,
+        "w1_plan_linkage": {
+            "intake_gate_id": w3.INTAKE_GATE_ID,
+            "required_checks": list(w3.REQUIRED_CHECKS_21),
+            "fail_closed_codes": list(w3.FAIL_CLOSED_CODES_22),
+            "non_sealing_attestation": copy.deepcopy(attestation),
+        },
+        "observed_candidate_ids": ["9SYN", "9SYX", "9SYI"],
+        "total_candidate_count": 3,
+        "valid_candidate_count": 2,
+        "invalid_candidate_count": 1,
+        "total_pair_count": 3,
+        "valid_pair_count": 1,
+        "coercion_to_32_30_2_performed": False,
+        "path_b_exposed": False,
+        "path_b_exposed_cluster_ids": [],
+        "non_sealing_attestation": attestation,
+        "continuous_metrics_object": {"scope": "synthetic"},
+    }
+
+
+def _ledger_entry(cluster_id, **updates):
+    entry = {
+        "cluster_id": cluster_id,
+        "pre_path_b_status": w2.EXPOSURE_STATE_UNEXPOSED,
+        "reference_access_event_id": None,
+        "post_path_b_status": w2.EXPOSURE_STATE_UNEXPOSED,
+        "development_feedback_flag": False,
+        "path_a_reuse_eligible": True,
+    }
+    entry.update(updates)
+    return entry
+
+
+def _preflight_kwargs():
+    existing = [f"e{i:03d}" for i in range(101)]
+    new = [f"n{i:03d}" for i in range(49)]
+    return {
+        "candidate": _eligible_leakage_candidate(),
+        "existing_clusters": existing,
+        "new_candidates": new,
+        "merge_edges": [],
+        "ledger_entries": [_ledger_entry("sealed_toy_001")],
+        "sealed_cluster_ids": ["sealed_toy_001"],
+        "path_b_exposed_cluster_ids": [],
+        "geometry_package": _valid_geometry_package(),
+        "checklist_evidence": copy.deepcopy(CHECKLIST_ALL_TRUE),
+    }
+
+
+def _synthetic_geom_candidate(candidate_id, valid, x_offset):
+    return {
+        "candidate_id": candidate_id,
+        "valid": valid,
+        "coordinates": [
+            [x_offset, 0.0, 0.0],
+            [x_offset + 1.0, 0.0, 0.0],
+        ],
+        "ligand_atoms": [{"element": "C"}, {"element": "C"}],
+    }
+
+
+def _synthetic_run(target_id, seed, m, v, base_shift=0.0):
+    candidates = [
+        _synthetic_geom_candidate(
+            f"{target_id}_s{seed}_c{index:02d}",
+            index < v,
+            base_shift + 2.0 * index,
+        )
+        for index in range(m)
+    ]
+    return {"target_id": target_id, "seed": seed, "candidates": candidates}
+
+
+def _variable_denominator_target_runs():
+    runs = []
+    for target_id, m, v, shift in (
+        ("TOY_TARGET_A", 32, 30, 0.0),
+        ("TOY_TARGET_B", 28, 26, 100.0),
+        ("TOY_TARGET_C", 10, 0, 200.0),
+    ):
+        for seed in SEEDS:
+            runs.append(_synthetic_run(target_id, seed, m, v, shift))
+    return runs
+
+
+def _small_target_runs(target_id="TOY_SMALL"):
+    return [_synthetic_run(target_id, seed, 4, 3) for seed in SEEDS]
+
+
+def _compact_specs(target_id, m=4, v=3):
+    return [
+        {"cluster_id": target_id, "seed": seed, "m": m, "v": v}
+        for seed in SEEDS
+    ]
+
+
+def _r02_cluster(success, **updates):
+    record = {
+        "validity_gate_passed": True,
+        "v": 5,
+        "top_k": 5,
+        "eligible_count": 5,
+        "r4_error": False,
+        "valid_r4_error": False,
+        "coverage_complete": True,
+        "coverage_status": "complete",
+        "invalid_in_selection": False,
+        "validity_gate_breach": False,
+        "success": success,
+        "invalid_with_r4_error_count": 0,
+    }
+    record.update(updates)
+    return record
+
+
+def _r02_rows(pose_override=None, invalid_count=0):
+    baseline = {}
+    pose = {}
+    for index in range(100):
+        cid = f"c{index:03d}"
+        baseline[cid] = _r02_cluster(
+            False, invalid_with_r4_error_count=invalid_count
+        )
+        pose[cid] = _r02_cluster(
+            True, invalid_with_r4_error_count=invalid_count
+        )
+    if pose_override is not None:
+        override = dict(pose_override)
+        override_success = override.pop("success", True)
+        pose["c000"] = _r02_cluster(override_success, **override)
+        pose["c000"]["invalid_with_r4_error_count"] = invalid_count
+    return {"baseline_top5": baseline, "pose_score_top5": pose}
+
+
+def test_build_preserved_gate_snapshot_exact_and_immutable():
+    snap = harness.build_preserved_gate_snapshot()
+    assert snap["main_merged"] is True
+    assert snap["merged_main_commit"] == "4b96ef7098e892d0b171c86374d1d17c0ac370b9"
+    assert snap["owner_v2_3_8_digest_signed"] is True
+    assert snap["c3_satisfied"] is True
+    assert snap["G4"] == "BLOCKED"
+    assert snap["G6"] == "BLOCKED"
+    assert snap["R4.1"] == "BLOCKED"
+    assert snap["G_POSE_DIAG"] is False
+    assert snap["lock1_sealing_allowed"] is False
+    assert snap["locked_v1_exists"] is False
+    assert snap["vault_sealed"] is False
+    assert snap["real_execution_authorized"] is False
+    assert snap["authorized_independent_evaluation_units"] == 0
+    assert snap["claim_flags"] == {
+        "calibrated": False,
+        "claim_safe": False,
+        "product_qualified": False,
+        "scientific_validity_green": False,
+        "scientifically_validated": False,
+    }
+    assert snap["non_execution_attestation"]["offline_only"] is True
+    assert snap["non_execution_attestation"]["real_docking_performed"] is False
+    snap["claim_flags"]["claim_safe"] = True
+    snap["non_execution_attestation"]["real_docking_performed"] = True
+    fresh = harness.build_preserved_gate_snapshot()
+    assert fresh["claim_flags"]["claim_safe"] is False
+    assert fresh["non_execution_attestation"]["real_docking_performed"] is False
+    err = harness.OfflineHarnessError("X", "message")
+    assert err.code == "X" and err.message == "message"
+
+
+def test_path_a_preflight_happy_path_still_non_sealing_and_gates_preserved():
+    result = harness.run_path_a_expansion_preflight(**_preflight_kwargs())
+    assert result["status"] == "PASS"
+    assert result["passed"] is True
+    assert result["failure_codes"] == []
+    assert result["eligibility"]["all_accepted"] is True
+    assert result["leakage"]["all_accepted"] is True
+    assert result["joint_reclustering_ok"] is True
+    assert result["joint_reclustering"]["joint_total_clusters"] == 150
+    assert result["joint_reclustering"]["net_new_clusters"] == 49
+    assert result["joint_reclustering"]["meeting_150_alone_sufficient_for_sealing"] is False
+    assert result["joint_reclustering"]["lock1_sealing_allowed"] is False
+    assert result["pre_evaluation_recheck_ok"] is True
+    assert result["pre_evaluation_non_exposure_recheck"]["recheck_passed"] is True
+    assert result["pre_evaluation_non_exposure_recheck"]["scenario_2_fallback_triggered"] is False
+    assert result["checklist_ok"] is True
+    assert result["checklist"]["satisfied_count"] == 6
+    assert result["geometry_intake_ok"] is True
+    evaluation = result["geometry_intake"]["evaluations"][0]
+    assert evaluation["status"] == "ADMITTED_NON_SEALING_AUDIT_PASS"
+    assert evaluation["receipt"]["required_checks_evaluated"] == list(w3.REQUIRED_CHECKS_21)
+    assert len(evaluation["receipt"]["check_results"]) == 21
+    assert all(c["passed"] is True for c in evaluation["receipt"]["check_results"])
+    assert evaluation["receipt"]["fail_closed_codes_triggered"] == []
+    assert result["sealing_executed"] is False
+    assert result["lock1_sealing_allowed"] is False
+    assert result["locked_v1_exists"] is False
+    assert result["vault_sealed"] is False
+    assert result["real_execution_authorized"] is False
+    assert result["authorized_independent_evaluation_units"] == 0
+    assert result["preserved_gates"]["G4"] == "BLOCKED"
+    assert result["preserved_gates"]["G6"] == "BLOCKED"
+    assert result["preserved_gates"]["R4.1"] == "BLOCKED"
+    assert result["preserved_gates"]["G_POSE_DIAG"] is False
+    assert all(v is False for v in result["claim_flags"].values())
+    assert all(v is False for v in result["preserved_gates"]["claim_flags"].values())
+    assert result["non_execution_attestation"]["real_docking_performed"] is False
+
+
+def test_path_a_preflight_live_sealing_request_rejected_and_never_seals():
+    kwargs = _preflight_kwargs()
+    kwargs["sealing_requested"] = True
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert result["sealing_requested"] is True
+    assert "LIVE_SEALING_REQUEST_PROHIBITED" in result["failure_codes"]
+    assert result["sealing_executed"] is False
+    assert result["lock1_sealing_allowed"] is False
+    assert result["real_execution_authorized"] is False
+    assert result["authorized_independent_evaluation_units"] == 0
+
+
+def test_path_a_preflight_path_b_exposure_line117_disqualification_and_150_fallback():
+    kwargs = _preflight_kwargs()
+    exposed = _ledger_entry(
+        "sealed_toy_002",
+        reference_access_event_id="evt-toy-002",
+        post_path_b_status=w2.EXPOSURE_STATE_PATH_B,
+        path_a_reuse_eligible=False,
+    )
+    kwargs["sealed_cluster_ids"] = ["sealed_toy_001", "sealed_toy_002"]
+    kwargs["ledger_entries"] = [_ledger_entry("sealed_toy_001"), exposed]
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert "PRE_EVALUATION_NON_EXPOSURE_RECHECK_FAILED" in result["failure_codes"]
+    recheck = result["pre_evaluation_non_exposure_recheck"]
+    assert recheck["recheck_passed"] is False
+    assert recheck["accepted"] is False
+    assert recheck["status"] == "FAIL_CLOSED"
+    assert recheck["disqualified_clusters"] == ["sealed_toy_002"]
+    assert recheck["surviving_eligible_clusters"] == ["sealed_toy_001"]
+    assert recheck["counting_eligible_clusters"] == []
+    assert recheck["scenario_2_fallback_triggered"] is True
+    assert recheck["fallback_sequence"] == w2.SCENARIO_2_FALLBACK_SEQUENCE
+    assert recheck["post_path_b_exposure_required_fresh_clusters"] == 150
+    assert recheck["fresh_clusters_required"] == 150
+    assert recheck["existing_101_cannot_count_toward_150_after_exposure"] is True
+    assert recheck["sealing_time_eligibility_is_not_permanent_guarantee"] is True
+    assert result["sealing_executed"] is False
+    assert result["lock1_sealing_allowed"] is False
+    ledger_entry = {
+        e["cluster_id"]: e for e in result["exposure_ledger"]["entries"]
+    }["sealed_toy_002"]
+    assert ledger_entry["post_path_b_status"] == w2.EXPOSURE_STATE_PATH_B
+    assert ledger_entry["path_a_reuse_eligible"] is False
+
+
+@pytest.mark.parametrize(
+    "mutation,expected_check,expected_code",
+    [
+        (
+            lambda p: p.__setitem__("cluster_id", "4PCI_geom_case"),
+            "RCPT-03_exposure_token_exclusion",
+            "INTAKE_FORBIDDEN_EXPOSURE_TOKEN",
+        ),
+        (
+            lambda p: p.__setitem__("path_b_exposed", True),
+            "RCPT-20_path_b_exposure_exclusion",
+            "INTAKE_PATH_B_EXPOSED_CLUSTER_PROHIBITED",
+        ),
+        (
+            lambda p: p.update(
+                {
+                    "total_candidate_count": 32,
+                    "valid_candidate_count": 30,
+                    "invalid_candidate_count": 2,
+                    "total_pair_count": 496,
+                    "valid_pair_count": 435,
+                }
+            ),
+            "RCPT-21_variable_denominator_no_coercion",
+            "INVALID_CANDIDATE_DENOMINATOR_COERCION",
+        ),
+    ],
+)
+def test_path_a_preflight_geometry_intake_failures_fail_preflight(
+    mutation, expected_check, expected_code
+):
+    kwargs = _preflight_kwargs()
+    package = _valid_geometry_package()
+    mutation(package)
+    kwargs["geometry_package"] = package
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["geometry_intake_ok"] is False
+    assert "W3_GEOMETRY_INTAKE_FAILED" in result["failure_codes"]
+    failure = result["geometry_intake"]["evaluations"][0]
+    assert failure["status"] == "REJECTED_FAIL_CLOSED"
+    assert failure["code"] == expected_code
+    assert failure["check_id"] == expected_check
+    assert result["sealing_executed"] is False
+    assert result["lock1_sealing_allowed"] is False
+
+
+def test_path_a_preflight_rejects_4pci_and_2nj_tokens():
+    for token in ("4PCI", "2NJ"):
+        kwargs = _preflight_kwargs()
+        kwargs["candidate"] = _eligible_leakage_candidate(pdb_id=f"{token}_PDB")
+        with pytest.raises(harness.OfflineHarnessError) as exc_info:
+            harness.run_path_a_expansion_preflight(**kwargs)
+        assert exc_info.value.code == "FORBIDDEN_EXPOSURE_TOKEN"
+        assert token in exc_info.value.message
+
+
+def test_path_a_preflight_joint_reclustering_shortfall_fails():
+    kwargs = _preflight_kwargs()
+    kwargs["new_candidates"] = [f"n{i:03d}" for i in range(48)]
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["joint_reclustering_ok"] is False
+    assert result["joint_reclustering"]["joint_total_clusters"] == 149
+    assert result["joint_reclustering"]["meets_target_150"] is False
+    assert "JOINT_RECLUSTERING_NET_GAIN_INSUFFICIENT" in result["failure_codes"]
+    assert result["sealing_executed"] is False
+    assert result["lock1_sealing_allowed"] is False
+
+
+def test_s280_astra03_exposure_ledger_instance_copy_no_name_error_no_mutation():
+    clean = _ledger_entry("sealed_toy_001")
+    ledger = w2.ExposureAccessLedger.from_entries([clean])
+    before = ledger.to_entries()
+    kwargs = _preflight_kwargs()
+    kwargs["ledger_entries"] = None
+    kwargs["exposure_ledger"] = ledger
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is True
+    assert result["pre_evaluation_recheck_ok"] is True
+    assert result["exposure_ledger"]["entries"] == before
+    assert ledger.to_entries() == before
+
+
+def test_s280_astra03_serialized_ledger_restores_all_post_states_losslessly():
+    entries = [
+        _ledger_entry("clean"),
+        _ledger_entry(
+            "exposed",
+            reference_access_event_id="evt-exposed",
+            post_path_b_status=w2.EXPOSURE_STATE_PATH_B,
+            path_a_reuse_eligible=False,
+        ),
+        _ledger_entry(
+            "tainted",
+            development_feedback_flag=True,
+            post_path_b_status="DEVELOPMENT_FEEDBACK_TAINTED",
+            path_a_reuse_eligible=False,
+        ),
+        _ledger_entry(
+            "legacy",
+            post_path_b_status="EXCLUDED_LEGACY",
+            path_a_reuse_eligible=False,
+        ),
+    ]
+    kwargs = _preflight_kwargs()
+    kwargs["ledger_entries"] = copy.deepcopy(entries)
+    kwargs["sealed_cluster_ids"] = ["clean"]
+    ordered_entries = sorted(entries, key=lambda e: e["cluster_id"])
+    clean_result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert clean_result["passed"] is True
+    assert clean_result["exposure_ledger"]["entries"] == ordered_entries
+    by_id = {e["cluster_id"]: e for e in clean_result["exposure_ledger"]["entries"]}
+    assert by_id["exposed"]["post_path_b_status"] == w2.EXPOSURE_STATE_PATH_B
+    assert by_id["exposed"]["path_a_reuse_eligible"] is False
+    assert by_id["tainted"]["post_path_b_status"] == "DEVELOPMENT_FEEDBACK_TAINTED"
+    assert by_id["tainted"]["path_a_reuse_eligible"] is False
+    assert by_id["legacy"]["post_path_b_status"] == "EXCLUDED_LEGACY"
+    assert by_id["legacy"]["path_a_reuse_eligible"] is False
+
+    kwargs["sealed_cluster_ids"] = ["clean", "exposed", "tainted", "legacy"]
+    tainted_result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert tainted_result["passed"] is False
+    recheck = tainted_result["pre_evaluation_non_exposure_recheck"]
+    assert recheck["scenario_2_fallback_triggered"] is True
+    assert set(recheck["disqualified_clusters"]) == {
+        "exposed",
+        "tainted",
+        "legacy",
+    }
+    assert tainted_result["exposure_ledger"]["entries"] == ordered_entries
+
+
+def test_s280_astra03_missing_sealed_cluster_not_auto_registered_scenario2():
+    kwargs = _preflight_kwargs()
+    kwargs["sealed_cluster_ids"] = ["sealed_toy_001", "ghost_cluster"]
+    kwargs["ledger_entries"] = [_ledger_entry("sealed_toy_001")]
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert "PRE_EVALUATION_NON_EXPOSURE_RECHECK_FAILED" in result["failure_codes"]
+    recheck = result["pre_evaluation_non_exposure_recheck"]
+    assert recheck["recheck_passed"] is False
+    assert recheck["missing_from_ledger_cluster_ids"] == ["ghost_cluster"]
+    assert recheck["scenario_2_fallback_triggered"] is True
+    assert recheck["fresh_clusters_required"] == 150
+    assert "MISSING_LEDGER_ENTRY" in recheck["fail_closed_reason"]
+    snapshot_ids = {
+        e["cluster_id"] for e in result["exposure_ledger"]["entries"]
+    }
+    assert snapshot_ids == {"sealed_toy_001"}
+    assert "ghost_cluster" not in snapshot_ids
+
+
+def test_offline_annex_variable_denominators_unknown_separation_and_controls():
+    runs = _variable_denominator_target_runs()
+    outcomes = {
+        "baseline_top5": {
+            "c01": "SUCCESS",
+            "c02": "NON_SUCCESS",
+            "c03": "SUCCESS",
+            "c04": "NON_SUCCESS",
+            "c05": "UNKNOWN",
+            "c06": "SUCCESS",
+            "c07": "NON_SUCCESS",
+            "c08": "SUCCESS",
+        },
+        "pose_score_top5": {
+            "c01": "SUCCESS",
+            "c02": "SUCCESS",
+            "c03": "SUCCESS",
+            "c04": "NON_SUCCESS",
+            "c05": "SUCCESS",
+            "c06": "UNKNOWN",
+            "c07": "SUCCESS",
+            "c08": "SUCCESS",
+        },
+    }
+    result = harness.run_offline_annex_and_geometry_analysis(
+        target_runs=runs,
+        cluster_outcomes=outcomes,
+        secondary_differences={
+            "ANNEX_SEC_TOP1": [1, 0, 1],
+            "sec_geometry_control": [1, 1, 0],
+        },
+    )
+    assert result["status"] == "OFFLINE_SYNTHETIC_ANALYSIS_ONLY"
+    assert result["execution_performed"] is False
+    assert result["score_direction"] == "lower_is_better"
+    assert result["partial_with_failures"] is True
+
+    budget = result["budget"]
+    assert budget["summary"]["execution_count"] == 60
+    assert budget["summary"]["clusters_recorded"] == 3
+    assert budget["summary"]["baseline_execution_count"] == 15
+    assert budget["summary"]["initial_execution_count"] == 15
+    assert budget["summary"]["residual_only_execution_count"] == 15
+    assert budget["summary"]["reused_execution_count"] == 15
+    assert budget["summary"]["issued_shared_responses_count"] == 15
+    assert budget["summary"]["r4_candidate_evaluations_used"] == 280
+    assert budget["summary"]["shared_batch_calls_used"] == 10
+    assert budget["baseline_top5_r4_call_count_total"] == 0
+    assert budget["residual_only_r4_call_count_total"] == 0
+    assert budget["shared_response_reuse_r4_call_count_total"] == 0
+    assert budget["initial_r4_call_count_total"] == 280
+    assert budget["initial_shared_batch_calls_total"] == 10
+    assert budget["baseline_top5_zero_r4_calls"] is True
+    assert budget["residual_only_zero_r4_calls"] is True
+    assert budget["shared_response_reuse_zero_r4_calls"] is True
+    assert budget["shared_response_reuse_present"] is True
+    assert budget["multi_arm_same_cluster_seed_present"] is True
+    assert budget["max_arm_records_per_cluster_seed"] == 4
+    assert budget["residual_only_additional_r4_calls"] == 0
+    assert {
+        (r["cluster_id"], r["seed"]): (r["m"], r["v"])
+        for r in budget["executions"]
+    }[("TOY_TARGET_A", SEEDS[0])] == (32, 30)
+    assert {
+        (r["cluster_id"], r["seed"]): (r["m"], r["v"])
+        for r in budget["executions"]
+    }[("TOY_TARGET_B", SEEDS[0])] == (28, 26)
+    assert {
+        (r["cluster_id"], r["seed"]): (r["m"], r["v"])
+        for r in budget["executions"]
+    }[("TOY_TARGET_C", SEEDS[0])] == (10, 0)
+
+    agg = result["outcome_aggregation"]
+    assert agg["raw_outcome_state_preserved"] is True
+    assert agg["raw_outcome_state"]["baseline_top5"]["c05"] == "UNKNOWN"
+    assert agg["raw_outcome_state"]["pose_score_top5"]["c06"] == "UNKNOWN"
+    assert agg["raw_state_table"]["baseline_top5"]["counts"] == {
+        "SUCCESS": 4,
+        "FAILURE": 3,
+        "UNKNOWN": 1,
+    }
+    assert agg["raw_state_table"]["pose_score_top5"]["counts"] == {
+        "SUCCESS": 6,
+        "FAILURE": 1,
+        "UNKNOWN": 1,
+    }
+    prim = agg["primary_table"]["pose_score_top5"]
+    assert prim["evaluable_count"] == 7
+    assert prim["unknown_count"] == 1
+    assert prim["partial_with_failures"] is True
+    assert prim["confirmatory_blocked"] is True
+    assert prim["primary_success_rate"] == 6 / 7
+    cons = agg["conservative_diagnostic_table"]["per_variant"]["pose_score_top5"]
+    assert cons["conservative_success_rate"] == 6 / 8
+    assert prim["primary_success_rate"] > cons["conservative_success_rate"]
+    assert cons["diagnostic_only"] is True
+    assert cons["never_used_for_primary_claim"] is True
+    assert agg["primary_paired_differences"] == {
+        "c01": 0,
+        "c02": 1,
+        "c03": 0,
+        "c04": 0,
+        "c07": 1,
+        "c08": 0,
+    }
+    assert agg["conservative_paired_differences"]["c05"] == 1
+    assert agg["conservative_paired_differences"]["c06"] == -1
+    assert agg["total_unknown_count"] == 2
+    assert agg["primary_paired_complete_cluster_count"] == 6
+    assert agg["confirmatory_claim_allowed"] is False
+    assert agg["synthetic_non_authoritative"] is True
+    assert agg["partial_with_failures"] is True
+
+    hyp = result["hypothesis_family"]
+    assert hyp["partial_with_failures"] is True
+    assert hyp["status"] == "TESTED"
+    assert hyp["primary_outcome"] == "UNKNOWN"
+    assert hyp["primary_rejected"] is False
+    assert hyp["confirmatory_gate_checks"]["partial_with_failures_false"] is False
+    assert hyp["confirmatory_gate_checks"]["two_sided"] is True
+    assert hyp["confirmatory_gate_checks"]["path_a_approved"] is False
+    primary_test = hyp["primary_contrast"]["test"]
+    assert primary_test["method"] == "exact_integer_dp_sign_flip"
+    assert primary_test["monte_carlo_used"] is False
+    assert primary_test["total_sign_patterns"] == 64
+    assert hyp["hierarchical_fixed_sequence"]["secondary_gate_run"] is False
+    assert hyp["secondary_tests"]["ANNEX_SEC_TOP1"]["status"] == (
+        "EXPLORATORY_ONLY_UNLESS_SEPARATELY_APPROVED"
+    )
+    assert hyp["secondary_tests"]["ANNEX_SEC_TOP1"]["holm_adjusted_p"] is None
+    assert hyp["secondary_tests"]["sec_geometry_control"]["status"] == (
+        "NOT_TESTED_PRIMARY_GATE_NOT_REJECTED"
+    )
+    assert hyp["secondary_tests"]["sec_geometry_control"]["p_value_two_sided"] is None
+    assert hyp["confirmatory_claim_allowed"] is False
+
+    geom = result["geometry_controls"]
+    assert geom["summary"]["target_count"] == 3
+    assert geom["summary"]["run_count"] == 15
+    assert geom["summary"]["total_candidate_rows"] == 350
+    assert geom["summary"]["total_valid_candidate_rows"] == 280
+    assert geom["summary"]["total_invalid_candidate_rows_retained"] == 70
+    assert geom["summary"]["total_pair_count"] == 4595
+    assert geom["summary"]["total_valid_pair_count"] == 3800
+    assert geom["summary"]["invalid_candidates_retained_in_ledger"] is True
+    assert geom["summary"]["pairs_are_mutually_independent"] is False
+    assert geom["summary"]["statistical_inference_performed"] is False
+    assert geom["pairwise_non_independence_warning"] is True
+    assert geom["execution_performed"] is False
+    assert geom["three_angstrom_hard_filter_prohibited"] is True
+    zero_v_run = next(
+        run
+        for run in geom["runs"]
+        if run["target_id"] == "TOY_TARGET_C" and run["seed"] == SEEDS[0]
+    )
+    assert zero_v_run["total_candidate_count_m"] == 10
+    assert zero_v_run["valid_candidate_count_v"] == 0
+    assert zero_v_run["invalid_candidate_count"] == 10
+    assert len(zero_v_run["invalid_candidate_ids"]) == 10
+    assert zero_v_run["invalid_candidates_retained_in_ledger"] is True
+    assert zero_v_run["denominator_status"] == "BLOCKED_NO_VALID_CANDIDATES"
+    assert geom["gates"]["G4"] == "BLOCKED"
+    assert geom["gates"]["G6"] == "BLOCKED"
+    assert geom["gates"]["R4.1"] == "BLOCKED"
+    assert geom["gates"]["G_POSE_DIAG"] is False
+    assert all(v is False for v in geom["claim_flags"].values())
+
+    consistency = result["cross_module_consistency"]
+    assert consistency["compared_key_count"] == 15
+    assert consistency["matched_key_count"] == 15
+    assert consistency["w1_key_count"] == 15
+    assert consistency["w3_key_count"] == 15
+    assert consistency["missing_in_w1"] == []
+    assert consistency["missing_in_w3"] == []
+    assert consistency["mismatches"] == []
+    assert consistency["mismatch_count"] == 0
+    assert consistency["passed"] is True
+    assert result["preserved_gates"]["G4"] == "BLOCKED"
+    assert result["preserved_gates"]["R4.1"] == "BLOCKED"
+    assert result["sealing_executed"] is False
+    assert result["lock1_sealing_allowed"] is False
+    assert result["real_execution_authorized"] is False
+    assert result["authorized_independent_evaluation_units"] == 0
+    assert all(v is False for v in result["claim_flags"].values())
+    assert result["confirmatory_claim_allowed"] is False
+
+
+def test_s280_astra01_all_unknown_returns_not_testable_without_fabricated_diff():
+    runs = _small_target_runs("TOY_UNKNOWN_ONLY")
+    outcomes = {
+        "baseline_top5": {"c1": "UNKNOWN", "c2": "UNKNOWN"},
+        "pose_score_top5": {"c1": "UNKNOWN", "c2": "UNKNOWN"},
+    }
+    secondary = {"ANNEX_SEC_TOP1": [1, 1], "sec_a": [1, 1]}
+    for primary_arg in (None, []):
+        result = harness.run_offline_annex_and_geometry_analysis(
+            target_runs=runs,
+            cluster_outcomes=outcomes,
+            primary_differences=primary_arg,
+            secondary_differences=secondary,
+        )
+        assert result["partial_with_failures"] is True
+        agg = result["outcome_aggregation"]
+        assert agg["primary_paired_differences"] == {}
+        assert agg["primary_paired_complete_cluster_count"] == 0
+        assert agg["total_unknown_count"] == 4
+        assert agg["p2_primary_confirmatory_claim_blocked"] is True
+        assert agg["confirmatory_claim_allowed"] is False
+        hyp = result["hypothesis_family"]
+        assert hyp["status"] == "NOT_TESTABLE"
+        assert hyp["primary_outcome"] == "UNKNOWN"
+        assert hyp["primary_p_value"] is None
+        assert hyp["primary_p_value_two_sided"] is None
+        assert hyp["primary_p_value_one_sided"] is None
+        assert hyp["primary_rejected"] is False
+        assert hyp["primary_gate_passed"] is False
+        assert hyp["confirmatory_claim_allowed"] is False
+        assert hyp["primary_contrast"]["test"] is None
+        assert hyp["primary_contrast"]["p_value_used"] is None
+        assert hyp["hierarchical_fixed_sequence"]["secondary_gate_run"] is False
+        for metric in ("ANNEX_SEC_TOP1", "sec_a"):
+            sec = hyp["secondary_tests"][metric]
+            assert sec["status"] == "NOT_TESTED_NO_PRIMARY_DATA"
+            assert sec["p_value_two_sided"] is None
+            assert sec["p_value_one_sided"] is None
+            assert sec["holm_adjusted_p"] is None
+            assert sec["rejected_at_alpha"] is False
+            assert sec["included_in_holm_confirmatory_family"] is False
+        assert result["claim_flags"] == {
+            "calibrated": False,
+            "claim_safe": False,
+            "product_qualified": False,
+            "scientific_validity_green": False,
+            "scientifically_validated": False,
+        }
+        assert result["confirmatory_claim_allowed"] is False
+
+
+def test_offline_annex_path_a_approved_exact_dp_and_conditional_holm_sanitized():
+    runs = _small_target_runs("TOY_HOLM")
+    outcomes = {
+        "baseline_top5": {f"c{i:03d}": "NON_SUCCESS" for i in range(100)},
+        "pose_score_top5": {f"c{i:03d}": "SUCCESS" for i in range(100)},
+    }
+    result = harness.run_offline_annex_and_geometry_analysis(
+        target_runs=runs,
+        cluster_outcomes=outcomes,
+        secondary_differences={
+            "ANNEX_SEC_TOP1": [1] * 100,
+            "sec_a": [1] * 100,
+            "sec_b": [1] + [0] * 99,
+        },
+        path="PATH_A_LOCK1_150",
+        path_a_activation_approved=True,
+    )
+    assert result["partial_with_failures"] is False
+    assert result["outcome_aggregation"]["primary_table"]["pose_score_top5"][
+        "partial_with_failures"
+    ] is False
+    assert result["outcome_aggregation"]["primary_paired_complete_cluster_count"] == 100
+    hyp = result["hypothesis_family"]
+    assert hyp["status"] == "TESTED"
+    assert hyp["partial_with_failures"] is False
+    assert hyp["primary_outcome"] == "REJECTED"
+    assert hyp["primary_rejected"] is True
+    assert hyp["primary_gate_passed"] is True
+    assert hyp["confirmatory_gate_checks"] == {
+        "path_a_approved": True,
+        "two_sided": True,
+        "delta_gt_zero": True,
+        "p_lt_alpha": True,
+        "partial_with_failures_false": True,
+        "min_clusters_ge_100": True,
+        "alpha_frozen_0_05": True,
+    }
+    assert result["partial_with_failures"] is False
+    assert result["r02_failure_reasons"] == []
+    assert result["fail_closed_stop"] is False
+    assert result["confirmatory_test_eligible"] is True
+    primary_test = hyp["primary_contrast"]["test"]
+    assert primary_test["method"] == "exact_integer_dp_sign_flip"
+    assert primary_test["monte_carlo_used"] is False
+    assert primary_test["n"] == 100
+    assert primary_test["total_sign_patterns"] == 1 << 100
+    assert primary_test["two_sided_numerator"] == 2
+    assert primary_test["two_sided_denominator"] == 1 << 100
+    assert hyp["hierarchical_fixed_sequence"]["secondary_gate_run"] is True
+    sec_top1 = hyp["secondary_tests"]["ANNEX_SEC_TOP1"]
+    assert sec_top1["status"] == "EXPLORATORY_ONLY_UNLESS_SEPARATELY_APPROVED"
+    assert sec_top1["included_in_holm_confirmatory_family"] is False
+    assert sec_top1["holm_adjusted_p"] is None
+    sec_a = hyp["secondary_tests"]["sec_a"]
+    assert sec_a["included_in_holm_confirmatory_family"] is True
+    assert sec_a["holm_adjusted_p"] is not None
+    assert sec_a["rejected_at_alpha"] is True
+    assert sec_a["status"] == "REJECTED"
+    sec_b = hyp["secondary_tests"]["sec_b"]
+    assert sec_b["holm_adjusted_p"] >= sec_a["holm_adjusted_p"]
+    assert sec_b["rejected_at_alpha"] is False
+    assert sec_b["status"] == "NOT_REJECTED"
+    assert hyp["raw_w1_confirmatory_claim_allowed"] is True
+    assert hyp["confirmatory_claim_allowed"] is False
+    assert result["confirmatory_claim_allowed"] is False
+    assert all(v is False for v in result["claim_flags"].values())
+    assert result["preserved_gates"]["G4"] == "BLOCKED"
+    assert result["preserved_gates"]["R4.1"] == "BLOCKED"
+    assert result["sealing_executed"] is False
+    assert result["lock1_sealing_allowed"] is False
+
+
+def test_s280_astra02_cross_module_mismatch_fail_closed():
+    runs = _small_target_runs("TOY_MISMATCH")
+    records = [
+        {
+            "cluster_id": "TOY_MISMATCH",
+            "seed": seed,
+            "m": 4,
+            "v": 2 if index == 0 else 3,
+        }
+        for index, seed in enumerate(SEEDS)
+    ]
+    with pytest.raises(harness.OfflineHarnessError) as exc_info:
+        harness.run_offline_annex_and_geometry_analysis(
+            target_runs=runs,
+            execution_records=records,
+        )
+    assert exc_info.value.code == "CROSS_MODULE_DENOMINATOR_MISMATCH"
+    assert "TOY_MISMATCH" in exc_info.value.message
+
+
+def test_s280_astra02_disjoint_w1_w3_keysets_fail_closed():
+    runs = _small_target_runs("TOY_W3_ONLY")
+    records = _compact_specs("TOY_W1_ONLY")
+    with pytest.raises(harness.OfflineHarnessError) as exc_info:
+        harness.run_offline_annex_and_geometry_analysis(
+            target_runs=runs,
+            execution_records=records,
+        )
+    assert exc_info.value.code == "CROSS_MODULE_KEY_SET_MISMATCH"
+    message = exc_info.value.message
+    assert "missing_in_w1" in message and "missing_in_w3" in message
+    assert "TOY_W3_ONLY" in message
+    assert "TOY_W1_ONLY" in message
+
+
+def test_s280_astra02_partial_missing_key_in_w1_fails_closed():
+    runs = _small_target_runs("TOY_PARTIAL")
+    records = _compact_specs("TOY_PARTIAL")[:4]
+    with pytest.raises(harness.OfflineHarnessError) as exc_info:
+        harness.run_offline_annex_and_geometry_analysis(
+            target_runs=runs,
+            execution_records=records,
+        )
+    assert exc_info.value.code == "CROSS_MODULE_KEY_SET_MISMATCH"
+    assert "missing_in_w1" in exc_info.value.message
+    assert str(SEEDS[4]) in exc_info.value.message
+    assert "missing_in_w3=[]" in exc_info.value.message
+
+
+def test_s280_astra02_extra_w1_key_missing_in_w3_fails_closed():
+    runs = _small_target_runs("TOY_EXTRA")
+    records = _compact_specs("TOY_EXTRA") + [
+        {"cluster_id": "TOY_EXTRA_ORPHAN", "seed": SEEDS[0], "m": 4, "v": 3}
+    ]
+    with pytest.raises(harness.OfflineHarnessError) as exc_info:
+        harness.run_offline_annex_and_geometry_analysis(
+            target_runs=runs,
+            execution_records=records,
+        )
+    assert exc_info.value.code == "CROSS_MODULE_KEY_SET_MISMATCH"
+    assert "missing_in_w1=[]" in exc_info.value.message
+    assert "missing_in_w3" in exc_info.value.message
+    assert "TOY_EXTRA_ORPHAN" in exc_info.value.message
+
+
+def test_s280_astra02_duplicate_w3_target_seed_fails_closed():
+    runs = _small_target_runs("TOY_DUP_W3")
+    runs.append(copy.deepcopy(runs[0]))
+    with pytest.raises(harness.OfflineHarnessError) as exc_info:
+        harness.run_offline_annex_and_geometry_analysis(target_runs=runs)
+    assert exc_info.value.code == "DUPLICATE_W3_TARGET_SEED"
+    assert "TOY_DUP_W3" in exc_info.value.message
+
+
+def test_s280_astra02_empty_cross_module_keys_fail_closed():
+    with pytest.raises(harness.OfflineHarnessError) as exc1:
+        harness.run_offline_annex_and_geometry_analysis(target_runs=[])
+    assert exc1.value.code == "EMPTY_CROSS_MODULE_KEYS"
+    runs = _small_target_runs("TOY_EMPTY_W1")
+    with pytest.raises(harness.OfflineHarnessError) as exc2:
+        harness.run_offline_annex_and_geometry_analysis(
+            target_runs=runs,
+            execution_records=[],
+        )
+    assert exc2.value.code == "EMPTY_CROSS_MODULE_KEYS"
+
+
+def test_s280_astra06_compact_spec_records_true_shared_multi_arm_sequence():
+    runs = _small_target_runs("TOY_MULTI")
+    records = _compact_specs("TOY_MULTI", m=4, v=3)
+    result = harness.run_offline_annex_and_geometry_analysis(
+        target_runs=runs,
+        execution_records=records,
+    )
+    budget = result["budget"]
+    summary = budget["summary"]
+    assert summary["execution_count"] == 20
+    assert summary["baseline_execution_count"] == 5
+    assert summary["initial_execution_count"] == 5
+    assert summary["residual_only_execution_count"] == 5
+    assert summary["reused_execution_count"] == 5
+    assert summary["issued_shared_responses_count"] == 5
+    assert summary["r4_candidate_evaluations_used"] == 15
+    assert summary["shared_batch_calls_used"] == 5
+    assert budget["max_arm_records_per_cluster_seed"] == 4
+    assert budget["multi_arm_same_cluster_seed_present"] is True
+    per_key = [
+        r
+        for r in budget["executions"]
+        if r["cluster_id"] == "TOY_MULTI" and r["seed"] == SEEDS[0]
+    ]
+    assert len(per_key) == 4
+    by_arm = {r["arm"]: r for r in per_key}
+    assert by_arm["baseline_top5"]["baseline_top5"] is True
+    assert by_arm["baseline_top5"]["r4_call_count"] == 0
+    assert by_arm["baseline_top5"]["shared_batch_calls"] == 0
+    assert by_arm["pose_score_top5"]["r4_call_count"] == 3
+    assert by_arm["pose_score_top5"]["shared_batch_calls"] == 1
+    assert by_arm["vs_rank_top5"]["reused_arm"] is True
+    assert by_arm["vs_rank_top5"]["r4_call_count"] == 0
+    assert by_arm["vs_rank_top5"]["shared_batch_calls"] == 0
+    assert by_arm["residual_only"]["residual_only"] is True
+    assert by_arm["residual_only"]["r4_call_count"] == 0
+    assert by_arm["residual_only"]["shared_batch_calls"] == 0
+    assert {(r["m"], r["v"]) for r in per_key} == {(4, 3)}
+    assert result["cross_module_consistency"]["compared_key_count"] == 5
+    assert result["cross_module_consistency"]["missing_in_w1"] == []
+    assert result["cross_module_consistency"]["missing_in_w3"] == []
+    assert result["cross_module_consistency"]["mismatches"] == []
+
+
+def test_s280_astra06_explicit_same_key_arm_records_supported():
+    runs = _small_target_runs("TOY_EXPLICIT_ARMS")
+    records = []
+    for seed in SEEDS:
+        records.extend(
+            [
+                {
+                    "cluster_id": "TOY_EXPLICIT_ARMS",
+                    "seed": seed,
+                    "m": 4,
+                    "v": 3,
+                    "arm": "baseline_top5",
+                    "baseline_top5": True,
+                },
+                {
+                    "cluster_id": "TOY_EXPLICIT_ARMS",
+                    "seed": seed,
+                    "m": 4,
+                    "v": 3,
+                    "arm": "pose_score_top5",
+                    "r4_call_count": 3,
+                    "shared_batch_calls": 1,
+                },
+                {
+                    "cluster_id": "TOY_EXPLICIT_ARMS",
+                    "seed": seed,
+                    "m": 4,
+                    "v": 3,
+                    "arm": "vs_rank_top5",
+                    "reused_arm": True,
+                },
+                {
+                    "cluster_id": "TOY_EXPLICIT_ARMS",
+                    "seed": seed,
+                    "m": 4,
+                    "v": 3,
+                    "arm": "residual_only",
+                    "residual_only": True,
+                },
+            ]
+        )
+    result = harness.run_offline_annex_and_geometry_analysis(
+        target_runs=runs,
+        execution_records=records,
+    )
+    summary = result["budget"]["summary"]
+    assert summary["baseline_execution_count"] == 5
+    assert summary["initial_execution_count"] == 5
+    assert summary["reused_execution_count"] == 5
+    assert summary["residual_only_execution_count"] == 5
+    assert summary["r4_candidate_evaluations_used"] == 15
+    assert summary["shared_batch_calls_used"] == 5
+    assert result["cross_module_consistency"]["compared_key_count"] == 5
+
+
+def test_s280_astra06_orphan_reuse_without_initial_fails_closed():
+    runs = _small_target_runs("TOY_ORPHAN_REUSE")
+    records = [
+        {
+            "cluster_id": "TOY_ORPHAN_REUSE",
+            "seed": SEEDS[0],
+            "m": 4,
+            "v": 3,
+            "arm": "vs_rank_top5",
+            "reused_arm": True,
+        }
+    ]
+    with pytest.raises(w1.AnnexStatsError) as exc_info:
+        harness.run_offline_annex_and_geometry_analysis(
+            target_runs=runs,
+            execution_records=records,
+        )
+    assert exc_info.value.code == w1.REUSE_WITHOUT_INITIAL_RESPONSE
+
+
+def test_s280_astra06_budget_ceiling_above_frozen_limit_fails_closed():
+    runs = _small_target_runs("TOY_CEILING")
+    for kwargs in (
+        {"max_r4_candidate_evaluations": 999999},
+        {"max_shared_batch_calls": 506},
+        {"max_clusters": 102},
+    ):
+        with pytest.raises(w1.AnnexStatsError) as exc_info:
+            harness.run_offline_annex_and_geometry_analysis(
+                target_runs=runs,
+                **kwargs,
+            )
+        assert exc_info.value.code == w1.BUDGET_CEILING_EXCEEDS_FROZEN_LIMIT
+
+
+def test_s280_astra06_duplicate_cluster_seed_arm_fails_closed():
+    runs = _small_target_runs("TOY_DUP_ARM")
+    records = [
+        {
+            "cluster_id": "TOY_DUP_ARM",
+            "seed": SEEDS[0],
+            "m": 4,
+            "v": 3,
+            "arm": "pose_score_top5",
+        },
+        {
+            "cluster_id": "TOY_DUP_ARM",
+            "seed": SEEDS[0],
+            "m": 4,
+            "v": 3,
+            "arm": "pose_score_top5",
+        },
+    ]
+    with pytest.raises(w1.AnnexStatsError) as exc_info:
+        harness.run_offline_annex_and_geometry_analysis(
+            target_runs=runs,
+            execution_records=records,
+        )
+    assert exc_info.value.code == w1.DUPLICATE_CLUSTER_SEED_ARM
+
+
+def test_offline_annex_rejects_higher_is_better():
+    with pytest.raises(w1.AnnexStatsError) as exc_info:
+        harness.run_offline_annex_and_geometry_analysis(
+            target_runs=_small_target_runs(),
+            score_direction="higher_is_better",
+        )
+    assert exc_info.value.code == w1.INVALID_SCORE_DIRECTION
+
+
+def test_offline_annex_rejects_4pci_and_2nj_tokens():
+    for token in ("4PCI", "2NJ"):
+        runs = _small_target_runs(f"TOY_{token}_TARGET")
+        with pytest.raises(harness.OfflineHarnessError) as exc_info:
+            harness.run_offline_annex_and_geometry_analysis(target_runs=runs)
+        assert exc_info.value.code == "FORBIDDEN_EXPOSURE_TOKEN"
+        assert token in exc_info.value.message
+
+
+def test_s281_astra01_alpha_frozen_and_aggregate_never_authorizes_claim():
+    rows = _r02_rows()
+    agg = w1.aggregate_cluster_outcomes(
+        rows, path="PATH_A_LOCK1_150", path_a_activation_approved=True
+    )
+    assert agg["confirmatory_claim_allowed"] is False
+    assert agg["confirmatory_claim_authority"] == (
+        "evaluate_annex_hypothesis_family_only"
+    )
+    assert agg["confirmatory_test_eligible"] is True
+    assert agg["partial_with_failures"] is False
+    assert agg["fail_closed_stop"] is False
+    assert agg["r02_failure_reasons"] == []
+
+    with pytest.raises(w1.AnnexStatsError) as exc_info:
+        harness.run_offline_annex_and_geometry_analysis(
+            target_runs=_small_target_runs("TOY_ALPHA"),
+            cluster_outcomes=rows,
+            path="PATH_A_LOCK1_150",
+            path_a_activation_approved=True,
+            alpha=0.1,
+        )
+    assert exc_info.value.code == w1.NON_FROZEN_CONFIRMATORY_ALPHA
+
+    non_confirm = harness.run_offline_annex_and_geometry_analysis(
+        target_runs=_small_target_runs("TOY_ALPHA"),
+        cluster_outcomes=rows,
+        path="PATH_A_LOCK1_150",
+        path_a_activation_approved=False,
+        alpha=0.1,
+    )
+    hyp = non_confirm["hypothesis_family"]
+    assert hyp["alpha_frozen_0_05"] is False
+    assert hyp["confirmatory_gate_checks"]["alpha_frozen_0_05"] is False
+    assert hyp["primary_rejected"] is False
+    assert hyp["confirmatory_claim_allowed"] is False
+    assert non_confirm["confirmatory_claim_allowed"] is False
+
+    identical = {
+        "baseline_top5": {f"c{i:03d}": "SUCCESS" for i in range(100)},
+        "pose_score_top5": {f"c{i:03d}": "SUCCESS" for i in range(100)},
+    }
+    agg_identical = w1.aggregate_cluster_outcomes(
+        identical,
+        path="PATH_A_LOCK1_150",
+        path_a_activation_approved=True,
+    )
+    assert agg_identical["confirmatory_claim_allowed"] is False
+    assert agg_identical["confirmatory_test_eligible"] is True
+    assert agg_identical["partial_with_failures"] is False
+    assert agg_identical["fail_closed_stop"] is False
+    assert agg_identical["r02_failure_reasons"] == []
+
+    res_identical = harness.run_offline_annex_and_geometry_analysis(
+        target_runs=_small_target_runs("TOY_IDENTICAL"),
+        cluster_outcomes=identical,
+        path="PATH_A_LOCK1_150",
+        path_a_activation_approved=True,
+    )
+    assert res_identical["confirmatory_test_eligible"] is True
+    assert res_identical["confirmatory_claim_allowed"] is False
+    assert res_identical["outcome_aggregation"][
+        "confirmatory_claim_allowed"
+    ] is False
+    assert res_identical["hypothesis_family"][
+        "confirmatory_claim_allowed"
+    ] is False
+    assert res_identical["partial_with_failures"] is False
+    assert res_identical["r02_failure_reasons"] == []
+    assert res_identical["fail_closed_stop"] is False
+    assert all(v is False for v in res_identical["claim_flags"].values())
+
+
+@pytest.mark.parametrize(
+    "case_id,pose_override,expected_reasons,expected_fail_stop,expected_status",
+    [
+        (
+            "no_valid_candidates",
+            {
+                "validity_gate_passed": True,
+                "v": 0,
+                "r4_error": True,
+                "success": False,
+            },
+            ["no_valid_candidates"],
+            False,
+            "TESTED",
+        ),
+        (
+            "candidate_pool_shortfall",
+            {
+                "validity_gate_passed": True,
+                "v": 3,
+                "top_k": 5,
+                "eligible_count": 3,
+                "coverage_complete": True,
+                "r4_error": False,
+                "success": True,
+            },
+            ["candidate_pool_shortfall"],
+            False,
+            "TESTED",
+        ),
+        (
+            "coverage_partial",
+            {
+                "validity_gate_passed": True,
+                "v": 5,
+                "r4_error": False,
+                "coverage_complete": False,
+                "success": True,
+            },
+            ["coverage_partial"],
+            False,
+            "TESTED",
+        ),
+        (
+            "coverage_unavailable",
+            {
+                "validity_gate_passed": True,
+                "v": 5,
+                "coverage_status": "unavailable",
+                "success": True,
+            },
+            ["coverage_unavailable"],
+            False,
+            "TESTED",
+        ),
+        (
+            "invalid_pose_score",
+            {
+                "validity_gate_passed": True,
+                "v": 5,
+                "success": True,
+                "invalid_in_selection": True,
+            },
+            ["invalid_pose_score"],
+            True,
+            "FAIL_CLOSED_STOP",
+        ),
+    ],
+)
+def test_s281_astra02_r02_triggers_propagate_through_harness(
+    case_id,
+    pose_override,
+    expected_reasons,
+    expected_fail_stop,
+    expected_status,
+):
+    rows = _r02_rows(pose_override=pose_override)
+    result = harness.run_offline_annex_and_geometry_analysis(
+        target_runs=_small_target_runs("TOY_R02"),
+        cluster_outcomes=rows,
+        path="PATH_A_LOCK1_150",
+        path_a_activation_approved=True,
+        secondary_differences={
+            "ANNEX_SEC_TOP1": [1] * 100,
+            "sec_a": [1] * 100,
+        },
+    )
+    assert result["r02_failure_reasons"] == expected_reasons
+    assert result["partial_with_failures"] is True
+    assert result["fail_closed_stop"] is expected_fail_stop
+    assert result["confirmatory_test_eligible"] is False
+    assert result["confirmatory_claim_allowed"] is False
+    assert all(v is False for v in result["claim_flags"].values())
+
+    agg = result["outcome_aggregation"]
+    assert agg["r02_failure_reasons"] == expected_reasons
+    assert agg["partial_with_failures"] is True
+    assert agg["fail_closed_stop"] is expected_fail_stop
+    assert agg["confirmatory_test_eligible"] is False
+    assert agg["confirmatory_claim_allowed"] is False
+
+    hyp = result["hypothesis_family"]
+    assert hyp["r02_failure_reasons"] == expected_reasons
+    assert hyp["partial_with_failures"] is True
+    assert hyp["fail_closed_stop"] is expected_fail_stop
+    assert hyp["status"] == expected_status
+    assert hyp["primary_rejected"] is False
+    assert hyp["confirmatory_claim_allowed"] is False
+    assert hyp["confirmatory_gate_checks"]["partial_with_failures_false"] is False
+    assert all(v is False for v in hyp["claim_flags"].values())
+    if expected_fail_stop:
+        assert hyp["immediate_fail_closed_stop"] is True
+        assert hyp["primary_p_value"] is None
+        for metric in ("ANNEX_SEC_TOP1", "sec_a"):
+            sec = hyp["secondary_tests"][metric]
+            assert sec["status"] == "NOT_TESTED_FAIL_CLOSED_STOP"
+            assert sec["test"] is None
+            assert sec["p_value_two_sided"] is None
+            assert sec["holm_adjusted_p"] is None
+            assert sec["included_in_holm_confirmatory_family"] is False
+    else:
+        assert hyp["primary_outcome"] == "UNKNOWN"
+        for metric in ("ANNEX_SEC_TOP1", "sec_a"):
+            sec = hyp["secondary_tests"][metric]
+            assert sec["holm_adjusted_p"] is None
+            assert sec["included_in_holm_confirmatory_family"] is False
+
+
+def test_s281_astra02_layer3_normal_invalid_exclusion_preserves_partial_false():
+    rows = _r02_rows(invalid_count=2)
+    agg = w1.aggregate_cluster_outcomes(
+        rows,
+        path="PATH_A_LOCK1_150",
+        path_a_activation_approved=True,
+    )
+    assert agg["r02_failure_reasons"] == []
+    assert agg["partial_with_failures"] is False
+    assert agg["fail_closed_stop"] is False
+    assert agg["confirmatory_test_eligible"] is True
+    assert agg["confirmatory_claim_allowed"] is False
+    assert agg["diagnostic_counters"]["invalid_with_r4_error_count"] == 400
+
+    result = harness.run_offline_annex_and_geometry_analysis(
+        target_runs=_small_target_runs("TOY_LAYER3"),
+        cluster_outcomes=rows,
+        path="PATH_A_LOCK1_150",
+        path_a_activation_approved=True,
+        secondary_differences={"sec_a": [1] * 100},
+    )
+    assert result["r02_failure_reasons"] == []
+    assert result["partial_with_failures"] is False
+    assert result["fail_closed_stop"] is False
+    assert result["confirmatory_test_eligible"] is True
+    assert result["confirmatory_claim_allowed"] is False
+    assert result["outcome_aggregation"]["diagnostic_counters"][
+        "invalid_with_r4_error_count"
+    ] == 400
+    hyp = result["hypothesis_family"]
+    assert hyp["r02_failure_reasons"] == []
+    assert hyp["partial_with_failures"] is False
+    assert hyp["fail_closed_stop"] is False
+    assert hyp["status"] == "TESTED"
+    assert hyp["primary_outcome"] == "REJECTED"
+    assert hyp["primary_rejected"] is True
+    assert hyp["raw_w1_confirmatory_claim_allowed"] is True
+    assert hyp["confirmatory_claim_allowed"] is False
+    assert hyp["secondary_tests"]["sec_a"]["rejected_at_alpha"] is True
+    assert all(v is False for v in hyp["claim_flags"].values())
+    assert all(v is False for v in result["claim_flags"].values())
+    assert result["preserved_gates"]["G4"] == "BLOCKED"
+    assert result["preserved_gates"]["R4.1"] == "BLOCKED"
+    assert result["sealing_executed"] is False
+    assert result["lock1_sealing_allowed"] is False
+
+
+def test_s282_astra01_exact_counterexample_propagates_fail_closed_stop():
+    rows = _r02_rows()
+    rows["pose_score_top5"]["c000"] = {
+        "validity_gate_passed": True,
+        "v": 3,
+        "eligible_count": 3,
+        "top_k": 5,
+        "coverage_status": "complete",
+        "invalid_in_selection": True,
+    }
+    expected_reasons = [
+        "candidate_pool_shortfall",
+        "coverage_partial",
+        "invalid_pose_score",
+    ]
+    result = harness.run_offline_annex_and_geometry_analysis(
+        target_runs=_small_target_runs("TOY_S282_COUNTEREXAMPLE"),
+        cluster_outcomes=rows,
+        path="PATH_A_LOCK1_150",
+        path_a_activation_approved=True,
+        secondary_differences={
+            "ANNEX_SEC_TOP1": [1] * 100,
+            "sec_a": [1] * 100,
+        },
+    )
+    assert result["partial_with_failures"] is True
+    assert result["r02_failure_reasons"] == expected_reasons
+    assert result["fail_closed_stop"] is True
+    assert result["confirmatory_test_eligible"] is False
+    assert result["confirmatory_claim_allowed"] is False
+
+    agg = result["outcome_aggregation"]
+    assert agg["partial_with_failures"] is True
+    assert agg["r02_failure_reasons"] == expected_reasons
+    assert agg["fail_closed_stop"] is True
+    assert agg["confirmatory_claim_allowed"] is False
+    unit = agg["raw_state_table"]["pose_score_top5"][
+        "unit_classifications"
+    ]["c000"]
+    assert unit["outcome"] == "UNKNOWN"
+    assert unit["r02_tier"] == w1.TIER2
+    assert unit["r02_failure_reasons"] == expected_reasons
+    assert unit["fail_closed_stop"] is True
+    assert unit["immediate_fail_closed_stop"] is True
+
+    hyp = result["hypothesis_family"]
+    assert hyp["status"] == "FAIL_CLOSED_STOP"
+    assert hyp["partial_with_failures"] is True
+    assert hyp["r02_failure_reasons"] == expected_reasons
+    assert hyp["fail_closed_stop"] is True
+    assert hyp["immediate_fail_closed_stop"] is True
+    assert hyp["primary_rejected"] is False
+    assert hyp["primary_gate_passed"] is False
+    assert hyp["primary_p_value"] is None
+    assert hyp["confirmatory_claim_allowed"] is False
+    assert hyp["confirmatory_gate_checks"]["partial_with_failures_false"] is False
+    assert hyp["hierarchical_fixed_sequence"]["primary_gate_passed"] is False
+    assert hyp["hierarchical_fixed_sequence"]["secondary_gate_run"] is False
+    for metric in ("ANNEX_SEC_TOP1", "sec_a"):
+        sec = hyp["secondary_tests"][metric]
+        assert sec["status"] == "NOT_TESTED_FAIL_CLOSED_STOP"
+        assert sec["test"] is None
+        assert sec["p_value_two_sided"] is None
+        assert sec["p_value_one_sided"] is None
+        assert sec["holm_adjusted_p"] is None
+        assert sec["adjusted_p_lt_alpha"] is False
+        assert sec["rejected_at_alpha"] is False
+        assert sec["included_in_holm_confirmatory_family"] is False
+    assert all(v is False for v in hyp["claim_flags"].values())
+    assert all(v is False for v in result["claim_flags"].values())
+    assert result["sealing_executed"] is False
+    assert result["lock1_sealing_allowed"] is False
+    assert result["real_execution_authorized"] is False
+    assert result["authorized_independent_evaluation_units"] == 0
+    assert result["preserved_gates"]["G4"] == "BLOCKED"
+    assert result["preserved_gates"]["R4.1"] == "BLOCKED"
+
+
+def test_stage28_hygiene_stdlib_only_no_local_home_paths_no_trailing_whitespace():
+    home_token = "/home/" + "betelgeuze"
+    for rel in NEW_STAGE28_FILES:
+        source = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        assert home_token not in source, rel
+        for line_no, line in enumerate(source.splitlines(), 1):
+            assert line == line.rstrip(), f"trailing whitespace: {rel}:{line_no}"
+    allowed_stdlib = set(sys.stdlib_module_names) | {"__future__", "betelgeuze_app"}
+    forbidden_runtime = {
+        "urllib",
+        "urllib3",
+        "requests",
+        "socket",
+        "http",
+        "ftplib",
+        "numpy",
+        "rdkit",
+        "subprocess",
+    }
+    for rel in PRODUCTION_MODULES:
+        source = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        imported = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    imported.add(alias.name.split(".")[0])
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                imported.add(node.module.split(".")[0])
+        assert imported <= allowed_stdlib, (rel, imported - allowed_stdlib)
+        assert not (imported & forbidden_runtime), (rel, imported & forbidden_runtime)
+    harness_source = (
+        REPO_ROOT / "betelgeuze_app/step11_offline_eval_harness.py"
+    ).read_text(encoding="utf-8")
+    assert "run_docking_pipeline" not in harness_source
+    assert "rescorer_r4_pose_vs" not in harness_source
+    assert "subprocess" not in harness_source
+    assert "numpy" not in harness_source
+    assert "[1, 1, 1, 1, 1, 1, 1, 1]" not in harness_source
+    for token in (
+        "r02_failure_reasons",
+        "fail_closed_stop",
+        "confirmatory_test_eligible",
+        "partial_with_failures=partial_with_failures",
+        "r02_failure_reasons=r02_failure_reasons",
+        "fail_closed_stop=fail_closed_stop",
+    ):
+        assert token in harness_source
