@@ -189,6 +189,12 @@ def _preflight_kwargs():
     all_ids = existing + new
     return {
         "candidate": _eligible_leakage_candidate(),
+        "eligibility_candidates": [
+            _eligible_leakage_candidate(cluster_id=cid) for cid in new
+        ],
+        "leakage_candidates": [
+            _eligible_leakage_candidate(cluster_id=cid) for cid in new
+        ],
         "existing_clusters": existing,
         "new_candidates": new,
         "merge_edges": [],
@@ -341,6 +347,16 @@ def test_path_a_preflight_happy_path_still_non_sealing_and_gates_preserved():
     assert binding["uncovered_reclustered_cluster_ids"] == []
     assert binding["exposed_reclustered_cluster_ids"] == []
     assert binding["contaminated_merged_components"] == []
+    assert result["candidate_audit_binding_ok"] is True
+    audit_binding = result["candidate_audit_binding"]
+    assert audit_binding["ok"] is True
+    assert audit_binding["new_node_count"] == 49
+    assert audit_binding["new_node_ids"] == [
+        f"n{i:03d}" for i in range(49)
+    ]
+    assert audit_binding["uncovered_eligibility_new_ids"] == []
+    assert audit_binding["uncovered_leakage_new_ids"] == []
+    assert audit_binding["mismatched_new_node_metadata_ids"] == []
     assert result["checklist_ok"] is True
     assert result["checklist"]["satisfied_count"] == 6
     assert result["geometry_intake_ok"] is True
@@ -465,7 +481,7 @@ def test_path_a_preflight_geometry_intake_failures_fail_preflight(
 def test_path_a_preflight_rejects_4pci_and_2nj_tokens():
     for token in ("4PCI", "2NJ"):
         kwargs = _preflight_kwargs()
-        kwargs["candidate"] = _eligible_leakage_candidate(pdb_id=f"{token}_PDB")
+        kwargs["eligibility_candidates"][0]["pdb_id"] = f"{token}_PDB"
         with pytest.raises(harness.OfflineHarnessError) as exc_info:
             harness.run_path_a_expansion_preflight(**kwargs)
         assert exc_info.value.code == "FORBIDDEN_EXPOSURE_TOKEN"
@@ -1474,7 +1490,7 @@ def test_s282_astra01_exact_counterexample_propagates_fail_closed_stop():
 
 def test_pr664_codex01_empty_leakage_candidate_fails_preflight():
     kwargs = _preflight_kwargs()
-    kwargs["leakage_candidate"] = {}
+    kwargs["leakage_candidates"] = [{}]
     result = harness.run_path_a_expansion_preflight(**kwargs)
     assert result["passed"] is False
     assert result["status"] == "FAIL_CLOSED"
@@ -1710,7 +1726,7 @@ def test_s284_astra01_conflicting_channel2_duplicate_metrics_fails_preflight():
         "channel_5_no_hit": True,
     }
     kwargs = _preflight_kwargs()
-    kwargs["leakage_candidate"] = exact_candidate
+    kwargs["leakage_candidates"] = [exact_candidate]
     result = harness.run_path_a_expansion_preflight(**kwargs)
     assert result["passed"] is False
     assert result["status"] == "FAIL_CLOSED"
@@ -1812,6 +1828,264 @@ def test_s284_astra02_single_absent_primary_arm_e2e(
     assert hyp["confirmatory_claim_allowed"] is False
     assert all(v is False for v in hyp["claim_flags"].values())
     assert all(v is False for v in result["claim_flags"].values())
+
+
+def test_pr664_codex06_exact_counterexample_unrelated_audits_fails_closed():
+    kwargs = _preflight_kwargs()
+    new_ids = [f"n{i:03d}" for i in range(49)]
+    kwargs["new_candidates"] = [
+        {"candidate_id": cid, "source": "PDBbind"} for cid in new_ids
+    ]
+    unrelated = _eligible_leakage_candidate(candidate_id="9SYN")
+    kwargs["eligibility_candidates"] = [unrelated]
+    kwargs["leakage_candidates"] = [copy.deepcopy(unrelated)]
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert "CANDIDATE_AUDIT_POPULATION_MISMATCH" in result["failure_codes"]
+    audit_binding = result["candidate_audit_binding"]
+    assert audit_binding["ok"] is False
+    assert set(audit_binding["uncovered_eligibility_new_ids"]) == set(
+        new_ids
+    )
+    assert set(audit_binding["uncovered_leakage_new_ids"]) == set(new_ids)
+    assert set(audit_binding["mismatched_new_node_metadata_ids"]) == set(
+        new_ids
+    )
+
+
+@pytest.mark.parametrize("side", ["eligibility", "leakage"])
+def test_pr664_codex06_partial_new_candidate_audit_coverage_fails_closed(side):
+    kwargs = _preflight_kwargs()
+    if side == "eligibility":
+        kwargs["eligibility_candidates"] = kwargs[
+            "eligibility_candidates"
+        ][:-1]
+    else:
+        kwargs["leakage_candidates"] = kwargs["leakage_candidates"][:-1]
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert "CANDIDATE_AUDIT_POPULATION_MISMATCH" in result["failure_codes"]
+    audit_binding = result["candidate_audit_binding"]
+    assert audit_binding["ok"] is False
+    if side == "eligibility":
+        assert audit_binding["uncovered_eligibility_new_ids"] == ["n048"]
+        assert audit_binding["uncovered_leakage_new_ids"] == []
+    else:
+        assert audit_binding["uncovered_eligibility_new_ids"] == []
+        assert audit_binding["uncovered_leakage_new_ids"] == ["n048"]
+
+
+def test_pr664_codex06_new_node_metadata_smuggling_fails_closed():
+    kwargs = _preflight_kwargs()
+    new_ids = [f"n{i:03d}" for i in range(49)]
+    kwargs["new_candidates"] = [
+        {
+            "cluster_id": cid,
+            **({"source": "PDBbind"} if cid == "n000" else {}),
+        }
+        for cid in new_ids
+    ]
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert "CANDIDATE_AUDIT_POPULATION_MISMATCH" in result["failure_codes"]
+    audit_binding = result["candidate_audit_binding"]
+    assert audit_binding["ok"] is False
+    assert audit_binding["uncovered_eligibility_new_ids"] == []
+    assert audit_binding["uncovered_leakage_new_ids"] == []
+    assert audit_binding["mismatched_new_node_metadata_ids"] == ["n000"]
+
+
+def test_s285_astra_n01_mapping_typed_scalar_metric_fails_preflight():
+    candidate = {
+        "channel_1_no_hit": True,
+        "channel_2": {"P": 100, "A": 100, "B": 100, "I": 10},
+        "I": {},
+        "channel_3_no_hit": True,
+        "channel_4_no_hit": True,
+        "channel_5_no_hit": True,
+    }
+    kwargs = _preflight_kwargs()
+    kwargs["leakage_candidates"] = [candidate]
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert result["leakage"]["all_accepted"] is False
+    leakage = result["leakage"]["results"][0]
+    assert leakage["accepted"] is False
+    assert leakage["status"] == "FAIL_CLOSED"
+    assert (
+        "channel_2_conflicting_duplicate_metric_fail_closed"
+        in leakage["failure_codes"]
+    )
+    assert (
+        "channel_2_non_finite_or_invalid_metric"
+        in leakage["failure_codes"]
+    )
+    channel = leakage["channels"]["channel_2_full_chain_paired_global"]
+    assert channel["conflicting_duplicate_metric"] is True
+    assert channel["triggered"] is True
+
+
+def test_s286_astra01_source_alias_audit_type_separation_fails_closed():
+    kwargs = _preflight_kwargs()
+    new_ids = [f"n{i:03d}" for i in range(49)]
+    eligibility_rows = copy.deepcopy(kwargs["eligibility_candidates"])
+    for row in eligibility_rows:
+        row.pop("source", None)
+        row["data_source"] = "RCSB_PDB"
+    leakage_rows = copy.deepcopy(kwargs["leakage_candidates"])
+    for row in leakage_rows:
+        row["source"] = "PDBbind"
+    kwargs["eligibility_candidates"] = eligibility_rows
+    kwargs["leakage_candidates"] = leakage_rows
+    kwargs["new_candidates"] = [
+        {"candidate_id": "n000", "source": "PDBbind"}
+        if cid == "n000"
+        else cid
+        for cid in new_ids
+    ]
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert "CANDIDATE_AUDIT_POPULATION_MISMATCH" in result["failure_codes"]
+    assert result["eligibility"]["all_accepted"] is True
+    assert result["leakage"]["all_accepted"] is True
+    audit_binding = result["candidate_audit_binding"]
+    assert audit_binding["ok"] is False
+    assert audit_binding["uncovered_eligibility_new_ids"] == []
+    assert audit_binding["uncovered_leakage_new_ids"] == []
+    assert audit_binding["mismatched_new_node_metadata_ids"] == ["n000"]
+
+
+def test_s286_astra01_reverse_audit_type_tm_score_smuggling_fails_closed():
+    kwargs = _preflight_kwargs()
+    new_ids = [f"n{i:03d}" for i in range(49)]
+    eligibility_rows = copy.deepcopy(kwargs["eligibility_candidates"])
+    leakage_rows = copy.deepcopy(kwargs["leakage_candidates"])
+    for row in eligibility_rows:
+        if row.get("cluster_id") == "n000":
+            row["tm_score"] = 0.65
+    for row in leakage_rows:
+        if row.get("cluster_id") == "n000":
+            row["tm_score"] = 0.2
+    kwargs["eligibility_candidates"] = eligibility_rows
+    kwargs["leakage_candidates"] = leakage_rows
+    kwargs["new_candidates"] = [
+        {"candidate_id": "n000", "tm_score": 0.65}
+        if cid == "n000"
+        else cid
+        for cid in new_ids
+    ]
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert "CANDIDATE_AUDIT_POPULATION_MISMATCH" in result["failure_codes"]
+    assert result["eligibility"]["all_accepted"] is True
+    assert result["leakage"]["all_accepted"] is True
+    audit_binding = result["candidate_audit_binding"]
+    assert audit_binding["ok"] is False
+    assert audit_binding["uncovered_eligibility_new_ids"] == []
+    assert audit_binding["uncovered_leakage_new_ids"] == []
+    assert audit_binding["mismatched_new_node_metadata_ids"] == ["n000"]
+
+
+def test_s286_astra01_eligibility_alias_conflict_license_id_fails_closed():
+    kwargs = _preflight_kwargs()
+    new_ids = [f"n{i:03d}" for i in range(49)]
+    kwargs["new_candidates"] = [
+        {"candidate_id": "n000", "license_id": "GPL-3.0"}
+        if cid == "n000"
+        else cid
+        for cid in new_ids
+    ]
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert "CANDIDATE_AUDIT_POPULATION_MISMATCH" in result["failure_codes"]
+    assert result["eligibility"]["all_accepted"] is True
+    assert result["leakage"]["all_accepted"] is True
+    audit_binding = result["candidate_audit_binding"]
+    assert audit_binding["ok"] is False
+    assert audit_binding["uncovered_eligibility_new_ids"] == []
+    assert audit_binding["uncovered_leakage_new_ids"] == []
+    assert audit_binding["mismatched_new_node_metadata_ids"] == ["n000"]
+
+
+@pytest.mark.parametrize(
+    "mutation,expected_code",
+    [
+        (
+            lambda row: row.__setitem__("tm_score", {}),
+            "channel_5_invalid_metric_fail_closed",
+        ),
+        (
+            lambda row: row.__setitem__("channel_1_no_hit", {}),
+            "channel_1_no_hit_invalid_fail_closed",
+        ),
+    ],
+)
+def test_s285_astra_n01_mapping_typed_scalar_metrics_fail_preflight(
+    mutation, expected_code
+):
+    kwargs = _preflight_kwargs()
+    leakage_rows = copy.deepcopy(kwargs["leakage_candidates"])
+    mutation(leakage_rows[0])
+    kwargs["leakage_candidates"] = leakage_rows
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert result["leakage"]["all_accepted"] is False
+    leakage = result["leakage"]["results"][0]
+    assert leakage["accepted"] is False
+    assert leakage["status"] == "FAIL_CLOSED"
+    assert expected_code in leakage["failure_codes"]
+
+
+@pytest.mark.parametrize(
+    "id_style,conflict_kind",
+    [
+        ("string", "source"),
+        ("id_only_mapping", "source"),
+        ("string", "license"),
+        ("id_only_mapping", "license"),
+    ],
+)
+def test_s287_astra01_id_only_candidates_check_audit_row_alias_conflicts(
+    id_style, conflict_kind
+):
+    kwargs = _preflight_kwargs()
+    new_ids = [f"n{i:03d}" for i in range(49)]
+    eligibility_rows = copy.deepcopy(kwargs["eligibility_candidates"])
+    for row in eligibility_rows:
+        if row.get("cluster_id") == "n000":
+            if conflict_kind == "source":
+                row["source"] = "RCSB_PDB"
+                row["data_source"] = "PDBbind"
+            else:
+                row["license"] = "CC0 1.0"
+                row["license_id"] = "GPL-3.0"
+    kwargs["eligibility_candidates"] = eligibility_rows
+    if id_style == "id_only_mapping":
+        kwargs["new_candidates"] = [
+            {"cluster_id": "n000"} if cid == "n000" else cid
+            for cid in new_ids
+        ]
+    else:
+        kwargs["new_candidates"] = list(new_ids)
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert "CANDIDATE_AUDIT_POPULATION_MISMATCH" in result["failure_codes"]
+    assert result["eligibility"]["all_accepted"] is True
+    assert result["leakage"]["all_accepted"] is True
+    audit_binding = result["candidate_audit_binding"]
+    assert audit_binding["ok"] is False
+    assert audit_binding["uncovered_eligibility_new_ids"] == []
+    assert audit_binding["uncovered_leakage_new_ids"] == []
+    assert audit_binding["mismatched_new_node_metadata_ids"] == ["n000"]
 
 
 def test_stage28_hygiene_stdlib_only_no_local_home_paths_no_trailing_whitespace():

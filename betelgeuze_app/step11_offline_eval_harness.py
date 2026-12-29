@@ -355,6 +355,740 @@ def _population_recheck_binding(
     }
 
 
+_NEW_NODE_ID_PRIORITY = ("candidate_id", "cluster_id", "id", "node_id")
+_AUDIT_ROW_ID_PRIORITY = (
+    "cluster_id",
+    "candidate_id",
+    "node_id",
+    "id",
+    "pdb_id",
+)
+_NEW_NODE_PURE_ID_KEYS = frozenset(
+    {"cluster_id", "candidate_id", "node_id", "id", "kind", "role"}
+)
+
+
+def _candidate_id_text(value: Any) -> str | None:
+    if isinstance(value, bool) or not isinstance(value, (str, int)):
+        return None
+    text = str(value)
+    if not text.strip():
+        return None
+    return text
+
+
+def _extract_new_node_identifier(item: Any) -> tuple[str | None, str | None]:
+    """Extract canonical new-node ID mirroring W2 union-find normalization."""
+    if isinstance(item, Mapping):
+        for key in _NEW_NODE_ID_PRIORITY:
+            if key not in item:
+                continue
+            value = item.get(key)
+            if isinstance(value, bool) or not isinstance(value, (str, int)):
+                continue
+            if isinstance(value, str) and not value.strip():
+                return None, "empty"
+            return str(value), None
+        return None, "missing"
+    if isinstance(item, bool) or not isinstance(item, (str, int)):
+        return None, "missing"
+    if isinstance(item, str) and not item.strip():
+        return None, "empty"
+    return str(item), None
+
+
+def _extract_audit_candidate_id(row: Mapping[str, Any]) -> str | None:
+    for key in _AUDIT_ROW_ID_PRIORITY:
+        if key not in row:
+            continue
+        text = _candidate_id_text(row.get(key))
+        if text is not None:
+            return text
+        return None
+    return None
+
+
+def _binding_values_equal(left: Any, right: Any) -> bool:
+    if type(left) is not type(right):
+        return False
+    try:
+        return bool(left == right)
+    except Exception:  # noqa: BLE001 - fail closed on hostile equality
+        return False
+
+
+def _audit_population_side(
+    rows: Sequence[Mapping[str, Any]],
+    results: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    row_ids: list[str | None] = []
+    missing_indices: list[int] = []
+    id_counts: dict[str, int] = {}
+    for index, row in enumerate(rows):
+        cid = _extract_audit_candidate_id(row)
+        row_ids.append(cid)
+        if cid is None:
+            missing_indices.append(index)
+        else:
+            id_counts[cid] = id_counts.get(cid, 0) + 1
+    duplicate_ids = sorted(
+        cid for cid, count in id_counts.items() if count > 1
+    )
+    accepted_ids: set[str] = set()
+    for index, result in enumerate(results):
+        if index >= len(row_ids):
+            continue
+        cid = row_ids[index]
+        if (
+            cid is not None
+            and isinstance(result, Mapping)
+            and result.get("accepted") is True
+        ):
+            accepted_ids.add(cid)
+    return {
+        "row_ids": row_ids,
+        "rows_by_id": {
+            cid: [
+                rows[index]
+                for index, row_id in enumerate(row_ids)
+                if row_id == cid
+            ]
+            for cid in sorted(id_counts)
+        },
+        "missing_id_indices": missing_indices,
+        "duplicate_ids": duplicate_ids,
+        "accepted_ids": accepted_ids,
+    }
+
+
+_ELIGIBILITY_ALIAS_GROUPS: dict[str, tuple[str, ...]] = {
+    "source": (
+        "source",
+        "data_source",
+        "provenance_source",
+        "dataset_source",
+        "source_database",
+        "origin_source",
+    ),
+    "license": (
+        "license",
+        "data_license",
+        "license_id",
+        "license_name",
+        "spdx_license",
+    ),
+    "release_date": (
+        "release_date",
+        "release_date_utc",
+        "deposition_date",
+        "deposition_date_utc",
+        "released_at_utc",
+        "pdb_release_date",
+        "date_utc",
+        "publication_date",
+        "release_timestamp",
+        "timestamp",
+        "date",
+    ),
+    "method": ("experimental_method", "method", "structure_method"),
+    "resolution": (
+        "resolution",
+        "resolution_angstrom",
+        "resolution_A",
+        "resolution_a",
+    ),
+    "r_free": ("r_free", "rfree"),
+    "r_work": ("r_work", "rwork"),
+    "posebusters_dock": ("posebusters_0_3_1_dock_passed",),
+    "posebusters_redock": ("posebusters_0_3_1_redock_passed",),
+    "rdkit_prefilter": ("rdkit_prefilter_passed",),
+    "non_polymer_ligand": ("is_non_polymer_ligand",),
+}
+_ELIGIBILITY_ALIAS_TO_GROUP: dict[str, str] = {
+    alias: group
+    for group, aliases in _ELIGIBILITY_ALIAS_GROUPS.items()
+    for alias in aliases
+}
+_SHARED_ALIAS_GROUPS: dict[str, tuple[str, ...]] = {
+    "pdb_id": ("pdb_id", "pdb", "structure_id"),
+    "inchikey": ("inchikey", "inchi_key"),
+    "canonical_smiles": (
+        "canonical_smiles",
+        "smiles",
+        "ligand_canonical_smiles",
+    ),
+}
+_SHARED_ALIAS_TO_GROUP: dict[str, str] = {
+    alias: group
+    for group, aliases in _SHARED_ALIAS_GROUPS.items()
+    for alias in aliases
+}
+_LEAKAGE_CONTAINER_GROUPS: dict[int, tuple[str, ...]] = {
+    1: (
+        "channel_1_exact_duplicates_and_ligand_overlap",
+        "1_exact_duplicates_and_ligand_overlap",
+        "channel_1",
+    ),
+    2: (
+        "channel_2_full_chain_paired_global",
+        "2_full_chain_paired_global",
+        "channel_2",
+    ),
+    3: (
+        "channel_3_local_domain_alignment",
+        "channel_3_mmseqs2_span_b",
+        "3_mmseqs2_span_b",
+        "local_domain_alignment",
+        "mmseqs2_span_b",
+        "channel_3",
+    ),
+    4: (
+        "channel_4_pocket_similarity",
+        "channel_4_local_high_identity_domain",
+        "4_local_high_identity_domain",
+        "local_high_identity_domain",
+        "pocket_similarity",
+        "channel_4",
+    ),
+    5: (
+        "channel_5_structure_tm_score",
+        "channel_5_binding_site_gapped_identity",
+        "5_binding_site_gapped_identity",
+        "structure_tm_score",
+        "binding_site_gapped_identity",
+        "channel_5",
+    ),
+}
+_LEAKAGE_CONTAINER_CHANNEL: dict[str, int] = {
+    key: channel
+    for channel, keys in _LEAKAGE_CONTAINER_GROUPS.items()
+    for key in keys
+}
+_ALL_LEAKAGE_CONTAINER_KEYS = frozenset(_LEAKAGE_CONTAINER_CHANNEL)
+_CHANNEL_NO_HIT_KEYS: dict[int, str] = {
+    channel: f"channel_{channel}_no_hit" for channel in range(1, 6)
+}
+_CHANNEL_NO_HIT_KEY_TO_CHANNEL: dict[str, int] = {
+    key: channel for channel, key in _CHANNEL_NO_HIT_KEYS.items()
+}
+_LEAKAGE_METRIC_GROUPS: dict[str, tuple[str, ...]] = {
+    "tanimoto": (
+        "ligand_ecfp4_tanimoto",
+        "ecfp4_tanimoto",
+        "ligand_ligand_ecfp4_tanimoto",
+        "max_ligand_ecfp4_tanimoto",
+        "tanimoto",
+    ),
+    "exact_pdb_id_duplicate": (
+        "exact_pdb_id_duplicate",
+        "pdb_id_duplicate",
+        "known_pdb_id_match",
+        "exact_pdb_overlap",
+    ),
+    "exact_inchikey_duplicate": (
+        "exact_inchikey_duplicate",
+        "inchikey_duplicate",
+        "exact_inchi_key_overlap",
+        "exact_inchikey_overlap",
+    ),
+    "exact_smiles_duplicate": (
+        "exact_smiles_duplicate",
+        "canonical_smiles_duplicate",
+        "smiles_duplicate",
+        "exact_smiles_overlap",
+    ),
+    "P": ("P", "p", "paired_identical_residues"),
+    "A": ("A", "a", "aligned_length_a", "paired_global_A"),
+    "B": ("B", "b", "aligned_length_b", "paired_global_B"),
+    "I": ("I", "i", "identical_residues", "paired_global_I"),
+    "local_identity": (
+        "local_alignment_identity",
+        "local_alignment_fident",
+        "local_domain_identity",
+        "local_domain_fident",
+        "local_fident",
+        "local_identity_fident",
+        "local_sequence_identity",
+        "local_alignment_identity_score",
+        "local_domain_sequence_identity",
+        "local_identity",
+        "local_high_identity_fident",
+        "fident",
+        "mmseqs2_fident",
+        "identity",
+        "sequence_identity",
+    ),
+    "local_length": (
+        "local_alignment_length",
+        "local_domain_length",
+        "local_alignment_alnlen",
+        "local_domain_alnlen",
+        "local_alnlen",
+        "local_length",
+        "local_alignment_len",
+        "alignment_len",
+        "aln_length",
+        "local_high_identity_alnlen",
+        "alnlen",
+        "alignment_length",
+        "length",
+    ),
+    "mmseqs2_qcov": (
+        "qcov",
+        "query_span_coverage",
+        "mmseqs2_qcov",
+    ),
+    "mmseqs2_tcov": (
+        "tcov",
+        "target_span_coverage",
+        "mmseqs2_tcov",
+    ),
+    "pocket_similarity": (
+        "pocket_similarity",
+        "pocket_identity",
+        "pocket_similarity_score",
+        "binding_pocket_similarity",
+        "binding_pocket_identity",
+        "binding_site_similarity",
+        "binding_site_identity",
+        "binding_pocket_score",
+        "pocket_identity_score",
+        "pocket_similarity_ratio",
+        "pocket_tanimoto",
+        "pocket_fident",
+        "pocket_similarity_max",
+        "binding_site_pocket_similarity",
+        "pocket_similarity_value",
+        "pocket_score",
+        "similarity",
+        "identity",
+        "score",
+    ),
+    "tm_score": (
+        "tm_score",
+        "structure_tm_score",
+        "structural_tm_score",
+        "max_tm_score",
+        "tm_score_max",
+        "tm_score_value",
+        "structure_tm",
+        "tm_score_global",
+        "max_tm",
+        "tmscore",
+        "tm",
+        "score",
+        "value",
+    ),
+    "binding_site_gapped_identity": (
+        "binding_site_gapped_identity",
+        "binding_site_gapped",
+        "gapped_identity",
+        "identity",
+    ),
+}
+_LEAKAGE_ALIAS_TO_GROUPS: dict[str, tuple[str, ...]] = {}
+for _group_name, _group_aliases in _LEAKAGE_METRIC_GROUPS.items():
+    for _alias in _group_aliases:
+        _existing = list(_LEAKAGE_ALIAS_TO_GROUPS.get(_alias, ()))
+        if _group_name not in _existing:
+            _existing.append(_group_name)
+        _LEAKAGE_ALIAS_TO_GROUPS[_alias] = tuple(_existing)
+_LEAKAGE_ALL_ALIAS_KEYS = frozenset(_LEAKAGE_ALIAS_TO_GROUPS)
+
+
+def _distinct_binding_values(values: Sequence[Any]) -> list[Any]:
+    distinct: list[Any] = []
+    for value in values:
+        if not any(
+            _binding_values_equal(value, existing) for existing in distinct
+        ):
+            distinct.append(value)
+    return distinct
+
+
+def _eligibility_group_values(
+    mapping: Mapping[str, Any], group: str
+) -> list[Any]:
+    return [
+        mapping[alias]
+        for alias in _ELIGIBILITY_ALIAS_GROUPS[group]
+        if alias in mapping
+    ]
+
+
+def _shared_group_values(
+    mapping: Mapping[str, Any], group: str
+) -> list[Any]:
+    return [
+        mapping[alias]
+        for alias in _SHARED_ALIAS_GROUPS[group]
+        if alias in mapping
+    ]
+
+
+def _leakage_metric_group_values(
+    mapping: Mapping[str, Any], group: str
+) -> list[Any]:
+    aliases = _LEAKAGE_METRIC_GROUPS[group]
+    values: list[Any] = []
+    for container_key in _ALL_LEAKAGE_CONTAINER_KEYS:
+        section = mapping.get(container_key)
+        if isinstance(section, Mapping):
+            for alias in aliases:
+                if alias in section:
+                    values.append(section.get(alias))
+    for alias in aliases:
+        if alias not in mapping:
+            continue
+        value = mapping.get(alias)
+        if (
+            isinstance(value, Mapping)
+            and alias in _ALL_LEAKAGE_CONTAINER_KEYS
+            and (
+                any(nested_alias in value for nested_alias in aliases)
+                or "no_hit" in value
+            )
+        ):
+            continue
+        values.append(value)
+    return values
+
+
+def _leakage_no_hit_values(
+    mapping: Mapping[str, Any], channel: int
+) -> list[Any]:
+    values: list[Any] = []
+    top_key = _CHANNEL_NO_HIT_KEYS[channel]
+    if top_key in mapping:
+        values.append(mapping.get(top_key))
+    for container_key in _LEAKAGE_CONTAINER_GROUPS[channel]:
+        section = mapping.get(container_key)
+        if isinstance(section, Mapping) and "no_hit" in section:
+            values.append(section.get("no_hit"))
+    return values
+
+
+def _eligibility_mapping_alias_conflict(mapping: Mapping[str, Any]) -> bool:
+    for group in _ELIGIBILITY_ALIAS_GROUPS:
+        values = _eligibility_group_values(mapping, group)
+        if len(_distinct_binding_values(values)) > 1:
+            return True
+    return False
+
+
+def _shared_mapping_alias_conflict(mapping: Mapping[str, Any]) -> bool:
+    for group in _SHARED_ALIAS_GROUPS:
+        values = _shared_group_values(mapping, group)
+        if len(_distinct_binding_values(values)) > 1:
+            return True
+    return False
+
+
+def _leakage_mapping_alias_conflict(mapping: Mapping[str, Any]) -> bool:
+    for group in _LEAKAGE_METRIC_GROUPS:
+        values = _leakage_metric_group_values(mapping, group)
+        if len(_distinct_binding_values(values)) > 1:
+            return True
+    for channel in _CHANNEL_NO_HIT_KEYS:
+        values = _leakage_no_hit_values(mapping, channel)
+        if len(_distinct_binding_values(values)) > 1:
+            return True
+    return False
+
+
+def _metadata_binding_matches(
+    metadata: Mapping[str, Any],
+    eligibility_row: Mapping[str, Any],
+    leakage_row: Mapping[str, Any],
+    *,
+    known_pdb_ids: Sequence[str] | None,
+    known_inchikeys: Sequence[str] | None,
+    known_canonical_smiles: Sequence[str] | None,
+) -> bool:
+    eligibility_touched: set[str] = set()
+    shared_touched: set[str] = set()
+    leakage_touched_groups: set[str] = set()
+    leakage_touched_nohit: set[int] = set()
+    malformed = False
+    unknown_nested_mismatch = False
+
+    for key in metadata:
+        if key in _ELIGIBILITY_ALIAS_TO_GROUP:
+            eligibility_touched.add(_ELIGIBILITY_ALIAS_TO_GROUP[key])
+        elif key in _SHARED_ALIAS_TO_GROUP:
+            shared_touched.add(_SHARED_ALIAS_TO_GROUP[key])
+        elif key in _LEAKAGE_ALIAS_TO_GROUPS:
+            leakage_touched_groups.update(_LEAKAGE_ALIAS_TO_GROUPS[key])
+        elif key in _CHANNEL_NO_HIT_KEY_TO_CHANNEL:
+            leakage_touched_nohit.add(_CHANNEL_NO_HIT_KEY_TO_CHANNEL[key])
+        elif key in _ALL_LEAKAGE_CONTAINER_KEYS:
+            if not isinstance(metadata.get(key), Mapping):
+                malformed = True
+        else:
+            # Unknown/shared metadata key must match BOTH audit streams.
+            if key not in eligibility_row or key not in leakage_row:
+                malformed = True
+            elif not (
+                _binding_values_equal(metadata.get(key), eligibility_row.get(key))
+                and _binding_values_equal(metadata.get(key), leakage_row.get(key))
+            ):
+                malformed = True
+
+    for group in eligibility_touched:
+        meta_values = _eligibility_group_values(metadata, group)
+        elig_values = _eligibility_group_values(eligibility_row, group)
+        if not meta_values or not elig_values:
+            malformed = True
+        elif len(_distinct_binding_values(meta_values + elig_values)) > 1:
+            malformed = True
+
+    for group in shared_touched:
+        meta_values = _shared_group_values(metadata, group)
+        elig_values = _shared_group_values(eligibility_row, group)
+        leak_values = _shared_group_values(leakage_row, group)
+        if not meta_values or not elig_values or not leak_values:
+            malformed = True
+        elif len(
+            _distinct_binding_values(meta_values + elig_values + leak_values)
+        ) > 1:
+            malformed = True
+
+    for key, value in metadata.items():
+        if not isinstance(value, Mapping) or key not in _ALL_LEAKAGE_CONTAINER_KEYS:
+            continue
+        channel = _LEAKAGE_CONTAINER_CHANNEL[key]
+        if not value:
+            leak_section = leakage_row.get(key)
+            if not (
+                isinstance(leak_section, Mapping)
+                and _binding_values_equal(dict(value), dict(leak_section))
+            ):
+                malformed = True
+            continue
+        for nested_key, nested_value in value.items():
+            if nested_key == "no_hit":
+                leakage_touched_nohit.add(channel)
+            elif nested_key in _LEAKAGE_ALIAS_TO_GROUPS:
+                leakage_touched_groups.update(
+                    _LEAKAGE_ALIAS_TO_GROUPS[nested_key]
+                )
+            elif nested_key in _CHANNEL_NO_HIT_KEY_TO_CHANNEL:
+                leakage_touched_nohit.add(
+                    _CHANNEL_NO_HIT_KEY_TO_CHANNEL[nested_key]
+                )
+            elif nested_key in _ALL_LEAKAGE_CONTAINER_KEYS and isinstance(
+                nested_value, Mapping
+            ):
+                for inner_key, _inner_value in nested_value.items():
+                    if inner_key in _LEAKAGE_ALIAS_TO_GROUPS:
+                        leakage_touched_groups.update(
+                            _LEAKAGE_ALIAS_TO_GROUPS[inner_key]
+                        )
+                    elif inner_key == "no_hit":
+                        leakage_touched_nohit.add(channel)
+                    elif inner_key in _CHANNEL_NO_HIT_KEY_TO_CHANNEL:
+                        leakage_touched_nohit.add(
+                            _CHANNEL_NO_HIT_KEY_TO_CHANNEL[inner_key]
+                        )
+                    else:
+                        unknown_nested_mismatch = True
+            else:
+                if not (
+                    nested_key in eligibility_row
+                    and nested_key in leakage_row
+                    and _binding_values_equal(
+                        nested_value, eligibility_row.get(nested_key)
+                    )
+                    and _binding_values_equal(
+                        nested_value, leakage_row.get(nested_key)
+                    )
+                ):
+                    unknown_nested_mismatch = True
+
+    for group in leakage_touched_groups:
+        meta_values = _leakage_metric_group_values(metadata, group)
+        leak_values = _leakage_metric_group_values(leakage_row, group)
+        if not meta_values or not leak_values:
+            malformed = True
+        elif len(_distinct_binding_values(meta_values + leak_values)) > 1:
+            malformed = True
+
+    for channel in leakage_touched_nohit:
+        meta_values = _leakage_no_hit_values(metadata, channel)
+        leak_values = _leakage_no_hit_values(leakage_row, channel)
+        if not meta_values or not leak_values:
+            malformed = True
+        elif len(_distinct_binding_values(meta_values + leak_values)) > 1:
+            malformed = True
+
+    if malformed or unknown_nested_mismatch:
+        return False
+    if _eligibility_mapping_alias_conflict(eligibility_row):
+        return False
+    if _shared_mapping_alias_conflict(eligibility_row):
+        return False
+    if _leakage_mapping_alias_conflict(leakage_row):
+        return False
+    if _shared_mapping_alias_conflict(leakage_row):
+        return False
+    if _eligibility_mapping_alias_conflict(metadata):
+        return False
+    if _leakage_mapping_alias_conflict(metadata):
+        return False
+
+    # Defense-in-depth: merged audited rows + new-node metadata must pass
+    # their respective audits and contain no same-semantic alias conflict.
+    merged_eligibility = dict(eligibility_row)
+    merged_eligibility.update(dict(metadata))
+    if _eligibility_mapping_alias_conflict(merged_eligibility):
+        return False
+    if _shared_mapping_alias_conflict(merged_eligibility):
+        return False
+    try:
+        eligibility_reaudit = expansion_audit.audit_candidate_eligibility(
+            merged_eligibility
+        )
+    except Exception:  # noqa: BLE001 - fail closed on audit error
+        return False
+    if eligibility_reaudit.get("accepted") is not True:
+        return False
+
+    merged_leakage = dict(leakage_row)
+    merged_leakage.update(dict(metadata))
+    if _leakage_mapping_alias_conflict(merged_leakage):
+        return False
+    if _shared_mapping_alias_conflict(merged_leakage):
+        return False
+    try:
+        leakage_reaudit = expansion_audit.audit_five_channel_leakage(
+            merged_leakage,
+            known_pdb_ids=known_pdb_ids,
+            known_inchikeys=known_inchikeys,
+            known_canonical_smiles=known_canonical_smiles,
+        )
+    except Exception:  # noqa: BLE001 - fail closed on audit error
+        return False
+    if leakage_reaudit.get("accepted") is not True:
+        return False
+    return True
+
+
+def _candidate_audit_binding(
+    *,
+    new_nodes: Sequence[Any],
+    eligibility_rows: Sequence[Mapping[str, Any]],
+    eligibility_results: Sequence[Mapping[str, Any]],
+    leakage_rows: Sequence[Mapping[str, Any]],
+    leakage_results: Sequence[Mapping[str, Any]],
+    eligibility_ok: bool,
+    leakage_ok: bool,
+    known_pdb_ids: Sequence[str] | None = None,
+    known_inchikeys: Sequence[str] | None = None,
+    known_canonical_smiles: Sequence[str] | None = None,
+) -> dict[str, Any]:
+    """Bind every new reclustering node ID and metadata to audited rows."""
+    new_node_ids: set[str] = set()
+    new_node_id_counts: dict[str, int] = {}
+    missing_new_node_id_indices: list[int] = []
+    empty_new_node_id_indices: list[int] = []
+    new_node_metadata: list[tuple[str, Mapping[str, Any]]] = []
+    for index, item in enumerate(new_nodes):
+        cid, issue = _extract_new_node_identifier(item)
+        if cid is None:
+            if issue == "empty":
+                empty_new_node_id_indices.append(index)
+            else:
+                missing_new_node_id_indices.append(index)
+            continue
+        new_node_ids.add(cid)
+        new_node_id_counts[cid] = new_node_id_counts.get(cid, 0) + 1
+        metadata: dict[str, Any] = {}
+        if isinstance(item, Mapping):
+            metadata = {
+                key: value
+                for key, value in item.items()
+                if key not in _NEW_NODE_PURE_ID_KEYS
+            }
+        new_node_metadata.append((cid, metadata))
+    duplicate_new_node_ids = sorted(
+        cid for cid, count in new_node_id_counts.items() if count > 1
+    )
+
+    eligibility_side = _audit_population_side(
+        eligibility_rows, eligibility_results
+    )
+    leakage_side = _audit_population_side(leakage_rows, leakage_results)
+    accepted_eligibility_ids = eligibility_side["accepted_ids"]
+    accepted_leakage_ids = leakage_side["accepted_ids"]
+
+    mismatched_metadata_ids: set[str] = set()
+    for cid, metadata in new_node_metadata:
+        eligibility_matches = eligibility_side["rows_by_id"].get(cid, [])
+        leakage_matches = leakage_side["rows_by_id"].get(cid, [])
+        if not eligibility_matches or not leakage_matches:
+            mismatched_metadata_ids.add(cid)
+            continue
+        if not _metadata_binding_matches(
+            metadata,
+            eligibility_matches[0],
+            leakage_matches[0],
+            known_pdb_ids=known_pdb_ids,
+            known_inchikeys=known_inchikeys,
+            known_canonical_smiles=known_canonical_smiles,
+        ):
+            mismatched_metadata_ids.add(cid)
+
+    uncovered_eligibility_new_ids = sorted(
+        new_node_ids - accepted_eligibility_ids
+    )
+    uncovered_leakage_new_ids = sorted(new_node_ids - accepted_leakage_ids)
+    duplicate_eligibility_ids = eligibility_side["duplicate_ids"]
+    duplicate_leakage_ids = leakage_side["duplicate_ids"]
+    missing_eligibility_id_indices = eligibility_side["missing_id_indices"]
+    missing_leakage_id_indices = leakage_side["missing_id_indices"]
+    mismatched_new_node_metadata_ids = sorted(mismatched_metadata_ids)
+    ok = bool(
+        new_node_ids
+        and not uncovered_eligibility_new_ids
+        and not uncovered_leakage_new_ids
+        and not duplicate_eligibility_ids
+        and not duplicate_leakage_ids
+        and not missing_eligibility_id_indices
+        and not missing_leakage_id_indices
+        and not mismatched_new_node_metadata_ids
+        and not missing_new_node_id_indices
+        and not empty_new_node_id_indices
+        and not duplicate_new_node_ids
+        and eligibility_ok
+        and leakage_ok
+    )
+    return {
+        "ok": ok,
+        "new_node_count": len(new_nodes),
+        "new_node_ids": sorted(new_node_ids),
+        "eligibility_audit_row_count": len(eligibility_rows),
+        "leakage_audit_row_count": len(leakage_rows),
+        "accepted_eligibility_ids": sorted(accepted_eligibility_ids),
+        "accepted_leakage_ids": sorted(accepted_leakage_ids),
+        "uncovered_eligibility_new_ids": uncovered_eligibility_new_ids,
+        "uncovered_leakage_new_ids": uncovered_leakage_new_ids,
+        "duplicate_eligibility_ids": list(duplicate_eligibility_ids),
+        "duplicate_leakage_ids": list(duplicate_leakage_ids),
+        "missing_eligibility_id_indices": list(
+            missing_eligibility_id_indices
+        ),
+        "missing_leakage_id_indices": list(missing_leakage_id_indices),
+        "mismatched_new_node_metadata_ids": (
+            mismatched_new_node_metadata_ids
+        ),
+        "missing_new_node_id_indices": list(
+            missing_new_node_id_indices
+        ),
+        "empty_new_node_id_indices": list(empty_new_node_id_indices),
+        "duplicate_new_node_ids": list(duplicate_new_node_ids),
+    }
+
+
 def run_path_a_expansion_preflight(
     *,
     candidate: Mapping[str, Any] | None = None,
@@ -477,6 +1211,27 @@ def run_path_a_expansion_preflight(
         failure_codes.append("FIVE_CHANNEL_LEAKAGE_FAILED")
         failure_reasons.append(
             "one or more candidates failed W2 five-channel leakage re-audit"
+        )
+
+    candidate_audit_binding = _candidate_audit_binding(
+        new_nodes=new_nodes,
+        eligibility_rows=eligibility_rows,
+        eligibility_results=eligibility_results,
+        leakage_rows=leakage_rows,
+        leakage_results=leakage_results,
+        eligibility_ok=eligibility_ok,
+        leakage_ok=leakage_ok,
+        known_pdb_ids=known_pdb_ids,
+        known_inchikeys=known_inchikeys,
+        known_canonical_smiles=known_canonical_smiles,
+    )
+    candidate_audit_binding_ok = bool(candidate_audit_binding["ok"])
+    if not candidate_audit_binding_ok:
+        failure_codes.append("CANDIDATE_AUDIT_POPULATION_MISMATCH")
+        failure_reasons.append(
+            "new reclustering node IDs are not strictly covered by accepted "
+            "eligibility and leakage audits, contain duplicate/missing IDs, "
+            "or carry new-node metadata absent/conflicting with audited records"
         )
 
     reclustering_result: dict[str, Any]
@@ -698,6 +1453,7 @@ def run_path_a_expansion_preflight(
     passed = bool(
         eligibility_ok
         and leakage_ok
+        and candidate_audit_binding_ok
         and reclustering_ok
         and recheck_ok
         and population_recheck_binding_ok
@@ -729,6 +1485,8 @@ def run_path_a_expansion_preflight(
             "count": len(leakage_rows),
             "all_accepted": leakage_ok,
         },
+        "candidate_audit_binding": candidate_audit_binding,
+        "candidate_audit_binding_ok": candidate_audit_binding_ok,
         "joint_reclustering": reclustering_result,
         "joint_reclustering_ok": reclustering_ok,
         "exposure_ledger": ledger_snapshot,

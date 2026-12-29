@@ -1313,3 +1313,85 @@ def test_s284_astra_01_incompatible_bool_vs_int_duplicate_fails_closed():
         in res["failure_codes"]
     )
     assert "channel_2_non_finite_or_invalid_metric" in res["failure_codes"]
+
+
+def test_s285_astra_n01_mapping_top_level_I_with_nested_I_fails_closed():
+    candidate = {
+        "channel_1_no_hit": True,
+        "channel_2": {"P": 100, "A": 100, "B": 100, "I": 10},
+        "I": {},
+        "channel_3_no_hit": True,
+        "channel_4_no_hit": True,
+        "channel_5_no_hit": True,
+    }
+    res = audit.audit_five_channel_leakage(candidate)
+    assert res["accepted"] is False
+    assert res["status"] != "LEAKAGE_FREE"
+    assert res["status"] == "FAIL_CLOSED"
+    assert (
+        "channel_2_conflicting_duplicate_metric_fail_closed"
+        in res["failure_codes"]
+    )
+    assert "channel_2_non_finite_or_invalid_metric" in res["failure_codes"]
+    channel = res["channels"]["channel_2_full_chain_paired_global"]
+    assert channel["conflicting_duplicate_metric"] is True
+    assert channel["triggered"] is True
+
+
+@pytest.mark.parametrize(
+    "mutate,expected_code",
+    [
+        (
+            lambda c: c.update(tm_score={}),
+            "channel_5_invalid_metric_fail_closed",
+        ),
+        (
+            lambda c: c.update(ligand_ecfp4_tanimoto={}),
+            "ligand_ecfp4_tanimoto_invalid_fail_closed",
+        ),
+        (
+            lambda c: c.update(channel_1_no_hit={}),
+            "channel_1_no_hit_invalid_fail_closed",
+        ),
+        (
+            lambda c: c.update(
+                channel_2={"P": 100, "A": 100, "B": 100, "I": {}}
+            ),
+            "channel_2_non_finite_or_invalid_metric",
+        ),
+        (
+            lambda c: c.update(
+                channel_2={
+                    "P": 100,
+                    "A": 100,
+                    "B": 100,
+                    "I": 10,
+                },
+                channel_2_no_hit={},
+            ),
+            "channel_2_no_hit_invalid_fail_closed",
+        ),
+        (
+            lambda c: c.update(pocket_similarity={}),
+            "channel_4_invalid_metric_fail_closed",
+        ),
+    ],
+)
+def test_s285_astra_n01_mapping_typed_scalar_metrics_fail_closed(
+    mutate, expected_code
+):
+    candidate = {
+        "channel_1_no_hit": True,
+        "P": 100,
+        "A": 100,
+        "B": 100,
+        "I": 10,
+        "channel_3_no_hit": True,
+        "channel_4_no_hit": True,
+        "tm_score": 0.10,
+    }
+    mutate(candidate)
+    res = audit.audit_five_channel_leakage(candidate)
+    assert res["accepted"] is False
+    assert res["status"] != "LEAKAGE_FREE"
+    assert expected_code in res["failure_codes"]

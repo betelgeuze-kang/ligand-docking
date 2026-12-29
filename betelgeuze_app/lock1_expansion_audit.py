@@ -460,28 +460,49 @@ def _metric_values_in(
 ) -> list[tuple[str, Any]]:
     found: list[tuple[str, Any]] = []
     for nested_key in nested_keys:
-        value = candidate.get(nested_key)
-        if isinstance(value, Mapping):
+        container = candidate.get(nested_key)
+        if isinstance(container, Mapping):
             for alias in aliases:
-                if alias in value and not isinstance(value.get(alias), Mapping):
-                    found.append((f"{nested_key}.{alias}", value.get(alias)))
+                if alias in container:
+                    found.append(
+                        (f"{nested_key}.{alias}", container.get(alias))
+                    )
     for alias in aliases:
-        if alias in candidate and not isinstance(candidate.get(alias), Mapping):
-            found.append((alias, candidate.get(alias)))
+        if alias not in candidate:
+            continue
+        value = candidate.get(alias)
+        # A top-level Mapping under a key that is also a channel container
+        # name is treated as the channel container, not as a scalar metric.
+        if alias in nested_keys and isinstance(value, Mapping):
+            if any(nested_alias in value for nested_alias in aliases) or (
+                "no_hit" in value
+            ):
+                continue
+            # Empty/unrecognized Mapping is a malformed scalar metric, not a
+            # valid channel container: collect it so validation fails closed.
+        # Malformed Mapping-typed scalar metric values must NOT be skipped:
+        # they are collected so conflict/type validation fails closed.
+        found.append((alias, value))
     return found
 
 
 def _values_equivalent(left: Any, right: Any) -> bool:
     """Type-aware equality for duplicate logical-metric conflict checks."""
     if type(left) is bool or type(right) is bool:
-        return type(left) is type(right) and left == right
+        try:
+            return type(left) is type(right) and left == right
+        except Exception:  # noqa: BLE001 - fail closed on hostile equality
+            return False
     if _is_real_number(left) and _is_real_number(right):
         left_f = float(left)
         right_f = float(right)
         if not (math.isfinite(left_f) and math.isfinite(right_f)):
             return False
         return left_f == right_f
-    return type(left) is type(right) and left == right
+    try:
+        return type(left) is type(right) and left == right
+    except Exception:  # noqa: BLE001 - fail closed on hostile equality
+        return False
 
 
 def _entries_conflict(entries: Sequence[tuple[str, Any]]) -> bool:
