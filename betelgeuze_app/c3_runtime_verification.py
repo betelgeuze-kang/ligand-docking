@@ -1067,6 +1067,48 @@ def run_c3_python_real_path_verification(
     return _write_receipt(receipt, receipt_path)
 
 
+def _resolve_docking_execution_seed(dp_module: Any) -> int:
+    """Resolve the actual docking RNG seed from ``dp_module.SEARCH_SEED``.
+
+    ``candidate_reevaluation_logging_context`` only labels logging output and
+    does not configure the docking RNG.  The context seed must therefore come
+    from the actual docking execution constant and fail closed unless it is an
+    exact Python ``int`` (rejecting bool, float, str, None and missing values).
+    """
+
+    if isinstance(dp_module, Mapping):
+        if "SEARCH_SEED" not in dp_module:
+            raise ValueError(
+                "docking_pipeline.SEARCH_SEED missing; cannot resolve "
+                "actual docking execution seed"
+            )
+        seed = dp_module["SEARCH_SEED"]
+    else:
+        if not hasattr(dp_module, "SEARCH_SEED"):
+            raise ValueError(
+                "docking_pipeline.SEARCH_SEED missing; cannot resolve "
+                "actual docking execution seed"
+            )
+        seed = getattr(dp_module, "SEARCH_SEED")
+    if type(seed) is not int:
+        raise ValueError(
+            "docking_pipeline.SEARCH_SEED must be exact int, got "
+            f"{type(seed).__name__}"
+        )
+    return seed
+
+
+def build_c3_runtime_verification_context(dp_module: Any) -> dict[str, Any]:
+    """Build the real-path logging context using the actual docking seed."""
+
+    return {
+        "run_id": "stage270_c3_real_smoke",
+        "target_id": "TOY_ASG_ETHANOL_NON_LOCK1",
+        "cluster_id": "TOY_CLUSTER_NON_LOCK1",
+        "seed": _resolve_docking_execution_seed(dp_module),
+    }
+
+
 def _run_real_path_cases(
     *,
     root: Path,
@@ -1083,12 +1125,7 @@ def _run_real_path_cases(
     import betelgeuze_app.docking_pipeline as dp
     import betelgeuze_engine_v2.docking.rescorer_r4_pose_vs as r4_module
 
-    context = {
-        "run_id": "stage270_c3_real_smoke",
-        "target_id": "TOY_ASG_ETHANOL_NON_LOCK1",
-        "cluster_id": "TOY_CLUSTER_NON_LOCK1",
-        "seed": 20260101,
-    }
+    context = build_c3_runtime_verification_context(dp)
     off_out = temp_root / "default_off_real_path"
     off_result, off_exc = _call_real_pipeline(
         dp,

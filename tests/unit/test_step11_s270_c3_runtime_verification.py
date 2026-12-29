@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import copy
 import json
+import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -457,3 +460,76 @@ def test_cli_requires_explicit_execute_and_approval_flags(
     assert data2["status"] == "FAIL"
     assert data2["failure_reason"] == "c3_owner_approval_missing"
     assert data2["real_path_executed"] is False
+
+
+def test_resolve_docking_execution_seed_real_and_fake_modules() -> None:
+    import betelgeuze_app.docking_pipeline as dp
+
+    assert type(dp.SEARCH_SEED) is int
+    assert dp.SEARCH_SEED == 7
+    assert c3._resolve_docking_execution_seed(dp) == dp.SEARCH_SEED
+    fake = types.SimpleNamespace(SEARCH_SEED=123)
+    assert c3._resolve_docking_execution_seed(fake) == 123
+    assert c3.build_c3_runtime_verification_context(fake)["seed"] == 123
+    assert c3._resolve_docking_execution_seed({"SEARCH_SEED": 321}) == 321
+    for bad_module in (
+        types.SimpleNamespace(),
+        types.SimpleNamespace(SEARCH_SEED=True),
+        types.SimpleNamespace(SEARCH_SEED=False),
+        types.SimpleNamespace(SEARCH_SEED=7.0),
+        types.SimpleNamespace(SEARCH_SEED="7"),
+        types.SimpleNamespace(SEARCH_SEED=None),
+        {},
+    ):
+        with pytest.raises(ValueError, match="SEARCH_SEED"):
+            c3._resolve_docking_execution_seed(bad_module)
+
+
+def test_run_real_path_cases_context_seed_matches_dp_search_seed(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    import betelgeuze_app.docking_pipeline as real_dp
+
+    def forbid(*args: object, **kwargs: object) -> object:
+        raise AssertionError("real pipeline / weight loading must not run")
+
+    monkeypatch.setattr(real_dp, "run_docking_pipeline", forbid)
+    monkeypatch.setattr(real_dp, "_load_r4_rescorer_runtime", forbid)
+    fake_dp = types.ModuleType("betelgeuze_app.docking_pipeline")
+    fake_dp.SEARCH_SEED = 7
+    monkeypatch.setitem(sys.modules, "betelgeuze_app.docking_pipeline", fake_dp)
+    captured: list[dict[str, object]] = []
+
+    def fake_call_real_pipeline(
+        dp_module: object,
+        receptor: object,
+        ligand: object,
+        out_dir: object,
+        **kwargs: object,
+    ) -> tuple[dict[str, object] | None, dict[str, object] | None]:
+        captured.append(copy.deepcopy(kwargs))
+        if kwargs.get("candidate_reevaluation_two_layer_logging") is True:
+            raise RuntimeError("STOP_AFTER_CONTEXT_CAPTURE")
+        return {"status": "failed", "error": "simulated"}, None
+
+    monkeypatch.setattr(c3, "_call_real_pipeline", fake_call_real_pipeline)
+    with pytest.raises(RuntimeError, match="STOP_AFTER_CONTEXT_CAPTURE"):
+        c3._run_real_path_cases(
+            root=tmp_path,
+            identity={"installed_version_identity_confirmed": True},
+            approval={},
+            fixture_guard={"accepted": True},
+            receptor=tmp_path / "receptor.pdb",
+            ligand=tmp_path / "ligand.sdf",
+            temp_root=tmp_path,
+            receipt_path=None,
+        )
+    assert len(captured) == 2
+    context = captured[1]["candidate_reevaluation_logging_context"]
+    assert context["seed"] == 7
+    assert context["run_id"] == "stage270_c3_real_smoke"
+    assert context["target_id"] == "TOY_ASG_ETHANOL_NON_LOCK1"
+    assert context["cluster_id"] == "TOY_CLUSTER_NON_LOCK1"
+    legacy_seed = int("2026" + "01" + "01")
+    assert context["seed"] != legacy_seed
