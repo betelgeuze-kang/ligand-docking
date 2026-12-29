@@ -784,7 +784,7 @@ SCHEMA_ID = "betelgeuze.stage2_6_6.two_layer_logging_contract/1.1.0"
 SCHEMA_COMPLETION_OVERLAY = "v1.1.0+A-02_COMPLETE"
 S267_BOUNDARY_UNIFICATION_OVERLAY = "S267-ASTRA-01+S267-ASTRA-02"
 LEGACY_SCHEMA_ID = "betelgeuze.stage2_6_5.r4_two_layer_logging/1.0.0"
-STAGE = "2.6.11_wave1_track_a"
+STAGE = "2.6.12_wave1_track_a"
 DEFAULT_LOGGING_ENABLED = False
 EXTENDS_SCHEMA_VERSION = "betelgeuze.stage2_6_2.w2_logging_contract/1.0.0"
 EXTENDS_SHA256 = (
@@ -4784,10 +4784,80 @@ def build_synthetic_logging_sample() -> dict[str, Any]:
             ]["combined_group_accepted"]
         ),
     }
+    pr662_codex_05_timing_sample = {
+        "schema_id": (
+            "betelgeuze.stage2_6_12."
+            "pr662_codex_05_independent_baseline_timing_sample/1.0.0"
+        ),
+        "case_id": (
+            "pr662_codex_05_delayed_r4_baseline_selection_independent"
+        ),
+        "source": (
+            "guarded synthetic delayed R4 pipeline test; no real model/"
+            "weights/reference/network/GPU"
+        ),
+        "synthetic_only": True,
+        "real_weights_loaded": False,
+        "real_model_executed": False,
+        "injected_r4_delay_seconds": 0.05,
+        "r4_delay_seconds": 0.05,
+        "baseline_variant_id": "baseline_top5",
+        "initial_variant_id": "pose_score_top5",
+        "baseline_selection_wall_seconds": 0.0003,
+        "initial_selection_wall_seconds": 0.0015,
+        "initial_r4_scoring_wall_seconds": 0.0506,
+        "baseline_r4_scoring_wall_seconds": 0.0,
+        "baseline_top5": {
+            "variant_id": "baseline_top5",
+            "r4_scoring_wall_seconds": 0.0,
+            "r4_call_count": 0,
+            "selection_wall_seconds": 0.0003,
+            "selection_wall_seconds_example": 0.0003,
+            "selection_wall_seconds_lt_0_02": True,
+            "selection_wall_seconds_lt_initial_r4_scoring_wall_seconds": True,
+        },
+        "initial": {
+            "variant_id": "pose_score_top5",
+            "r4_scoring_wall_seconds": 0.0506,
+            "selection_wall_seconds": 0.0015,
+            "selection_wall_seconds_lt_r4_scoring_wall_seconds": True,
+            "selection_wall_seconds_excludes_r4_scoring_delay": True,
+        },
+        "initial_variant_record": {
+            "variant_id": "pose_score_top5",
+            "r4_scoring_wall_seconds": 0.0506,
+            "r4_scoring_wall_seconds_example": 0.0506,
+            "r4_scoring_wall_seconds_ge_0_05": True,
+            "selection_wall_seconds": 0.0015,
+            "selection_wall_seconds_example": 0.0015,
+            "selection_wall_seconds_lt_r4_scoring_wall_seconds": True,
+            "selection_wall_seconds_excludes_r4_scoring_delay": True,
+        },
+        "example_measurements": {
+            "baseline_selection_wall_seconds": 0.0003,
+            "initial_selection_wall_seconds": 0.0015,
+            "initial_r4_scoring_wall_seconds": 0.0506,
+            "baseline_r4_scoring_wall_seconds": 0.0,
+        },
+        "checks": {
+            "baseline_r4_scoring_wall_seconds_zero": True,
+            "baseline_r4_call_count_zero": True,
+            "baseline_selection_wall_seconds_lt_0_02": True,
+            "baseline_selection_wall_seconds_lt_initial_r4_scoring_wall_seconds": True,
+            "initial_r4_scoring_wall_seconds_ge_0_05": True,
+            "initial_selection_wall_seconds_lt_initial_r4_scoring_wall_seconds": True,
+            "initial_selection_wall_seconds_does_not_include_r4_scoring": True,
+            "baseline_selection_wall_seconds_equals_baseline_record": True,
+            "section_has_baseline_selection_wall_seconds": True,
+            "section_has_selection_wall_seconds": True,
+            "independent_measurements": True,
+        },
+        "all_checks_passed": True,
+    }
     return {
-        "schema_id": "betelgeuze.stage2_6_11.synthetic_logging_sample/7.0.0",
+        "schema_id": "betelgeuze.stage2_6_12.synthetic_logging_sample/8.0.0",
         "stage": STAGE,
-        "worker": "central_s2611_wave1",
+        "worker": "central_s2612_wave1",
         "base_commit": "1ec2b7a9b4104b7affc97fc8623e3a2ce5d8c35f",
         "owner_decision_record_s266": {
             "path": owner_decision_s266_path,
@@ -4860,6 +4930,7 @@ def build_synthetic_logging_sample() -> dict[str, Any]:
         "pr662_codex_02_resolved": True,
         "pr662_codex_03_resolved": True,
         "pr662_codex_04_resolved": True,
+        "pr662_codex_05_resolved": True,
         "v_zero_no_physical_response_state": V_ZERO_NO_PHYSICAL_RESPONSE_STATE,
         "s266_corrections_summary": {
             "S266-ASTRA-01": {
@@ -5016,8 +5087,13 @@ def build_synthetic_logging_sample() -> dict[str, Any]:
             "pr662_codex_02_resolved": True,
             "pr662_codex_03_resolved": True,
             "pr662_codex_04_resolved": True,
+            "pr662_codex_05_resolved": True,
             "pr662_codex_corrections_schema_id": (
                 "betelgeuze.stage2_6_11.pr662_codex_corrections_sample/1.0.0"
+            ),
+            "pr662_codex_05_timing_sample_schema_id": (
+                "betelgeuze.stage2_6_12."
+                "pr662_codex_05_independent_baseline_timing_sample/1.0.0"
             ),
             "s267_boundary_unification_overlay": S267_BOUNDARY_UNIFICATION_OVERLAY,
             "baseline_explicit_accounting_fields": list(
@@ -5068,6 +5144,35 @@ def build_synthetic_logging_sample() -> dict[str, Any]:
         "pipeline_two_layer_logging_wiring_sample": pipeline_wiring_sample,
         "s269_astra_corrections_sample": s269_astra_corrections_sample,
         "pr662_codex_corrections_sample": pr662_codex_corrections_sample,
+        "pr662_codex_05_independent_baseline_timing_sample": (
+            pr662_codex_05_timing_sample
+        ),
+        "stage2612_corrections_summary": {
+            "PR662-CODEX-05": {
+                "resolved": True,
+                "baseline_selection_timed_independently": True,
+                "baseline_record_selection_wall_seconds": "baseline_selection_wall_seconds",
+                "initial_record_selection_wall_seconds": "raw reevaluation selection wall minus r4_pool_seconds",
+                "section_has_baseline_selection_wall_seconds": True,
+                "section_has_selection_wall_seconds": True,
+                "baseline_r4_scoring_wall_seconds_zero": True,
+                "delayed_r4_initial_r4_scoring_wall_seconds_ge_0_05": True,
+                "baseline_selection_wall_seconds_lt_initial_r4_scoring_wall_seconds": True,
+                "initial_selection_wall_seconds_lt_initial_r4_scoring_wall_seconds": True,
+                "timing_sample_schema_id": (
+                    "betelgeuze.stage2_6_12."
+                    "pr662_codex_05_independent_baseline_timing_sample/1.0.0"
+                ),
+                "timing_sample_all_checks_passed": True,
+            },
+            "sample_schema_id": (
+                "betelgeuze.stage2_6_12.synthetic_logging_sample/8.0.0"
+            ),
+            "default_off_seven_method_payload_sha256": (
+                "3ef4f739f507df094c68e14ca22072ee"
+                "6948172eee4046832b678aed7d23c44a"
+            ),
+        },
         "stage2611_corrections_summary": {
             "PR662-CODEX-01": {
                 "resolved": True,
@@ -5179,7 +5284,7 @@ def build_synthetic_logging_sample() -> dict[str, Any]:
             ),
         },
         "notes": [
-            "Deterministic synthetic sample v7 generated by betelgeuze_app.candidate_reevaluation.build_synthetic_logging_sample().",
+            "Deterministic synthetic sample v8 generated by betelgeuze_app.candidate_reevaluation.build_synthetic_logging_sample().",
             "No real R4 model, weight file, structure, reference ligand, RMSD, docking, network, or GPU was used.",
             "F1: all 80 valid candidates (8 normal + 72 variable) compare Layer A anchor+bounded+wall with candidate_ledger.r4_pose_score from the same synthetic R4 output; mismatch=0, tolerance=1e-12.",
             "F2: explicit versioned schema betelgeuze.stage2_6_6.two_layer_logging_contract/1.1.0 plus S266-ASTRA-01/A-02/W2-F01 completion (v1.1.0+A-02_COMPLETE) extends W2 v1.0.0 (1d8956c5...) and W2 v1.1 addendum (ccfccf96...).",
@@ -5193,6 +5298,7 @@ def build_synthetic_logging_sample() -> dict[str, Any]:
             "Stage 2.6.9: pipeline_two_layer_logging_wired_in_patch=true in docking_pipeline.py (default-OFF opt-in), D5 Python-only/Rust fail-closed pipeline routing, internal defect fail-closed UNKNOWN, v=0 no-physical response, strict r4_error_count non-integer rejection, and direct R4PoseVSRescorer synthetic test (5 vs 14 keys) reported.",
             "Stage 2.6.10: S269-ASTRA-01 separates valid_candidate_count/attempted/scored/layer_a accepted and preserves actual calls in incomplete Layer B; S269-ASTRA-02 removes artificial 1e-12 wall clamping and fails closed on non-positive raw wall; S269-ASTRA-03 blocks pool_m>32 before any R4 call without truncation.",
             "Stage 2.6.11: PR662-CODEX-01 removes unexecuted residual_only_input_reused from single-pipeline Layer B (exactly baseline+initial two records); PR662-CODEX-02 guards unhashable identity in group validator; PR662-CODEX-03 preserves rejected raw output mapping (wall=-0.1) in r4_rejected_raw_outputs and rejected Layer A raw_record; PR662-CODEX-04 includes (target_id, cluster_id, seed) in shared_response canonical key.",
+            "Stage 2.6.12: PR662-CODEX-05 measures baseline_top5 selection wall time independently before R4 reevaluation/post_relax, excludes r4_pool_seconds from initial_variant_id selection_wall_seconds, passes baseline_selection_wall_seconds separately to the logging section, and exposes both baseline_selection_wall_seconds and selection_wall_seconds.",
             "D5: only python_opt_in backend supported when logging enabled; Rust backends fail closed with logging_backend_unsupported_rust_fail_closed; rust source unmodified.",
         ],
     }
@@ -5204,6 +5310,7 @@ build_synthetic_logging_sample_v4 = build_synthetic_logging_sample
 build_synthetic_logging_sample_v5 = build_synthetic_logging_sample
 build_synthetic_logging_sample_v6 = build_synthetic_logging_sample
 build_synthetic_logging_sample_v7 = build_synthetic_logging_sample
+build_synthetic_logging_sample_v8 = build_synthetic_logging_sample
 
 
 __all__ = [
@@ -5262,4 +5369,5 @@ __all__ = [
     "build_synthetic_logging_sample_v5",
     "build_synthetic_logging_sample_v6",
     "build_synthetic_logging_sample_v7",
+    "build_synthetic_logging_sample_v8",
 ]

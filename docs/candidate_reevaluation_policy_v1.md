@@ -761,3 +761,31 @@ evaluation units remain blocked/false/zero.
   F1 80/80, 52/52 counterexamples, positive `v_zero_multi_variant_zero_call_group`,
   `S269-ASTRA-01/02/03`, and gates/C3 residuals are preserved.
   `main_merged=false`, `real_runtime_verified=false`, `c3_satisfied=false`.
+
+## Stage 2.6.12 PR #662 Codex P2 correction (PR662-CODEX-05)
+
+- **PR662-CODEX-05 (independent baseline selection timing)**: the original
+  baseline top-k selection region before R4 reevaluation and `post_relax` is
+  wrapped with its own `time.perf_counter()` and captured as
+  `baseline_selection_wall_seconds = max(0.0, float(time.perf_counter() -
+  baseline_selection_started))`. Default-OFF output keys are unchanged, so the
+  7-method payload hash remains
+  `3ef4f739f507df094c68e14ca22072ee6948172eee4046832b678aed7d23c44a`.
+- The reevaluation arm `selection_wall_seconds` now excludes the already
+  separately recorded R4 scoring time (`max(0.0, raw_reevaluation_elapsed -
+  max(0.0, r4_pool_seconds))`), preventing duplicate accounting of R4 scorer
+  delay.
+- `_build_pipeline_two_layer_logging_section()` receives
+  `baseline_selection_wall_seconds` separately, passes it only to the
+  `baseline_top5` record (`r4_scoring_wall_seconds=0.0`, `r4_call_count=0`),
+  keeps the reevaluation arm's `selection_wall_seconds` and
+  `r4_scoring_wall_seconds`, and exposes both
+  `baseline_selection_wall_seconds` and `selection_wall_seconds` in the
+  `two_layer_logging` section.
+- A guarded synthetic delayed-R4 test injects `time.sleep(0.05)` in the fake R4
+  scorer and verifies `baseline_top5.selection_wall_seconds < 0.02`,
+  `baseline_top5.selection_wall_seconds < initial.r4_scoring_wall_seconds`,
+  `initial.r4_scoring_wall_seconds >= 0.05`, and
+  `initial.selection_wall_seconds < initial.r4_scoring_wall_seconds`.
+  Sample v8 includes `pr662_codex_05_independent_baseline_timing_sample`.
+  `main_merged=false`, `real_runtime_verified=false`, `c3_satisfied=false`.

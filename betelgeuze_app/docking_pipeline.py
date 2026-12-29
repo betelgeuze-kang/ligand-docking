@@ -6542,6 +6542,7 @@ def _build_pipeline_two_layer_logging_section(
     r4_pool_meta: Mapping[str, Any],
     payload: Mapping[str, Any],
     r4_scoring_seconds: float | None,
+    baseline_selection_wall_seconds: float,
     selection_wall_seconds: float,
     pose_score_only: bool,
 ) -> dict[str, Any]:
@@ -6797,7 +6798,7 @@ def _build_pipeline_two_layer_logging_section(
         baseline = coordinator.make_variant_record(
             run_id=f"{run_id}:baseline_top5",
             variant_id="baseline_top5",
-            selection_wall_seconds=selection_wall_seconds,
+            selection_wall_seconds=baseline_selection_wall_seconds,
             r4_scoring_wall_seconds=0.0,
             r4_error_count=0,
         )
@@ -6920,6 +6921,9 @@ def _build_pipeline_two_layer_logging_section(
         "layer_a_accepted_count": layer_a_accepted_count,
         "r4_call_candidate_ids": list(r4_call_candidate_ids),
         "r4_failed_candidate_ids": list(r4_failed_candidate_ids),
+        "baseline_selection_wall_seconds": float(
+            baseline_selection_wall_seconds
+        ),
         "selection_wall_seconds": float(selection_wall_seconds),
         "r4_scoring_wall_seconds": raw_wall,
         "r4_scoring_wall_seconds_non_positive_after_call": time_incomplete,
@@ -8452,7 +8456,12 @@ def run_docking_pipeline(
                 rescorer_r3_summary = {"enabled": False}
                 evaluated.sort(key=_evaluated_sort_key)
             all_evaluated_count = len(evaluated)
+            baseline_selection_started = time.perf_counter()
             evaluated_top = evaluated[: min(top_k, len(evaluated))]
+            baseline_selection_wall_seconds = max(
+                0.0,
+                float(time.perf_counter() - baseline_selection_started),
+            )
             if trace_state is not None:
                 # The slice shares pose dictionaries with evaluated. Snapshot
                 # selection before relaxation rewrites coordinates and validity.
@@ -9059,11 +9068,19 @@ def run_docking_pipeline(
                     if candidate_reevaluation_two_layer_logging:
                         assert two_layer_logging_recorder is not None
                         assert two_layer_logging_context is not None
-                        selection_wall_seconds = max(
+                        raw_reevaluation_wall_seconds = max(
                             0.0,
                             float(
                                 time.perf_counter() - reevaluation_started
                             ),
+                        )
+                        r4_pool_wall_for_selection = max(
+                            0.0, float(r4_pool_seconds)
+                        )
+                        selection_wall_seconds = max(
+                            0.0,
+                            raw_reevaluation_wall_seconds
+                            - r4_pool_wall_for_selection,
                         )
                         two_layer_logging_section = (
                             _build_pipeline_two_layer_logging_section(
@@ -9074,6 +9091,9 @@ def run_docking_pipeline(
                                 r4_pool_meta=r4_pool_meta,
                                 payload=payload,
                                 r4_scoring_seconds=r4_pool_seconds,
+                                baseline_selection_wall_seconds=(
+                                    baseline_selection_wall_seconds
+                                ),
                                 selection_wall_seconds=(
                                     selection_wall_seconds
                                 ),

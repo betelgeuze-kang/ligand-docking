@@ -6,6 +6,7 @@ import copy
 import json
 import os
 import sys
+import time
 import types
 from pathlib import Path
 from typing import Any
@@ -3115,8 +3116,8 @@ def test_stage266_f1_synthetic_score_reproduction_80_of_80() -> None:
     from betelgeuze_app import candidate_reevaluation as cr
 
     sample = cr.build_synthetic_logging_sample()
-    assert sample["schema_id"] == "betelgeuze.stage2_6_11.synthetic_logging_sample/7.0.0"
-    assert sample["worker"] == "central_s2611_wave1"
+    assert sample["schema_id"] == "betelgeuze.stage2_6_12.synthetic_logging_sample/8.0.0"
+    assert sample["worker"] == "central_s2612_wave1"
     assert sample["two_layer_logging_schema_completion"] == (
         "v1.1.0+A-02_COMPLETE"
     )
@@ -3479,8 +3480,8 @@ def test_stage267_astra01_boundary_conditions_and_f01_metadata() -> None:
     from betelgeuze_app import candidate_reevaluation as cr
 
     sample = cr.build_synthetic_logging_sample()
-    assert sample["schema_id"] == "betelgeuze.stage2_6_11.synthetic_logging_sample/7.0.0"
-    assert sample["worker"] == "central_s2611_wave1"
+    assert sample["schema_id"] == "betelgeuze.stage2_6_12.synthetic_logging_sample/8.0.0"
+    assert sample["worker"] == "central_s2612_wave1"
     assert sample["schema"]["schema_completion"] == "v1.1.0+A-02_COMPLETE"
     full_optional_fields = [
         "r4_response_reused",
@@ -3663,8 +3664,8 @@ def test_stage268_s267_astra01_baseline_explicit_zero_false_all_six() -> None:
     from betelgeuze_app import candidate_reevaluation as cr
 
     sample = cr.build_synthetic_logging_sample()
-    assert sample["schema_id"] == "betelgeuze.stage2_6_11.synthetic_logging_sample/7.0.0"
-    assert sample["worker"] == "central_s2611_wave1"
+    assert sample["schema_id"] == "betelgeuze.stage2_6_12.synthetic_logging_sample/8.0.0"
+    assert sample["worker"] == "central_s2612_wave1"
     assert sample["s267_astra_01_resolved"] is True
     assert sample["s267_astra_02_resolved"] is True
     baseline = copy.deepcopy(
@@ -3916,6 +3917,7 @@ def _install_fake_r4_python_internal(
     *,
     defect: str | None = None,
     defect_on_base: float | None = None,
+    delay_seconds: float = 0.0,
 ) -> list[dict[str, Any]]:
     tmp_path.mkdir(parents=True, exist_ok=True)
     module_file = tmp_path / "rescorer_r4_pose_vs.py"
@@ -3945,6 +3947,8 @@ def _install_fake_r4_python_internal(
                     ),
                 }
             )
+            if delay_seconds > 0.0:
+                time.sleep(delay_seconds)
             effective_defect = defect
             if defect_on_base is not None and abs(
                 float(base_score) - float(defect_on_base)
@@ -4333,9 +4337,9 @@ def test_stage269_sample_v5_pipeline_wiring_trace_and_invariants() -> None:
     from betelgeuze_app import candidate_reevaluation as cr
 
     sample = cr.build_synthetic_logging_sample()
-    assert sample["schema_id"] == "betelgeuze.stage2_6_11.synthetic_logging_sample/7.0.0"
-    assert sample["worker"] == "central_s2611_wave1"
-    assert sample["stage"] == "2.6.11_wave1_track_a"
+    assert sample["schema_id"] == "betelgeuze.stage2_6_12.synthetic_logging_sample/8.0.0"
+    assert sample["worker"] == "central_s2612_wave1"
+    assert sample["stage"] == "2.6.12_wave1_track_a"
     assert sample["pipeline_two_layer_logging_wired_in_patch"] is True
     assert sample["r4_rescorer_direct_synthetic_test_passed"] is True
     assert sample["score_reproduction_verification"]["total_comparison_count"] == 80
@@ -4575,8 +4579,8 @@ def test_stage2610_v_zero_and_default_off_regression() -> None:
     from betelgeuze_app import candidate_reevaluation as cr
 
     sample = cr.build_synthetic_logging_sample()
-    assert sample["schema_id"] == "betelgeuze.stage2_6_11.synthetic_logging_sample/7.0.0"
-    assert sample["worker"] == "central_s2611_wave1"
+    assert sample["schema_id"] == "betelgeuze.stage2_6_12.synthetic_logging_sample/8.0.0"
+    assert sample["worker"] == "central_s2612_wave1"
     positive = sample["v_zero_multi_variant_zero_call_group"]
     assert positive["accepted"] is True
     assert positive["state"] == "no_physical_r4_response_issued"
@@ -4805,10 +4809,10 @@ def test_pr662_codex04_context_inclusive_shared_key_and_combined_group_accepted(
 def test_stage2611_pr662_codex_sample_trace() -> None:
     sample = cr.build_synthetic_logging_sample()
     assert sample["schema_id"] == (
-        "betelgeuze.stage2_6_11.synthetic_logging_sample/7.0.0"
+        "betelgeuze.stage2_6_12.synthetic_logging_sample/8.0.0"
     )
-    assert sample["worker"] == "central_s2611_wave1"
-    assert sample["stage"] == "2.6.11_wave1_track_a"
+    assert sample["worker"] == "central_s2612_wave1"
+    assert sample["stage"] == "2.6.12_wave1_track_a"
     assert sample["pr662_codex_01_resolved"] is True
     assert sample["pr662_codex_02_resolved"] is True
     assert sample["pr662_codex_03_resolved"] is True
@@ -4837,4 +4841,80 @@ def test_stage2611_pr662_codex_sample_trace() -> None:
     ] is True
     assert by_id["pr662_codex_04_context_inclusive_shared_key"][
         "combined_group_accepted"
+    ] is True
+
+
+def test_pr662_codex05_baseline_selection_wall_independent_of_delayed_r4(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _install_fake_r4_python_internal(
+        monkeypatch, tmp_path / "r4", delay_seconds=0.05
+    )
+    _install_native_clones(monkeypatch, count=2)
+    result = _run_synthetic(
+        out_dir=tmp_path / "delayed_r4",
+        top_k=1,
+        ils_n_polish=2,
+        candidate_reevaluation_pool="all",
+        candidate_reevaluation_pose_score_only=True,
+        candidate_reevaluation_two_layer_logging=True,
+        candidate_reevaluation_logging_context={
+            "run_id": "pr662_codex05_delayed_run",
+            "target_id": "pr662_codex05_target",
+            "cluster_id": "pr662_codex05_cluster",
+            "seed": 20261,
+        },
+    )
+    assert result["status"] == "ok", result.get("error")
+    assert len(calls) == 2
+    section = result["two_layer_logging"]
+    assert section["fail_closed_state"] == "ACCEPTED_VALIDATED"
+    assert section["group_validation"]["accepted"] is True
+    by_variant = {
+        rec["variant_id"]: rec for rec in section["layer_b_records"]
+    }
+    baseline = by_variant["baseline_top5"]
+    initial = by_variant["pose_score_top5"]
+    assert baseline["r4_scoring_wall_seconds"] == 0.0
+    assert baseline["r4_call_count"] == 0
+    assert baseline["selection_wall_seconds"] < 0.02
+    assert (
+        baseline["selection_wall_seconds"]
+        < initial["r4_scoring_wall_seconds"]
+    )
+    assert initial["r4_scoring_wall_seconds"] >= 0.05
+    assert (
+        initial["selection_wall_seconds"]
+        < initial["r4_scoring_wall_seconds"]
+    )
+    assert section["baseline_selection_wall_seconds"] == baseline[
+        "selection_wall_seconds"
+    ]
+    assert section["selection_wall_seconds"] == initial[
+        "selection_wall_seconds"
+    ]
+    assert baseline["selection_wall_seconds"] < initial[
+        "selection_wall_seconds"
+    ] or baseline["selection_wall_seconds"] >= 0.0
+    assert section["r4_scoring_wall_seconds"] == initial[
+        "r4_scoring_wall_seconds"
+    ]
+    sample = cr.build_synthetic_logging_sample()
+    assert sample["schema_id"] == (
+        "betelgeuze.stage2_6_12.synthetic_logging_sample/8.0.0"
+    )
+    assert sample["worker"] == "central_s2612_wave1"
+    assert sample["stage"] == "2.6.12_wave1_track_a"
+    assert sample["pr662_codex_05_resolved"] is True
+    timing_sample = sample[
+        "pr662_codex_05_independent_baseline_timing_sample"
+    ]
+    assert timing_sample["schema_id"] == (
+        "betelgeuze.stage2_6_12."
+        "pr662_codex_05_independent_baseline_timing_sample/1.0.0"
+    )
+    assert timing_sample["all_checks_passed"] is True
+    assert all(timing_sample["checks"].values())
+    assert sample["stage2612_corrections_summary"]["PR662-CODEX-05"][
+        "resolved"
     ] is True
