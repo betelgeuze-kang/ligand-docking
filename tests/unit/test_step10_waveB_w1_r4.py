@@ -383,3 +383,147 @@ def test_per_member_pkd_scale_bias_and_missing_field_failure() -> None:
     del bad2["vs_affinity_head"]["members"][1]["pkd_bias"]
     with pytest.raises(ValueError, match="missing pkd_bias"):
         R4PoseVSRescorer(bad2)
+
+
+def test_stage269_r4_pose_vs_internal_components_synthetic_only() -> None:
+    import hashlib
+    import struct
+
+    from betelgeuze_engine_v2.docking.rescorer_r4_pose_vs import (
+        SCHEMA_ID,
+        VERSION,
+        R4PoseVSRescorer,
+    )
+
+    hidden = 2
+
+    def _member(index: int, base: float, *, pkd: bool = False) -> dict:
+        member = {
+            "seed": 100 + index,
+            "feature_mean": [0.0] * N_FEATURES,
+            "feature_std": [1.0] * N_FEATURES,
+            "mlp": {
+                "w1": [[0.0] * hidden for _ in range(N_FEATURES)],
+                "b1": [0.1 * (j + 1) + 0.01 * index for j in range(hidden)],
+                "w2": [[0.0] * hidden for _ in range(hidden)],
+                "b2": [0.2 * (j + 1) + 0.01 * index for j in range(hidden)],
+                "w3": [[0.5 + 0.1 * j] for j in range(hidden)],
+                "b3": [float(base)],
+            },
+            "linear_w": [
+                0.01 * (i + 1) * (1.0 + 0.1 * index)
+                for i in range(N_FEATURES)
+            ],
+            "linear_b": float(base) * 0.25,
+        }
+        if pkd:
+            member["pkd_scale"] = 0.8 + 0.2 * index
+            member["pkd_bias"] = 1.0 + float(index)
+        return member
+
+    payload = {
+        "schema_id": SCHEMA_ID,
+        "version": VERSION,
+        "feature_names": list(FEATURE_NAMES),
+        "pair_channels": {
+            "n_channels": 16,
+            "r_centers": np.linspace(1.5, 6.5, 16).tolist(),
+            "sigma": 0.5,
+            "r_cutoff": 6.5,
+        },
+        "clash_guard": {
+            "ratio_low": 0.75,
+            "ratio_high": 0.80,
+            "wall_weight": 1.0,
+        },
+        "pose_head": {
+            "anchor": "b0",
+            "alpha_max": 3.0,
+            "members": [
+                _member(0, -0.2),
+                _member(1, 0.0),
+                _member(2, 0.3),
+            ],
+        },
+        "vs_affinity_head": {
+            "confidence_thresholds": {
+                "high_max_std": 0.5,
+                "medium_max_std": 1.2,
+            },
+            "members": [
+                _member(0, -0.2, pkd=True),
+                _member(1, 0.0, pkd=True),
+                _member(2, 0.3, pkd=True),
+            ],
+        },
+        "claim_safe": False,
+        "calibrated": False,
+        "scientifically_validated": False,
+        "scientific_validity_green": False,
+        "product_qualified": False,
+    }
+    rescorer = R4PoseVSRescorer(payload)
+    pose_x = np.linspace(-0.5, 0.5, N_FEATURES)
+    pose_x[FEATURE_INDEX["clash_min_distance_ratio"]] = 0.77
+    pose_x[FEATURE_INDEX["lig_heavy_atoms"]] = 24.0
+    pose_x[FEATURE_INDEX["lig_rotatable_bonds"]] = 5.0
+    pose_x[FEATURE_INDEX["anchor_base_score"]] = -2.5
+    pose_x[FEATURE_INDEX["baseline_r35_delta"]] = 0.125
+    vs_x = pose_x.copy()
+    core_only = rescorer.predict_from_feature_vectors(
+        pose_x[None, :], vs_x[None, :], include_internal_components=False
+    )
+    assert len(core_only) == 1
+    assert set(core_only[0]) == {
+        "pose_score",
+        "predicted_pKd",
+        "vs_rank_score",
+        "confidence_tier",
+        "applicability_warning",
+    }
+    assert "raw_pose" not in core_only[0]
+    full = rescorer.predict_from_feature_vectors(
+        pose_x[None, :], vs_x[None, :], include_internal_components=True
+    )
+    assert len(full) == 1
+    expect_keys = {
+        "pose_score",
+        "predicted_pKd",
+        "vs_rank_score",
+        "confidence_tier",
+        "applicability_warning",
+        "raw_pose",
+        "bounded",
+        "wall",
+        "clash_min_distance_ratio",
+        "anchor_base_score",
+        "baseline_r35_delta",
+        "r4_feature_vector_sha256",
+        "pose_member_std",
+        "vs_member_std",
+    }
+    assert len(expect_keys) == 14
+    assert set(full[0]) == expect_keys
+    row = full[0]
+    assert abs(
+        (row["anchor_base_score"] + row["bounded"] + row["wall"])
+        - row["pose_score"]
+    ) <= 1.0e-12
+    alpha_max = float(payload["pose_head"]["alpha_max"])
+    assert abs(
+        row["bounded"] - alpha_max * math.tanh(row["raw_pose"] / alpha_max)
+    ) <= 1.0e-12
+    expected_hash = hashlib.sha256(
+        struct.pack("<35d", *[float(v) for v in pose_x])
+    ).hexdigest()
+    assert row["r4_feature_vector_sha256"] == expected_hash
+    assert row["clash_min_distance_ratio"] == pytest.approx(0.77)
+    assert row["wall"] >= 0.0
+    assert row["pose_member_std"] >= 0.0
+    assert row["vs_member_std"] >= 0.0
+    assert row["anchor_base_score"] == pytest.approx(-2.5)
+    assert row["baseline_r35_delta"] == pytest.approx(0.125)
+    with pytest.raises(ValueError):
+        rescorer.predict_from_feature_vectors(
+            pose_x[None, :], vs_x[None, :], include_internal_components="yes"
+        )

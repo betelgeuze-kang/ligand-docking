@@ -60,9 +60,11 @@ not be interpreted as experimental affinity.  Zero-Torch runtime.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
 import json
 import math
 from pathlib import Path
+import struct
 from typing import Any, Mapping, Sequence
 
 import numpy as np
@@ -116,12 +118,26 @@ FEATURE_INDEX: Mapping[str, int] = {name: i for i, name in enumerate(FEATURE_NAM
 N_FEATURES = len(FEATURE_NAMES)
 ANCHOR_INDEX = FEATURE_INDEX["anchor_base_score"]
 CLASH_INDEX = FEATURE_INDEX["clash_min_distance_ratio"]
+BASELINE_R35_INDEX = FEATURE_INDEX["baseline_r35_delta"]
 HEAVY_INDEX = FEATURE_INDEX["lig_heavy_atoms"]
 ROTOR_INDEX = FEATURE_INDEX["lig_rotatable_bonds"]
 
 
 def _clip(value: float, low: float, high: float) -> float:
     return float(max(low, min(high, value)))
+
+
+def _r4_feature_vector_sha256(features: np.ndarray) -> str:
+    """Canonical SHA-256 of a 35-d feature vector (little-endian float64)."""
+    vector = np.asarray(features, dtype=np.float64).reshape(-1)
+    if vector.shape != (N_FEATURES,):
+        raise ValueError(
+            f"expected {N_FEATURES} feature values for sha256, got {vector.shape}"
+        )
+    payload = struct.pack(
+        "<" + ("d" * N_FEATURES), *[float(v) for v in vector]
+    )
+    return hashlib.sha256(payload).hexdigest()
 
 
 def pair_feature_vector_from_arrays(
@@ -385,7 +401,17 @@ class R4PoseVSRescorer:
         payload = json.loads(target.read_text(encoding="utf-8"))
         return cls(payload)
 
-    def _pose_outputs(self, features: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    def _pose_outputs_full(
+        self, features: np.ndarray
+    ) -> tuple[
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+        np.ndarray,
+    ]:
         x = np.asarray(features, dtype=np.float64)
         if x.ndim == 1:
             x = x[None, :]
@@ -407,7 +433,21 @@ class R4PoseVSRescorer:
             dtype=np.float64,
         )
         pose_score = anchor + bounded + wall
-        return pose_score, member_raw.std(axis=0), wall
+        return (
+            pose_score,
+            member_raw.std(axis=0),
+            wall,
+            raw_mean,
+            bounded,
+            anchor,
+            ratios,
+        )
+
+    def _pose_outputs(
+        self, features: np.ndarray
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        pose_score, pose_std, wall, *_rest = self._pose_outputs_full(features)
+        return pose_score, pose_std, wall
 
     def _vs_outputs(self, features: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         x = np.asarray(features, dtype=np.float64)
@@ -428,7 +468,11 @@ class R4PoseVSRescorer:
         self,
         pose_features: np.ndarray,
         vs_features: np.ndarray,
+        *,
+        include_internal_components: bool = False,
     ) -> list[dict[str, Any]]:
+        if not isinstance(include_internal_components, bool):
+            raise ValueError("include_internal_components must be a bool")
         pf = np.asarray(pose_features, dtype=np.float64)
         vf = np.asarray(vs_features, dtype=np.float64)
         if pf.ndim == 1:
@@ -442,7 +486,18 @@ class R4PoseVSRescorer:
         n = pf.shape[0]
         if vf.shape[0] != n:
             raise ValueError("pose_features and vs_features must have equal N")
-        pose_score, pose_std, _wall = self._pose_outputs(pf)
+        if include_internal_components:
+            (
+                pose_score,
+                pose_std,
+                wall,
+                raw_mean,
+                bounded,
+                anchor,
+                ratios,
+            ) = self._pose_outputs_full(pf)
+        else:
+            pose_score, pose_std, _wall = self._pose_outputs(pf)
         predicted_pkd, vs_std = self._vs_outputs(vf)
         out: list[dict[str, Any]] = []
         for i in range(n):
@@ -468,17 +523,32 @@ class R4PoseVSRescorer:
                 tier = "medium"
             else:
                 tier = "low"
-            out.append(
-                {
-                    "pose_score": float(pose_score[i]),
-                    "predicted_pKd": float(predicted_pkd[i]),
-                    "vs_rank_score": float(-predicted_pkd[i]),
-                    "confidence_tier": tier,
-                    "applicability_warning": (
-                        "out_of_domain:" + ",".join(reasons) if reasons else None
-                    ),
-                }
-            )
+            entry: dict[str, Any] = {
+                "pose_score": float(pose_score[i]),
+                "predicted_pKd": float(predicted_pkd[i]),
+                "vs_rank_score": float(-predicted_pkd[i]),
+                "confidence_tier": tier,
+                "applicability_warning": (
+                    "out_of_domain:" + ",".join(reasons) if reasons else None
+                ),
+            }
+            if include_internal_components:
+                entry.update(
+                    {
+                        "raw_pose": float(raw_mean[i]),
+                        "bounded": float(bounded[i]),
+                        "wall": float(wall[i]),
+                        "clash_min_distance_ratio": float(ratios[i]),
+                        "anchor_base_score": float(anchor[i]),
+                        "baseline_r35_delta": float(pf[i, BASELINE_R35_INDEX]),
+                        "r4_feature_vector_sha256": _r4_feature_vector_sha256(
+                            pf[i]
+                        ),
+                        "pose_member_std": float(pose_std[i]),
+                        "vs_member_std": float(vs_std[i]),
+                    }
+                )
+            out.append(entry)
         return out
 
     def score_pose(
@@ -488,6 +558,7 @@ class R4PoseVSRescorer:
         score_terms: Mapping[str, Any],
         *,
         base_score: float | None = None,
+        include_internal_components: bool = False,
     ) -> dict[str, Any]:
         """High-level production hook for one candidate pose."""
         features = extract_pose_feature_vectors(
@@ -502,7 +573,11 @@ class R4PoseVSRescorer:
             ],
             scorer=self,
         )
-        return self.predict_from_feature_vectors(features, features)[0]
+        return self.predict_from_feature_vectors(
+            features,
+            features,
+            include_internal_components=include_internal_components,
+        )[0]
 
     def score_poses_batch(
         self,
@@ -510,6 +585,8 @@ class R4PoseVSRescorer:
         coords_list: Sequence[Any],
         score_terms_list: Sequence[Mapping[str, Any]],
         base_scores: Sequence[float] | None = None,
+        *,
+        include_internal_components: bool = False,
     ) -> list[dict[str, Any]]:
         if len(coords_list) != len(score_terms_list):
             raise ValueError("coords_list and score_terms_list length mismatch")
@@ -528,7 +605,11 @@ class R4PoseVSRescorer:
             base_scores=bases,
             scorer=self,
         )
-        return self.predict_from_feature_vectors(features, features)
+        return self.predict_from_feature_vectors(
+            features,
+            features,
+            include_internal_components=include_internal_components,
+        )
 
 
 def _runtime_rotatable_bonds(r2_ctx: Any, *, override: int | None = None) -> int:
