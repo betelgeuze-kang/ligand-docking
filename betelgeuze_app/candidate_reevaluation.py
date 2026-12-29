@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import json
 import math
 import re
 import struct
@@ -783,7 +784,7 @@ SCHEMA_ID = "betelgeuze.stage2_6_6.two_layer_logging_contract/1.1.0"
 SCHEMA_COMPLETION_OVERLAY = "v1.1.0+A-02_COMPLETE"
 S267_BOUNDARY_UNIFICATION_OVERLAY = "S267-ASTRA-01+S267-ASTRA-02"
 LEGACY_SCHEMA_ID = "betelgeuze.stage2_6_5.r4_two_layer_logging/1.0.0"
-STAGE = "2.6.10_wave1_track_a"
+STAGE = "2.6.11_wave1_track_a"
 DEFAULT_LOGGING_ENABLED = False
 EXTENDS_SCHEMA_VERSION = "betelgeuze.stage2_6_2.w2_logging_contract/1.0.0"
 EXTENDS_SHA256 = (
@@ -2178,6 +2179,22 @@ class SharedR4ResponseCoordinator:
         )
 
 
+def _is_valid_hashable_context(record: Mapping[str, Any]) -> bool:
+    """Return True only for hashable Layer B execution identity values."""
+    target_id = record.get("target_id")
+    cluster_id = record.get("cluster_id")
+    seed = record.get("seed")
+    if not _is_nonempty_str(target_id) or not _is_nonempty_str(cluster_id):
+        return False
+    if isinstance(seed, bool):
+        return False
+    if isinstance(seed, int):
+        return True
+    if isinstance(seed, str):
+        return bool(seed)
+    return False
+
+
 def validate_layer_b_shared_response_group(
     records: Sequence[Any],
 ) -> dict[str, Any]:
@@ -2215,6 +2232,8 @@ def validate_layer_b_shared_response_group(
     for record in records:
         if not isinstance(record, Mapping):
             continue
+        if not _is_valid_hashable_context(record):
+            continue
         key = record.get("r4_shared_response_key")
         if _is_nonempty_str(key):
             context = (
@@ -2239,6 +2258,8 @@ def validate_layer_b_shared_response_group(
         if not isinstance(record, Mapping):
             continue
         if record.get("variant_id") == "baseline_top5":
+            continue
+        if not _is_valid_hashable_context(record):
             continue
         context = (
             record.get("target_id"),
@@ -2355,6 +2376,8 @@ def validate_layer_b_shared_response_group(
                 _append_unique(
                     failures, R4_SHARED_RESPONSE_CONTRACT_VIOLATION
                 )
+            continue
+        if not (_is_valid_hashable_context(record) and _is_nonempty_str(key)):
             continue
         group_id = (target, cluster, seed, key)
         is_zero_call_v_zero = (
@@ -2503,6 +2526,8 @@ def validate_layer_b_shared_response_group(
                 )
                 for r in records
                 if isinstance(r, Mapping)
+                and _is_valid_hashable_context(r)
+                and _is_nonempty_str(r.get("r4_shared_response_key"))
             }
         ),
     }
@@ -3545,6 +3570,19 @@ def build_synthetic_logging_sample() -> dict[str, Any]:
         raise RuntimeError(
             f"synthetic normal shared-response group failed: {normal_group}"
         )
+    pipeline_normal_layer_b = [
+        record
+        for record in normal_layer_b
+        if record["variant_id"] != "residual_only_input_reused"
+    ]
+    pipeline_normal_group = validate_layer_b_shared_response_group(
+        pipeline_normal_layer_b
+    )
+    if not pipeline_normal_group["accepted"]:
+        raise RuntimeError(
+            "synthetic single-pipeline normal shared-response group failed: "
+            f"{pipeline_normal_group}"
+        )
     baseline_b = next(
         r for r in normal_layer_b if r["variant_id"] == "baseline_top5"
     )
@@ -4184,7 +4222,7 @@ def build_synthetic_logging_sample() -> dict[str, Any]:
             }
         )
     pipeline_wiring_sample = {
-        "schema_id": "betelgeuze.stage2_6_9.pipeline_two_layer_logging_wiring_sample/1.0.0",
+        "schema_id": "betelgeuze.stage2_6_11.pipeline_two_layer_logging_wiring_sample/1.0.0",
         "pipeline_two_layer_logging_wired_in_patch": True,
         "direct_r4_rescorer_synthetic_test_passed_reported": True,
         "default_off": {
@@ -4203,10 +4241,29 @@ def build_synthetic_logging_sample() -> dict[str, Any]:
             "logging_backend": "python_opt_in",
             "backend_validation": dict(pipeline_python_backend),
             "layer_a_count": len(normal_layer_a),
-            "layer_b_count": len(normal_layer_b),
+            "layer_b_count": len(pipeline_normal_layer_b),
+            "layer_b_transition_count": len(pipeline_normal_layer_b),
+            "layer_b_variant_ids": [
+                rec["variant_id"] for rec in pipeline_normal_layer_b
+            ],
+            "layer_b_records_exact_two": (
+                len(pipeline_normal_layer_b) == 2
+                and [
+                    rec["variant_id"] for rec in pipeline_normal_layer_b
+                ]
+                == ["baseline_top5", "pose_score_top5"]
+            ),
+            "residual_only_input_reused_absent": all(
+                rec["variant_id"] != "residual_only_input_reused"
+                for rec in pipeline_normal_layer_b
+            ),
+            "reused_variant_record_present": False,
+            "layer_b_records": copy.deepcopy(pipeline_normal_layer_b),
             "rejected_count": 0,
-            "group_validation": dict(normal_group),
-            "group_validation_accepted": bool(normal_group["accepted"]),
+            "group_validation": dict(pipeline_normal_group),
+            "group_validation_accepted": bool(
+                pipeline_normal_group["accepted"]
+            ),
             "r4_shared_response_key": normal_shared_accounting[
                 "shared_response_key"
             ],
@@ -4231,16 +4288,11 @@ def build_synthetic_logging_sample() -> dict[str, Any]:
             "score_identity_ok": normal_reproduction["mismatch_count"] == 0,
             "selection_wall_seconds_non_null": all(
                 rec.get("selection_wall_seconds") is not None
-                for rec in normal_layer_b
+                for rec in pipeline_normal_layer_b
             ),
             "selection_wall_seconds_min": min(
                 float(rec["selection_wall_seconds"])
-                for rec in normal_layer_b
-            ),
-            "reused_variant_record": next(
-                rec
-                for rec in normal_layer_b
-                if rec["variant_id"] == "residual_only_input_reused"
+                for rec in pipeline_normal_layer_b
             ),
         },
         "rust_backend_blocked": {
@@ -4334,6 +4386,12 @@ def build_synthetic_logging_sample() -> dict[str, Any]:
         ]
         and pipeline_wiring_sample["normal_python_opt_in"][
             "score_identity_ok"
+        ]
+        and pipeline_wiring_sample["normal_python_opt_in"][
+            "layer_b_records_exact_two"
+        ]
+        and pipeline_wiring_sample["normal_python_opt_in"][
+            "residual_only_input_reused_absent"
         ]
         and pipeline_wiring_sample["rust_backend_blocked"][
             "all_rust_backends_blocked"
@@ -4459,10 +4517,277 @@ def build_synthetic_logging_sample() -> dict[str, Any]:
             "6948172eee4046832b678aed7d23c44a"
         ),
     }
+    pr662_codex_corrections_cases = {}
+    pr662_codex_corrections_cases[
+        "pr662_codex_01_pipeline_fresh_layer_b_exact_two"
+    ] = {
+        "case_id": "pr662_codex_01_pipeline_fresh_layer_b_exact_two",
+        "layer_b_count": len(pipeline_normal_layer_b),
+        "layer_b_variant_ids": [
+            rec["variant_id"] for rec in pipeline_normal_layer_b
+        ],
+        "layer_b_records_exact_two": (
+            len(pipeline_normal_layer_b) == 2
+            and [
+                rec["variant_id"] for rec in pipeline_normal_layer_b
+            ]
+            == ["baseline_top5", "pose_score_top5"]
+        ),
+        "residual_only_input_reused_present": False,
+        "coordinator_multi_arm_sample_record_count": len(normal_layer_b),
+        "coordinator_multi_arm_reused_present": any(
+            rec["variant_id"] == "residual_only_input_reused"
+            for rec in normal_layer_b
+        ),
+        "single_pipeline_normal_group_accepted": bool(
+            pipeline_normal_group["accepted"]
+        ),
+    }
+
+    unhashable_group_cases = []
+    for case_id, field, bad_value in (
+        ("seed_list", "seed", []),
+        ("target_id_dict", "target_id", {}),
+        ("cluster_id_dict", "cluster_id", {"k": 1}),
+        ("shared_response_key_list", "r4_shared_response_key", ["x"]),
+    ):
+        bad_record = copy.deepcopy(normal_layer_b[1])
+        bad_record[field] = copy.deepcopy(bad_value)
+        type_error = False
+        try:
+            group_result = validate_layer_b_shared_response_group(
+                [bad_record]
+            )
+        except TypeError:
+            type_error = True
+            group_result = {
+                "accepted": False,
+                "fail_closed_state": "UNKNOWN",
+                "raw_records_preserved": False,
+                "failure_codes": [],
+            }
+        unhashable_group_cases.append(
+            {
+                "case_id": f"pr662_codex_02_{case_id}",
+                "field": field,
+                "value_repr": repr(bad_value),
+                "type_error": type_error,
+                "accepted": group_result["accepted"],
+                "fail_closed_state": group_result["fail_closed_state"],
+                "raw_records_preserved": group_result[
+                    "raw_records_preserved"
+                ],
+                "group_rejected_code_present": (
+                    SHARED_RESPONSE_GROUP_REJECTED_RECORD_CODE
+                    in group_result.get("failure_codes", [])
+                ),
+                "failure_codes": list(
+                    group_result.get("failure_codes", [])
+                ),
+            }
+        )
+    pr662_codex_corrections_cases[
+        "pr662_codex_02_unhashable_identity_no_type_error"
+    ] = {
+        "case_id": "pr662_codex_02_unhashable_identity_no_type_error",
+        "cases": unhashable_group_cases,
+        "all_no_type_error": all(
+            c["type_error"] is False
+            and c["accepted"] is False
+            and c["fail_closed_state"] == "UNKNOWN"
+            and c["raw_records_preserved"] is True
+            and c["group_rejected_code_present"] is True
+            for c in unhashable_group_cases
+        ),
+    }
+
+    rejected_wall_output = dict(normal_outputs[0])
+    rejected_wall_output["wall"] = -0.1
+    rejected_wall_layer_a = make_layer_a_from_r4_output(
+        target_id=target_id,
+        cluster_id=cluster_id,
+        seed=seed,
+        candidate_id="syn_cand_00",
+        r4_output=rejected_wall_output,
+        r4_error="rescorer_unavailable: wall must be non-negative",
+    )
+    rejected_wall_validation = validate_layer_a_record(
+        rejected_wall_layer_a
+    )
+    pr662_codex_corrections_cases[
+        "pr662_codex_03_rejected_raw_output_preserved"
+    ] = {
+        "case_id": "pr662_codex_03_rejected_raw_output_preserved",
+        "raw_record": rejected_wall_layer_a,
+        "wall_preserved": rejected_wall_layer_a.get("wall") == -0.1,
+        "best_components_preserved": (
+            rejected_wall_layer_a.get("bounded")
+            == rejected_wall_output.get("bounded")
+            and rejected_wall_layer_a.get("anchor_base_score")
+            == rejected_wall_output.get("anchor_base_score")
+            and rejected_wall_layer_a.get("clash_min_distance_ratio")
+            == rejected_wall_output.get("clash_min_distance_ratio")
+        ),
+        "selection_fail_closed": True,
+        "layer_a_wall_negative_code_present": (
+            "layer_a_wall_negative"
+            in rejected_wall_validation["failure_codes"]
+        ),
+        "failure_codes": list(
+            rejected_wall_validation["failure_codes"]
+        ),
+        "accepted": rejected_wall_validation["accepted"],
+    }
+
+    def _sample_context_key(
+        entries: Sequence[Mapping[str, Any]],
+        *,
+        sample_target_id: str,
+        sample_cluster_id: str,
+        sample_seed: Any,
+    ) -> str:
+        payload = {
+            "target_id": str(sample_target_id),
+            "cluster_id": str(sample_cluster_id),
+            "seed": sample_seed,
+            "entries": [
+                {
+                    "candidate_id": str(entry.get("candidate_id", "")),
+                    "r4_output": entry.get("r4_output", {}),
+                }
+                for entry in sorted(
+                    entries,
+                    key=lambda item: str(item.get("candidate_id", "")),
+                )
+            ],
+        }
+        canonical = json.dumps(
+            payload,
+            ensure_ascii=False,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False,
+        )
+        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+    context_entries = [
+        {"candidate_id": "syn_cand_00", "r4_output": normal_outputs[0]}
+    ]
+    context_key_a = _sample_context_key(
+        context_entries,
+        sample_target_id="syn_target_01",
+        sample_cluster_id="cluster_A",
+        sample_seed=20261,
+    )
+    context_key_b = _sample_context_key(
+        context_entries,
+        sample_target_id="syn_target_01",
+        sample_cluster_id="cluster_B",
+        sample_seed=20261,
+    )
+    context_group_records: list[dict[str, Any]] = []
+    for context_cluster, context_key in (
+        ("cluster_A", context_key_a),
+        ("cluster_B", context_key_b),
+    ):
+        context_coordinator = SharedR4ResponseCoordinator(
+            target_id="syn_target_01",
+            cluster_id=context_cluster,
+            seed=20261,
+            shared_response_key=context_key,
+            pool_total_candidates=8,
+            pool_valid_candidates=8,
+            logging_backend="python_opt_in",
+        )
+        for variant_id, run_id, scoring_wall in (
+            ("baseline_top5", f"syn_{context_cluster}_baseline", 0.0),
+            ("pose_score_top5", f"syn_{context_cluster}_pose", 0.02),
+        ):
+            context_record = context_coordinator.make_variant_record(
+                run_id=run_id,
+                variant_id=variant_id,
+                selection_wall_seconds=0.01,
+                r4_scoring_wall_seconds=scoring_wall,
+                r4_error_count=0,
+            )
+            if context_record.get("accepted") is False:
+                raise RuntimeError(
+                    "synthetic context shared-record rejected: "
+                    f"{context_record}"
+                )
+            context_group_records.append(context_record)
+    context_group_result = validate_layer_b_shared_response_group(
+        context_group_records
+    )
+    pr662_codex_corrections_cases[
+        "pr662_codex_04_context_inclusive_shared_key"
+    ] = {
+        "case_id": "pr662_codex_04_context_inclusive_shared_key",
+        "candidate_id": "syn_cand_00",
+        "cluster_a_shared_key": context_key_a,
+        "cluster_b_shared_key": context_key_b,
+        "keys_different_across_contexts": context_key_a != context_key_b,
+        "same_context_repeat_key_stable": (
+            _sample_context_key(
+                context_entries,
+                sample_target_id="syn_target_01",
+                sample_cluster_id="cluster_A",
+                sample_seed=20261,
+            )
+            == context_key_a
+        ),
+        "combined_group_accepted": bool(
+            context_group_result["accepted"]
+        ),
+        "combined_group_failure_codes": list(
+            context_group_result["failure_codes"]
+        ),
+        "combined_group_record_count": len(context_group_records),
+    }
+    pr662_codex_corrections_sample = {
+        "schema_id": (
+            "betelgeuze.stage2_6_11.pr662_codex_corrections_sample/1.0.0"
+        ),
+        "source": (
+            "guarded synthetic pipeline tests and coordinator/validator "
+            "synthetic fixtures; no real model/weights/reference/network/GPU"
+        ),
+        "synthetic_only": True,
+        "real_weights_loaded": False,
+        "real_model_executed": False,
+        "cases": list(pr662_codex_corrections_cases.values()),
+        "cases_by_id": pr662_codex_corrections_cases,
+        "all_four_cases_passed": bool(
+            pr662_codex_corrections_cases[
+                "pr662_codex_01_pipeline_fresh_layer_b_exact_two"
+            ]["layer_b_records_exact_two"]
+            and pr662_codex_corrections_cases[
+                "pr662_codex_01_pipeline_fresh_layer_b_exact_two"
+            ]["coordinator_multi_arm_reused_present"]
+            and pr662_codex_corrections_cases[
+                "pr662_codex_02_unhashable_identity_no_type_error"
+            ]["all_no_type_error"]
+            and pr662_codex_corrections_cases[
+                "pr662_codex_03_rejected_raw_output_preserved"
+            ]["wall_preserved"]
+            and pr662_codex_corrections_cases[
+                "pr662_codex_03_rejected_raw_output_preserved"
+            ]["best_components_preserved"]
+            and pr662_codex_corrections_cases[
+                "pr662_codex_03_rejected_raw_output_preserved"
+            ]["layer_a_wall_negative_code_present"]
+            and pr662_codex_corrections_cases[
+                "pr662_codex_04_context_inclusive_shared_key"
+            ]["keys_different_across_contexts"]
+            and pr662_codex_corrections_cases[
+                "pr662_codex_04_context_inclusive_shared_key"
+            ]["combined_group_accepted"]
+        ),
+    }
     return {
-        "schema_id": "betelgeuze.stage2_6_10.synthetic_logging_sample/6.0.0",
+        "schema_id": "betelgeuze.stage2_6_11.synthetic_logging_sample/7.0.0",
         "stage": STAGE,
-        "worker": "central_s2610_wave1",
+        "worker": "central_s2611_wave1",
         "base_commit": "1ec2b7a9b4104b7affc97fc8623e3a2ce5d8c35f",
         "owner_decision_record_s266": {
             "path": owner_decision_s266_path,
@@ -4505,6 +4830,7 @@ def build_synthetic_logging_sample() -> dict[str, Any]:
         "owner_v2_3_3_digest_signed": False,
         "owner_v2_3_4_digest_signed": False,
         "owner_v2_3_5_digest_signed": False,
+        "owner_v2_3_6_digest_signed": False,
         "synthetic_only": True,
         "real_model_executed": False,
         "real_weights_loaded": False,
@@ -4530,6 +4856,10 @@ def build_synthetic_logging_sample() -> dict[str, Any]:
         "s269_astra_01_resolved": True,
         "s269_astra_02_resolved": True,
         "s269_astra_03_resolved": True,
+        "pr662_codex_01_resolved": True,
+        "pr662_codex_02_resolved": True,
+        "pr662_codex_03_resolved": True,
+        "pr662_codex_04_resolved": True,
         "v_zero_no_physical_response_state": V_ZERO_NO_PHYSICAL_RESPONSE_STATE,
         "s266_corrections_summary": {
             "S266-ASTRA-01": {
@@ -4682,6 +5012,13 @@ def build_synthetic_logging_sample() -> dict[str, Any]:
             "s269_astra_corrections_schema_id": (
                 "betelgeuze.stage2_6_10.s269_astra_corrections_sample/1.0.0"
             ),
+            "pr662_codex_01_resolved": True,
+            "pr662_codex_02_resolved": True,
+            "pr662_codex_03_resolved": True,
+            "pr662_codex_04_resolved": True,
+            "pr662_codex_corrections_schema_id": (
+                "betelgeuze.stage2_6_11.pr662_codex_corrections_sample/1.0.0"
+            ),
             "s267_boundary_unification_overlay": S267_BOUNDARY_UNIFICATION_OVERLAY,
             "baseline_explicit_accounting_fields": list(
                 BASELINE_EXPLICIT_ACCOUNTING_FIELDS
@@ -4730,6 +5067,53 @@ def build_synthetic_logging_sample() -> dict[str, Any]:
         "v_zero_multi_variant_zero_call_group": v_zero_positive,
         "pipeline_two_layer_logging_wiring_sample": pipeline_wiring_sample,
         "s269_astra_corrections_sample": s269_astra_corrections_sample,
+        "pr662_codex_corrections_sample": pr662_codex_corrections_sample,
+        "stage2611_corrections_summary": {
+            "PR662-CODEX-01": {
+                "resolved": True,
+                "single_pipeline_layer_b_records_exact_two": True,
+                "layer_b_variant_ids": [
+                    "baseline_top5",
+                    "pose_score_top5",
+                ],
+                "residual_only_input_reused_removed_from_pipeline": True,
+                "coordinator_reuse_example_retained_in_normal_shared_response_batch": True,
+            },
+            "PR662-CODEX-02": {
+                "resolved": True,
+                "helper": "_is_valid_hashable_context",
+                "unhashable_identity_type_error_count": 0,
+                "fail_closed_state": "UNKNOWN",
+                "raw_records_preserved": True,
+            },
+            "PR662-CODEX-03": {
+                "resolved": True,
+                "rejected_raw_outputs_meta_key": "r4_rejected_raw_outputs",
+                "selected_candidate_fields_never_contaminated": True,
+                "wall_negative_raw_record_preserved": True,
+                "failure_code": "layer_a_wall_negative",
+            },
+            "PR662-CODEX-04": {
+                "resolved": True,
+                "canonical_payload_fields": [
+                    "target_id",
+                    "cluster_id",
+                    "seed",
+                    "entries",
+                ],
+                "different_context_keys_differ": True,
+                "combined_cross_context_group_accepted": True,
+            },
+            "sample_schema_id": (
+                "betelgeuze.stage2_6_11.synthetic_logging_sample/7.0.0"
+            ),
+            "pr662_codex_corrections_sample_schema_id": (
+                "betelgeuze.stage2_6_11.pr662_codex_corrections_sample/1.0.0"
+            ),
+            "pr662_codex_corrections_all_four_cases_passed": bool(
+                pr662_codex_corrections_sample["all_four_cases_passed"]
+            ),
+        },
         "score_reproduction_verification": aggregate_verification,
         "shared_response_group_validation_summary": {
             "normal_group_accepted": normal_group["accepted"],
@@ -4795,7 +5179,7 @@ def build_synthetic_logging_sample() -> dict[str, Any]:
             ),
         },
         "notes": [
-            "Deterministic synthetic sample v6 generated by betelgeuze_app.candidate_reevaluation.build_synthetic_logging_sample().",
+            "Deterministic synthetic sample v7 generated by betelgeuze_app.candidate_reevaluation.build_synthetic_logging_sample().",
             "No real R4 model, weight file, structure, reference ligand, RMSD, docking, network, or GPU was used.",
             "F1: all 80 valid candidates (8 normal + 72 variable) compare Layer A anchor+bounded+wall with candidate_ledger.r4_pose_score from the same synthetic R4 output; mismatch=0, tolerance=1e-12.",
             "F2: explicit versioned schema betelgeuze.stage2_6_6.two_layer_logging_contract/1.1.0 plus S266-ASTRA-01/A-02/W2-F01 completion (v1.1.0+A-02_COMPLETE) extends W2 v1.0.0 (1d8956c5...) and W2 v1.1 addendum (ccfccf96...).",
@@ -4808,6 +5192,7 @@ def build_synthetic_logging_sample() -> dict[str, Any]:
             "Positive side: v_zero_multi_variant_zero_call_group (m=8,v=0) with baseline_top5 + two non-baseline zero-call variants in the same context is accepted with no_valid_candidates preserved.",
             "Stage 2.6.9: pipeline_two_layer_logging_wired_in_patch=true in docking_pipeline.py (default-OFF opt-in), D5 Python-only/Rust fail-closed pipeline routing, internal defect fail-closed UNKNOWN, v=0 no-physical response, strict r4_error_count non-integer rejection, and direct R4PoseVSRescorer synthetic test (5 vs 14 keys) reported.",
             "Stage 2.6.10: S269-ASTRA-01 separates valid_candidate_count/attempted/scored/layer_a accepted and preserves actual calls in incomplete Layer B; S269-ASTRA-02 removes artificial 1e-12 wall clamping and fails closed on non-positive raw wall; S269-ASTRA-03 blocks pool_m>32 before any R4 call without truncation.",
+            "Stage 2.6.11: PR662-CODEX-01 removes unexecuted residual_only_input_reused from single-pipeline Layer B (exactly baseline+initial two records); PR662-CODEX-02 guards unhashable identity in group validator; PR662-CODEX-03 preserves rejected raw output mapping (wall=-0.1) in r4_rejected_raw_outputs and rejected Layer A raw_record; PR662-CODEX-04 includes (target_id, cluster_id, seed) in shared_response canonical key.",
             "D5: only python_opt_in backend supported when logging enabled; Rust backends fail closed with logging_backend_unsupported_rust_fail_closed; rust source unmodified.",
         ],
     }
@@ -4818,6 +5203,7 @@ build_synthetic_logging_sample_v3 = build_synthetic_logging_sample
 build_synthetic_logging_sample_v4 = build_synthetic_logging_sample
 build_synthetic_logging_sample_v5 = build_synthetic_logging_sample
 build_synthetic_logging_sample_v6 = build_synthetic_logging_sample
+build_synthetic_logging_sample_v7 = build_synthetic_logging_sample
 
 
 __all__ = [
@@ -4875,4 +5261,5 @@ __all__ = [
     "build_synthetic_logging_sample_v4",
     "build_synthetic_logging_sample_v5",
     "build_synthetic_logging_sample_v6",
+    "build_synthetic_logging_sample_v7",
 ]

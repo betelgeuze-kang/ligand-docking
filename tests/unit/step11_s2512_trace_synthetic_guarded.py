@@ -517,7 +517,7 @@ def test_stage268_s267_boundary_and_vzero_positive_trace():
 
     baseline_payload = trace(10).finalize(r4_requested=False)
     sample = cr.build_synthetic_logging_sample()
-    assert sample["schema_id"] == "betelgeuze.stage2_6_10.synthetic_logging_sample/6.0.0"
+    assert sample["schema_id"] == "betelgeuze.stage2_6_11.synthetic_logging_sample/7.0.0"
     assert sample["counterexample_count"] == 52
     positive = sample["v_zero_multi_variant_zero_call_group"]
     assert positive["accepted"] is True
@@ -698,8 +698,8 @@ def test_stage269_sample_v5_pipeline_wiring_trace_flags():
 
     baseline_payload = trace(10).finalize(r4_requested=False)
     sample = cr.build_synthetic_logging_sample()
-    assert sample["schema_id"] == "betelgeuze.stage2_6_10.synthetic_logging_sample/6.0.0"
-    assert sample["worker"] == "central_s2610_wave1"
+    assert sample["schema_id"] == "betelgeuze.stage2_6_11.synthetic_logging_sample/7.0.0"
+    assert sample["worker"] == "central_s2611_wave1"
     wiring = sample["pipeline_two_layer_logging_wiring_sample"]
     assert sample["pipeline_two_layer_logging_wired_in_patch"] is True
     assert sample["r4_rescorer_direct_synthetic_test_passed"] is True
@@ -717,9 +717,9 @@ def test_stage2610_s269_astra_corrections_sample_trace():
 
     baseline_payload = trace(10).finalize(r4_requested=False)
     sample = cr.build_synthetic_logging_sample()
-    assert sample["schema_id"] == "betelgeuze.stage2_6_10.synthetic_logging_sample/6.0.0"
-    assert sample["worker"] == "central_s2610_wave1"
-    assert sample["stage"] == "2.6.10_wave1_track_a"
+    assert sample["schema_id"] == "betelgeuze.stage2_6_11.synthetic_logging_sample/7.0.0"
+    assert sample["worker"] == "central_s2611_wave1"
+    assert sample["stage"] == "2.6.11_wave1_track_a"
     assert sample["s269_astra_01_resolved"] is True
     assert sample["s269_astra_02_resolved"] is True
     assert sample["s269_astra_03_resolved"] is True

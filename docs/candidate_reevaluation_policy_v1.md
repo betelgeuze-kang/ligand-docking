@@ -684,7 +684,7 @@ evaluation units remain blocked/false/zero.
   `valid_candidate_count` (original valid candidates, used for
   `r4_pool_valid_candidates` and coordinator `pool_valid_candidates`),
   `attempted_call_count` (`r4_call_candidate_ids`), `scored_response_count`
-  (`r4_scored_candidate_ids`), and `layer_a_accepted_count`. 
+  (`r4_scored_candidate_ids`), and `layer_a_accepted_count`.
   `no_physical_r4_response_issued` is true only when all of
   `valid_candidate_count`, `attempted_call_count` and `scored_response_count`
   are zero; any actual call or valid candidate forces it false and state
@@ -721,3 +721,43 @@ evaluation units remain blocked/false/zero.
   (154 total); sample v6 includes the four S269-ASTRA correction cases.
   C3 operational conditions remain incomplete: `main_merged=false`,
   `real_runtime_verified=false`, `c3_satisfied=false`.
+
+## Stage 2.6.11 PR #662 Codex P2 corrections (PR662-CODEX-01~04)
+
+- **PR662-CODEX-01 (single-pipeline Layer B records)**: the unexecuted
+  `residual_only_input_reused` record is no longer fabricated by
+  `_build_pipeline_two_layer_logging_section()`. A normal opt-in single pipeline
+  execution emits exactly two Layer B records: `baseline_top5` and
+  `initial_variant_id` (`pose_score_top5` or `candidate_reevaluation_initial`).
+  Multi-arm coordinator reuse examples remain only in the
+  `SharedR4ResponseCoordinator` synthetic unit tests and
+  `normal_shared_response_batch` sample.
+- **PR662-CODEX-02 (unhashable identity fail-closed)**: `_is_valid_hashable_context(record)`
+  validates non-empty string `target_id`/`cluster_id` and non-bool int or
+  non-empty string `seed` before any context tuple or group id is inserted into
+  `set`/`dict` structures in `validate_layer_b_shared_response_group()`. All
+  four-tuple group ids also require `_is_nonempty_str(r4_shared_response_key)`.
+  Unhashable values (`seed=[]`, `target_id={}`, `cluster_id={"k":1}`,
+  `r4_shared_response_key=["x"]`) return structured fail-closed `UNKNOWN` with
+  the per-record rejection codes preserved and no `TypeError`.
+- **PR662-CODEX-03 (rejected raw output preservation)**: `_validate_r4_pose_result()`
+  attaches a copy of a rejected internal-component raw mapping to the raised
+  error; `_score_r4_candidate_pool()` stores it only in
+  `r4_pool_meta["r4_rejected_raw_outputs"][candidate_id]` (never in candidate
+  selection fields), and the logging section uses it first when building a
+  rejected Layer A raw record. A returned `wall=-0.1` is preserved in the
+  rejected `raw_record` with its valid sibling components and
+  `layer_a_wall_negative`, while selection falls back to the baseline.
+- **PR662-CODEX-04 (context-inclusive shared key)**: `_two_layer_response_canonical_sha256(entries, *, target_id, cluster_id, seed)`
+  now canonicalizes `{"target_id", "cluster_id", "seed", "entries"}` before
+  SHA-256. Same candidate IDs/R4 outputs in different clusters produce
+  different `r4_shared_response_key` values, and combined Layer B records from
+  both contexts pass `validate_layer_b_shared_response_group()` with
+  `accepted=true`.
+- **Tests/sample**: 159 guarded pytest + 1 direct synthetic R4PoseVSRescorer
+  test (160 total); sample v7 adds `pr662_codex_corrections_sample` with four
+  cases. Default-OFF 7-method payload hash
+  `3ef4f739f507df094c68e14ca22072ee6948172eee4046832b678aed7d23c44a`,
+  F1 80/80, 52/52 counterexamples, positive `v_zero_multi_variant_zero_call_group`,
+  `S269-ASTRA-01/02/03`, and gates/C3 residuals are preserved.
+  `main_merged=false`, `real_runtime_verified=false`, `c3_satisfied=false`.

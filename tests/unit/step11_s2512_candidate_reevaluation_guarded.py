@@ -3115,8 +3115,8 @@ def test_stage266_f1_synthetic_score_reproduction_80_of_80() -> None:
     from betelgeuze_app import candidate_reevaluation as cr
 
     sample = cr.build_synthetic_logging_sample()
-    assert sample["schema_id"] == "betelgeuze.stage2_6_10.synthetic_logging_sample/6.0.0"
-    assert sample["worker"] == "central_s2610_wave1"
+    assert sample["schema_id"] == "betelgeuze.stage2_6_11.synthetic_logging_sample/7.0.0"
+    assert sample["worker"] == "central_s2611_wave1"
     assert sample["two_layer_logging_schema_completion"] == (
         "v1.1.0+A-02_COMPLETE"
     )
@@ -3479,8 +3479,8 @@ def test_stage267_astra01_boundary_conditions_and_f01_metadata() -> None:
     from betelgeuze_app import candidate_reevaluation as cr
 
     sample = cr.build_synthetic_logging_sample()
-    assert sample["schema_id"] == "betelgeuze.stage2_6_10.synthetic_logging_sample/6.0.0"
-    assert sample["worker"] == "central_s2610_wave1"
+    assert sample["schema_id"] == "betelgeuze.stage2_6_11.synthetic_logging_sample/7.0.0"
+    assert sample["worker"] == "central_s2611_wave1"
     assert sample["schema"]["schema_completion"] == "v1.1.0+A-02_COMPLETE"
     full_optional_fields = [
         "r4_response_reused",
@@ -3663,8 +3663,8 @@ def test_stage268_s267_astra01_baseline_explicit_zero_false_all_six() -> None:
     from betelgeuze_app import candidate_reevaluation as cr
 
     sample = cr.build_synthetic_logging_sample()
-    assert sample["schema_id"] == "betelgeuze.stage2_6_10.synthetic_logging_sample/6.0.0"
-    assert sample["worker"] == "central_s2610_wave1"
+    assert sample["schema_id"] == "betelgeuze.stage2_6_11.synthetic_logging_sample/7.0.0"
+    assert sample["worker"] == "central_s2611_wave1"
     assert sample["s267_astra_01_resolved"] is True
     assert sample["s267_astra_02_resolved"] is True
     baseline = copy.deepcopy(
@@ -4062,10 +4062,16 @@ def test_stage269_pipeline_two_layer_logging_python_opt_in_end_to_end(
     assert section["r4_pool_total_candidates"] == 2
     layer_a = section["layer_a_records"]
     assert len(layer_a) == v
-    assert len(section["layer_b_records"]) == 3
+    assert len(section["layer_b_records"]) == 2
     assert section["counts"]["layer_a"] == v
-    assert section["counts"]["layer_b"] == 3
+    assert section["counts"]["layer_b"] == 2
     assert section["counts"]["rejected"] == 0
+    assert [
+        rec["variant_id"] for rec in section["layer_b_records"]
+    ] == ["baseline_top5", "pose_score_top5"]
+    assert "residual_only_input_reused" not in {
+        rec["variant_id"] for rec in section["layer_b_records"]
+    }
     full_payload = json.loads(
         (tmp_path / "on" / "candidate_reevaluation.json").read_text("utf-8")
     )
@@ -4084,7 +4090,6 @@ def test_stage269_pipeline_two_layer_logging_python_opt_in_end_to_end(
     by_variant = {rec["variant_id"]: rec for rec in section["layer_b_records"]}
     baseline = by_variant["baseline_top5"]
     initial = by_variant["pose_score_top5"]
-    reused = by_variant["residual_only_input_reused"]
     for rec in section["layer_b_records"]:
         assert rec["selection_wall_seconds"] is not None
         assert rec["selection_wall_seconds"] >= 0.0
@@ -4106,11 +4111,6 @@ def test_stage269_pipeline_two_layer_logging_python_opt_in_end_to_end(
     assert initial["r4_response_reused"] is False
     assert initial["r4_scoring_wall_seconds"] > 0.0
     assert initial["r4_shared_response_key"] == section["r4_shared_response_key"]
-    assert reused["r4_response_reused"] is True
-    assert reused["r4_call_count"] == 0
-    assert reused["r4_candidate_evaluations"] == 0
-    assert reused["r4_shared_batch_calls"] == 0
-    assert reused["r4_shared_response_key"] == section["r4_shared_response_key"]
     summary = json.loads(
         (tmp_path / "on" / "summary.json").read_text("utf-8")
     )
@@ -4333,9 +4333,9 @@ def test_stage269_sample_v5_pipeline_wiring_trace_and_invariants() -> None:
     from betelgeuze_app import candidate_reevaluation as cr
 
     sample = cr.build_synthetic_logging_sample()
-    assert sample["schema_id"] == "betelgeuze.stage2_6_10.synthetic_logging_sample/6.0.0"
-    assert sample["worker"] == "central_s2610_wave1"
-    assert sample["stage"] == "2.6.10_wave1_track_a"
+    assert sample["schema_id"] == "betelgeuze.stage2_6_11.synthetic_logging_sample/7.0.0"
+    assert sample["worker"] == "central_s2611_wave1"
+    assert sample["stage"] == "2.6.11_wave1_track_a"
     assert sample["pipeline_two_layer_logging_wired_in_patch"] is True
     assert sample["r4_rescorer_direct_synthetic_test_passed"] is True
     assert sample["score_reproduction_verification"]["total_comparison_count"] == 80
@@ -4575,8 +4575,8 @@ def test_stage2610_v_zero_and_default_off_regression() -> None:
     from betelgeuze_app import candidate_reevaluation as cr
 
     sample = cr.build_synthetic_logging_sample()
-    assert sample["schema_id"] == "betelgeuze.stage2_6_10.synthetic_logging_sample/6.0.0"
-    assert sample["worker"] == "central_s2610_wave1"
+    assert sample["schema_id"] == "betelgeuze.stage2_6_11.synthetic_logging_sample/7.0.0"
+    assert sample["worker"] == "central_s2611_wave1"
     positive = sample["v_zero_multi_variant_zero_call_group"]
     assert positive["accepted"] is True
     assert positive["state"] == "no_physical_r4_response_issued"
@@ -4587,3 +4587,254 @@ def test_stage2610_v_zero_and_default_off_regression() -> None:
     assert wiring["v_zero_no_physical_response"]["accepted"] is True
     corrections = sample["s269_astra_corrections_sample"]
     assert corrections["all_four_cases_passed"] is True
+
+
+def test_pr662_codex01_single_pipeline_emits_only_two_fresh_layer_b_records(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _install_fake_r4_python_internal(monkeypatch, tmp_path / "r4")
+    _install_native_clones(monkeypatch, count=2)
+    result = _run_synthetic(
+        out_dir=tmp_path / "fresh_two",
+        top_k=1,
+        ils_n_polish=2,
+        candidate_reevaluation_pool="all",
+        candidate_reevaluation_pose_score_only=True,
+        candidate_reevaluation_two_layer_logging=True,
+        candidate_reevaluation_logging_context={
+            "run_id": "pr662_codex01_run",
+            "target_id": "pr662_target",
+            "cluster_id": "pr662_cluster",
+            "seed": 20261,
+        },
+    )
+    assert result["status"] == "ok", result.get("error")
+    assert len(calls) == 2
+    section = result["two_layer_logging"]
+    assert section["fail_closed_state"] == "ACCEPTED_VALIDATED"
+    assert section["group_validation"]["accepted"] is True
+    assert section["counts"]["layer_b"] == 2
+    assert len(section["layer_b_records"]) == 2
+    assert [rec["variant_id"] for rec in section["layer_b_records"]] == [
+        "baseline_top5",
+        "pose_score_top5",
+    ]
+    assert all(
+        rec["variant_id"] != "residual_only_input_reused"
+        for rec in section["layer_b_records"]
+    )
+    assert section["r4_pool_valid_candidates"] == 2
+    # Coordinator multi-arm reuse remains covered in sample normal_shared_response_batch.
+    sample = cr.build_synthetic_logging_sample()
+    normal_batch = sample["normal_shared_response_batch"]["layer_b_records"]
+    assert len(normal_batch) == 3
+    assert any(
+        rec["variant_id"] == "residual_only_input_reused"
+        for rec in normal_batch
+    )
+    wiring = sample["pipeline_two_layer_logging_wiring_sample"]
+    normal_opt = wiring["normal_python_opt_in"]
+    assert normal_opt["layer_b_count"] == 2
+    assert normal_opt["layer_b_variant_ids"] == [
+        "baseline_top5",
+        "pose_score_top5",
+    ]
+    assert normal_opt["layer_b_records_exact_two"] is True
+    assert normal_opt["residual_only_input_reused_absent"] is True
+    assert len(normal_opt["layer_b_records"]) == 2
+
+
+def test_pr662_codex02_unhashable_identity_group_fails_closed_without_type_error() -> None:
+    sample = cr.build_synthetic_logging_sample()
+    valid_initial = copy.deepcopy(
+        sample["normal_shared_response_batch"]["layer_b_records"][1]
+    )
+    for field, bad_value in (
+        ("seed", []),
+        ("target_id", {}),
+        ("cluster_id", {"k": 1}),
+        ("r4_shared_response_key", ["x"]),
+    ):
+        bad_record = copy.deepcopy(valid_initial)
+        bad_record[field] = copy.deepcopy(bad_value)
+        try:
+            result = cr.validate_layer_b_shared_response_group([bad_record])
+        except TypeError as exc:  # pragma: no cover - failure path
+            pytest.fail(
+                f"unhashable identity field {field} raised TypeError: {exc}"
+            )
+        assert result["accepted"] is False
+        assert result["fail_closed_state"] == "UNKNOWN"
+        assert result["raw_records_preserved"] is True
+        assert cr.SHARED_RESPONSE_GROUP_REJECTED_RECORD_CODE in result[
+            "failure_codes"
+        ]
+        assert result["record_results"][0]["accepted"] is False
+        assert result["record_results"][0]["failure_codes"]
+        assert bad_record[field] == bad_value
+
+
+def test_pr662_codex03_rejected_raw_output_preserved_in_layer_a_rejection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _install_fake_r4_python_internal(
+        monkeypatch, tmp_path / "r4", defect="negative_wall"
+    )
+    _install_native_clones(monkeypatch, count=1)
+    result = _run_synthetic(
+        out_dir=tmp_path / "negative_wall_raw",
+        top_k=1,
+        ils_n_polish=1,
+        candidate_reevaluation_pool="all",
+        candidate_reevaluation_pose_score_only=True,
+        candidate_reevaluation_two_layer_logging=True,
+        candidate_reevaluation_logging_context={
+            "run_id": "pr662_codex03_run",
+            "target_id": "pr662_target",
+            "cluster_id": "pr662_cluster",
+            "seed": 20261,
+        },
+    )
+    assert result["status"] == "ok", result.get("error")
+    assert len(calls) == 1
+    section = result["two_layer_logging"]
+    assert section["fail_closed_state"] == "UNKNOWN"
+    assert section["group_validation"]["accepted"] is False
+    assert section["layer_a_accepted_count"] == 0
+    assert section["r4_pool_valid_candidates"] == 1
+    assert section["r4_attempted_call_count"] == 1
+    rejected_layer_a = [
+        rec for rec in section["rejected_records"] if rec.get("layer") == "A"
+    ]
+    assert len(rejected_layer_a) == 1
+    rejected = rejected_layer_a[0]
+    raw_record = rejected["raw_record"]
+    assert raw_record["wall"] == -0.1
+    assert raw_record["bounded"] == pytest.approx(
+        3.0 * __import__("math").tanh((-0.05 * 1.0) / 3.0)
+    )
+    assert raw_record["anchor_base_score"] == pytest.approx(1.0)
+    assert raw_record["clash_min_distance_ratio"] == pytest.approx(0.77)
+    assert raw_record["raw_pose"] == pytest.approx(-0.05)
+    assert raw_record["confidence_tier"] == "low"
+    assert raw_record["applicability_warning"] == "synthetic internal test only"
+    assert "layer_a_wall_negative" in rejected["failure_codes"]
+    assert "layer_a_wall_missing" not in rejected["failure_codes"]
+    assert "layer_a_wall_negative" in raw_record["r4_error"] or "non-negative" in raw_record["r4_error"]
+    full = json.loads(
+        (tmp_path / "negative_wall_raw" / "candidate_reevaluation.json").read_text("utf-8")
+    )
+    assert full["status"] == "failed"
+    assert full["selection_applied"] is False
+    assert full["original_selection_preserved"] is True
+    ledger = full["pools"][0]["ledger"]
+    assert all(row.get("r4_pose_score") is None for row in ledger)
+    assert [pose["candidate_id"] for pose in result["ranking"]] == list(
+        full["pools"][0]["baseline_selected_ids"]
+    )
+
+
+def test_pr662_codex04_context_inclusive_shared_key_and_combined_group_accepted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _install_fake_r4_python_internal(monkeypatch, tmp_path / "r4")
+    _install_native_clones(monkeypatch, count=2)
+    sections = []
+    for cluster_id in ("cluster_A", "cluster_B"):
+        result = _run_synthetic(
+            out_dir=tmp_path / cluster_id,
+            top_k=1,
+            ils_n_polish=2,
+            candidate_reevaluation_pool="all",
+            candidate_reevaluation_pose_score_only=True,
+            candidate_reevaluation_two_layer_logging=True,
+            candidate_reevaluation_logging_context={
+                "run_id": f"pr662_codex04_{cluster_id}",
+                "target_id": "pr662_target",
+                "cluster_id": cluster_id,
+                "seed": 20261,
+            },
+        )
+        assert result["status"] == "ok", result.get("error")
+        section = result["two_layer_logging"]
+        assert section["group_validation"]["accepted"] is True
+        assert len(section["layer_b_records"]) == 2
+        assert len(section["r4_shared_response_key"]) == 64
+        sections.append(section)
+    assert len(calls) == 4
+    key_a = sections[0]["r4_shared_response_key"]
+    key_b = sections[1]["r4_shared_response_key"]
+    assert key_a != key_b
+    entries = [
+        {
+            "candidate_id": rec["candidate_id"],
+            "r4_output": dict(rec),
+        }
+        for rec in sections[0]["layer_a_records"]
+    ]
+    direct_a = dp._two_layer_response_canonical_sha256(
+        entries,
+        target_id="pr662_target",
+        cluster_id="cluster_A",
+        seed=20261,
+    )
+    direct_a_repeat = dp._two_layer_response_canonical_sha256(
+        entries,
+        target_id="pr662_target",
+        cluster_id="cluster_A",
+        seed=20261,
+    )
+    direct_b = dp._two_layer_response_canonical_sha256(
+        entries,
+        target_id="pr662_target",
+        cluster_id="cluster_B",
+        seed=20261,
+    )
+    assert direct_a == direct_a_repeat
+    assert direct_a != direct_b
+    assert direct_a != key_a
+    combined_records = (
+        sections[0]["layer_b_records"] + sections[1]["layer_b_records"]
+    )
+    combined = cr.validate_layer_b_shared_response_group(combined_records)
+    assert combined["accepted"] is True, combined
+    assert combined["fail_closed_state"] == "ACCEPTED_VALIDATED"
+    assert len(combined_records) == 4
+
+
+def test_stage2611_pr662_codex_sample_trace() -> None:
+    sample = cr.build_synthetic_logging_sample()
+    assert sample["schema_id"] == (
+        "betelgeuze.stage2_6_11.synthetic_logging_sample/7.0.0"
+    )
+    assert sample["worker"] == "central_s2611_wave1"
+    assert sample["stage"] == "2.6.11_wave1_track_a"
+    assert sample["pr662_codex_01_resolved"] is True
+    assert sample["pr662_codex_02_resolved"] is True
+    assert sample["pr662_codex_03_resolved"] is True
+    assert sample["pr662_codex_04_resolved"] is True
+    corrections = sample["pr662_codex_corrections_sample"]
+    assert corrections["schema_id"] == (
+        "betelgeuze.stage2_6_11.pr662_codex_corrections_sample/1.0.0"
+    )
+    assert corrections["all_four_cases_passed"] is True
+    assert len(corrections["cases"]) == 4
+    by_id = corrections["cases_by_id"]
+    assert by_id["pr662_codex_01_pipeline_fresh_layer_b_exact_two"][
+        "layer_b_variant_ids"
+    ] == ["baseline_top5", "pose_score_top5"]
+    assert by_id["pr662_codex_02_unhashable_identity_no_type_error"][
+        "all_no_type_error"
+    ] is True
+    assert by_id["pr662_codex_03_rejected_raw_output_preserved"][
+        "wall_preserved"
+    ] is True
+    assert "layer_a_wall_negative" in by_id[
+        "pr662_codex_03_rejected_raw_output_preserved"
+    ]["failure_codes"]
+    assert by_id["pr662_codex_04_context_inclusive_shared_key"][
+        "keys_different_across_contexts"
+    ] is True
+    assert by_id["pr662_codex_04_context_inclusive_shared_key"][
+        "combined_group_accepted"
+    ] is True

@@ -929,7 +929,7 @@ def _load_r4_rescorer_runtime() -> tuple[Any, Any, Path]:
     return module, model, weights_path
 
 
-def _validate_r4_pose_result(
+def _validate_r4_pose_result_impl(
     result: Any, *, include_internal_components: bool = False
 ) -> dict[str, Any]:
     if not isinstance(result, Mapping):
@@ -1034,6 +1034,27 @@ def _validate_r4_pose_result(
                     "with pose_score"
                 )
     return validated
+
+
+def _validate_r4_pose_result(
+    result: Any, *, include_internal_components: bool = False
+) -> dict[str, Any]:
+    try:
+        return _validate_r4_pose_result_impl(
+            result,
+            include_internal_components=include_internal_components,
+        )
+    except Exception as exc:  # noqa: BLE001 - preserve raw rejected mapping
+        if include_internal_components and isinstance(result, Mapping):
+            try:
+                raw_copy = copy.deepcopy(dict(result))
+            except Exception:  # noqa: BLE001 - best-effort raw preservation
+                raw_copy = dict(result)
+            try:
+                setattr(exc, "raw_r4_output", raw_copy)
+            except Exception:  # noqa: BLE001 - attribute attach is best-effort
+                pass
+        raise
 
 
 def _r4_complete_fields(item: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -1377,6 +1398,7 @@ def _score_r4_candidate_pool(
         "r4_reused_candidate_ids": [],
         "r4_failed_candidate_ids": [],
         "r4_call_records": [],
+        "r4_rejected_raw_outputs": {},
         "r4_runtime_loaded": False,
         "r4_weights_path": None,
         "duplicate_candidate_ids": duplicates,
@@ -1510,6 +1532,17 @@ def _score_r4_candidate_pool(
                     available.append(candidate_id)
                     call_record["status"] = "success"
                 except Exception as exc:  # noqa: BLE001 - recorded per candidate
+                    rejected_raw = getattr(exc, "raw_r4_output", None)
+                    if include_internal_components and isinstance(
+                        rejected_raw, Mapping
+                    ):
+                        raw_outputs = metadata.get("r4_rejected_raw_outputs")
+                        if not isinstance(raw_outputs, dict):
+                            raw_outputs = {}
+                            metadata["r4_rejected_raw_outputs"] = raw_outputs
+                        raw_outputs[candidate_id] = copy.deepcopy(
+                            dict(rejected_raw)
+                        )
                     reason = f"{type(exc).__name__}: {exc}"
                     errors[candidate_id] = reason
                     call_record["status"] = "failed"
@@ -6471,16 +6504,25 @@ def _resolve_two_layer_logging_context(
 
 def _two_layer_response_canonical_sha256(
     entries: Sequence[Mapping[str, Any]],
+    *,
+    target_id: Any,
+    cluster_id: Any,
+    seed: Any,
 ) -> str:
-    payload = [
-        {
-            "candidate_id": str(entry.get("candidate_id", "")),
-            "r4_output": entry.get("r4_output", {}),
-        }
-        for entry in sorted(
-            entries, key=lambda item: str(item.get("candidate_id", ""))
-        )
-    ]
+    payload = {
+        "target_id": str(target_id),
+        "cluster_id": str(cluster_id),
+        "seed": seed,
+        "entries": [
+            {
+                "candidate_id": str(entry.get("candidate_id", "")),
+                "r4_output": entry.get("r4_output", {}),
+            }
+            for entry in sorted(
+                entries, key=lambda item: str(item.get("candidate_id", ""))
+            )
+        ],
+    }
     canonical = json.dumps(
         payload,
         ensure_ascii=False,
@@ -6541,6 +6583,11 @@ def _build_pipeline_two_layer_logging_section(
         str(value)
         for value in (r4_pool_meta.get("r4_failed_candidate_ids") or [])
     ]
+    rejected_raw_outputs = (
+        r4_pool_meta.get("r4_rejected_raw_outputs")
+        if isinstance(r4_pool_meta.get("r4_rejected_raw_outputs"), Mapping)
+        else {}
+    )
     raw_wall: float | None
     try:
         raw_wall_value = float(r4_scoring_seconds)
@@ -6570,13 +6617,27 @@ def _build_pipeline_two_layer_logging_section(
             else {}
         )
         error = r4_pool_errors.get(candidate_id)
+        rejected_raw = rejected_raw_outputs.get(candidate_id)
         if error is not None or not core or not internal:
+            if isinstance(rejected_raw, Mapping):
+                raw_output = {}
+                for raw_key, raw_value in dict(rejected_raw).items():
+                    if isinstance(raw_value, float) and not math.isfinite(
+                        raw_value
+                    ):
+                        # Keep the invalid value machine-visible while keeping
+                        # the pipeline JSON output finite/JSON-serializable.
+                        raw_output[raw_key] = f"non_finite:{raw_value!r}"
+                    else:
+                        raw_output[raw_key] = raw_value
+            else:
+                raw_output = {**dict(core), **dict(internal)}
             raw = make_layer_a_from_r4_output(
                 target_id=target_id,
                 cluster_id=cluster_id,
                 seed=seed,
                 candidate_id=candidate_id,
-                r4_output={**dict(core), **dict(internal)},
+                r4_output=raw_output,
                 r4_error=error or "missing_r4_internal_components",
             )
             recorder.record_layer_a(raw)
@@ -6631,7 +6692,12 @@ def _build_pipeline_two_layer_logging_section(
         and layer_a_accepted_count == valid_candidate_count
         and len(source_entries) == valid_candidate_count
     ):
-        shared_key = _two_layer_response_canonical_sha256(source_entries)
+        shared_key = _two_layer_response_canonical_sha256(
+            source_entries,
+            target_id=target_id,
+            cluster_id=cluster_id,
+            seed=seed,
+        )
     coordinator_key = shared_key or sha256(
         V_ZERO_NO_PHYSICAL_RESPONSE_STATE.encode("utf-8")
     ).hexdigest()
@@ -6779,26 +6845,6 @@ def _build_pipeline_two_layer_logging_section(
             else:
                 recorder.record_layer_b(initial)
                 layer_b_attempts.append(initial)
-                if valid_candidate_count > 0:
-                    reused = coordinator.make_variant_record(
-                        run_id=f"{run_id}:auxiliary_reused",
-                        variant_id="residual_only_input_reused",
-                        selection_wall_seconds=selection_wall_seconds,
-                        r4_scoring_wall_seconds=0.0,
-                        r4_error_count=0,
-                    )
-                    if reused.get("accepted") is False:
-                        incomplete = _incomplete_record(
-                            variant_id="residual_only_input_reused",
-                            run_id_suffix="auxiliary_reused",
-                            error_text="reused_rejected:"
-                            + ",".join(reused.get("failure_codes", [])),
-                        )
-                        recorder.record_layer_b(incomplete)
-                        layer_b_attempts.append(incomplete)
-                    else:
-                        recorder.record_layer_b(reused)
-                        layer_b_attempts.append(reused)
     group_validation = validate_layer_b_shared_response_group(
         layer_b_attempts
     )
@@ -8552,6 +8598,7 @@ def run_docking_pipeline(
                         "duplicate_candidate_ids": list(duplicate_ids),
                         "r4_load_failed": False,
                         "r4_load_error": None,
+                        "r4_rejected_raw_outputs": {},
                     }
                     pre_scoring_failure: str | None = None
                     if (
@@ -8657,6 +8704,30 @@ def run_docking_pipeline(
                         "r4_pool_scoring_seconds": float(r4_pool_seconds),
                         "ledger_build_seconds": 0.0,
                     }
+                    r4_pool_meta_output = dict(r4_pool_meta)
+                    rejected_raw_outputs = r4_pool_meta.get(
+                        "r4_rejected_raw_outputs"
+                    )
+                    if isinstance(rejected_raw_outputs, Mapping):
+                        sanitized_raw_outputs: dict[str, Any] = {}
+                        for raw_candidate_id, raw_output in (
+                            rejected_raw_outputs.items()
+                        ):
+                            if isinstance(raw_output, Mapping):
+                                sanitized_raw_outputs[
+                                    str(raw_candidate_id)
+                                ] = {
+                                    str(key): (
+                                        f"non_finite:{value!r}"
+                                        if isinstance(value, float)
+                                        and not math.isfinite(value)
+                                        else value
+                                    )
+                                    for key, value in raw_output.items()
+                                }
+                        r4_pool_meta_output["r4_rejected_raw_outputs"] = (
+                            sanitized_raw_outputs
+                        )
                     payload: dict[str, Any] | None = None
                     build_failure: str | None = None
                     if pre_scoring_failure is None:
@@ -8764,7 +8835,7 @@ def run_docking_pipeline(
                             or "candidate_reevaluation_failure",
                             error_message=failure_reason,
                             r4_errors=r4_pool_errors,
-                            metadata=r4_pool_meta,
+                            metadata=r4_pool_meta_output,
                             timing=reevaluation_timings,
                             base_payload=None,
                             pose_score_only=(
@@ -8841,7 +8912,7 @@ def run_docking_pipeline(
                             or "candidate_reevaluation_failure",
                             error_message=failure_reason,
                             r4_errors=r4_pool_errors,
-                            metadata=r4_pool_meta,
+                            metadata=r4_pool_meta_output,
                             timing=reevaluation_timings,
                             base_payload=payload,
                             pose_score_only=(
@@ -8936,7 +9007,7 @@ def run_docking_pipeline(
                                         "r4_failed_candidate_ids", []
                                     )
                                 ),
-                                "r4_scoring": dict(r4_pool_meta),
+                                "r4_scoring": dict(r4_pool_meta_output),
                                 "r4_errors": dict(r4_pool_errors),
                                 **r4_accounting,
                             }
