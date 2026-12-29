@@ -1125,10 +1125,10 @@ def test_s284_astra_01_exact_counterexample_fails_closed_with_conflict_and_hit_c
                 "B": 100,
                 "I": 1,
                 "channel_3_local_domain_alignment": {
-                    "identity": 0.10,
-                    "length": 50,
+                    "local_alignment_identity": 0.10,
+                    "local_alignment_length": 50,
                 },
-                "local_alignment_identity": 0.60,
+                "local_domain_identity": 0.60,
                 "channel_4_no_hit": True,
                 "tm_score": 0.10,
             },
@@ -1253,10 +1253,10 @@ def test_s284_astra_01_conflicting_metric_below_threshold_still_fails_closed():
         "B": 100,
         "I": 1,
         "channel_3_local_domain_alignment": {
-            "identity": 0.10,
-            "length": 10,
+            "local_alignment_identity": 0.10,
+            "local_alignment_length": 10,
         },
-        "local_alignment_identity": 0.20,
+        "local_domain_identity": 0.20,
         "channel_4_no_hit": True,
         "tm_score": 0.10,
     }
@@ -1479,3 +1479,223 @@ def test_pr664_codex10_forbidden_token_case_insensitivity_consistent():
             "forbidden_exposure_token_4pci_or_2nj"
             in leakage["failure_codes"]
         )
+
+
+def test_pr664_codex13_explicit_and_legacy_channel3_metrics_pass_together():
+    candidate = safe_leakage_candidate(
+        local_alignment_identity=0.20,
+        local_alignment_length=20,
+    )
+    res = audit.audit_five_channel_leakage(candidate)
+    assert res["accepted"] is True
+    assert res["status"] == "LEAKAGE_FREE"
+    assert res["failure_codes"] == []
+    assert (
+        "channel_3_conflicting_duplicate_metric_fail_closed"
+        not in res["failure_codes"]
+    )
+    channel_3 = res["channels"]["channel_3_local_domain_alignment"]
+    assert channel_3["conflicting_duplicate_metric"] is False
+    assert channel_3["metric_evidence_present"] is True
+    assert channel_3["evidence_source"] == "explicit_local_domain"
+    assert channel_3["metrics"]["explicit_local_identity"] == 0.20
+    assert channel_3["metrics"]["explicit_local_length"] == 20.0
+    assert channel_3["metrics"]["legacy_identity"] == 0.10
+    assert channel_3["metrics"]["legacy_length"] == 10.0
+
+
+def test_pr664_codex13_explicit_safe_but_violating_legacy_metrics_fail_closed():
+    local_violation = safe_leakage_candidate(
+        local_alignment_identity=0.20,
+        local_alignment_length=20,
+        fident=0.50,
+        alnlen=60,
+    )
+    res1 = audit.audit_five_channel_leakage(local_violation)
+    assert res1["accepted"] is False
+    assert (
+        "local_domain_alignment_leakage_ge_threshold"
+        in res1["failure_codes"]
+    )
+    assert (
+        "channel_3_conflicting_duplicate_metric_fail_closed"
+        not in res1["failure_codes"]
+    )
+    span_violation = safe_leakage_candidate(
+        local_alignment_identity=0.20,
+        local_alignment_length=20,
+        fident=0.35,
+        qcov=0.90,
+        tcov=0.90,
+        alnlen=10,
+    )
+    res2 = audit.audit_five_channel_leakage(span_violation)
+    assert res2["accepted"] is False
+    assert "mmseqs2_span_b_leakage_ge_threshold" in res2["failure_codes"]
+    assert (
+        "channel_3_conflicting_duplicate_metric_fail_closed"
+        not in res2["failure_codes"]
+    )
+
+
+def test_pr664_codex13_explicit_local_violation_with_safe_legacy_fails_closed():
+    candidate = safe_leakage_candidate(
+        local_alignment_identity=0.50,
+        local_alignment_length=60,
+    )
+    res = audit.audit_five_channel_leakage(candidate)
+    assert res["accepted"] is False
+    assert (
+        "local_domain_alignment_leakage_ge_threshold"
+        in res["failure_codes"]
+    )
+    assert (
+        "channel_3_conflicting_duplicate_metric_fail_closed"
+        not in res["failure_codes"]
+    )
+
+
+def test_pr664_codex13_conflicting_values_within_explicit_local_group():
+    candidate = safe_leakage_candidate(
+        local_alignment_identity=0.20,
+        local_alignment_length=50,
+        local_domain_identity=0.35,
+    )
+    res = audit.audit_five_channel_leakage(candidate)
+    assert res["accepted"] is False
+    assert (
+        "channel_3_conflicting_duplicate_metric_fail_closed"
+        in res["failure_codes"]
+    )
+    assert (
+        "local_domain_alignment_leakage_ge_threshold"
+        not in res["failure_codes"]
+    )
+    assert (
+        res["channels"]["channel_3_local_domain_alignment"][
+            "conflicting_duplicate_metric"
+        ]
+        is True
+    )
+
+
+def test_pr664_codex13_conflicting_values_within_legacy_group():
+    candidate = safe_leakage_candidate(
+        local_alignment_identity=0.20,
+        local_alignment_length=20,
+        fident=0.10,
+        mmseqs2_fident=0.25,
+        alnlen=10,
+    )
+    res = audit.audit_five_channel_leakage(candidate)
+    assert res["accepted"] is False
+    assert (
+        "channel_3_conflicting_duplicate_metric_fail_closed"
+        in res["failure_codes"]
+    )
+    assert (
+        "local_domain_alignment_leakage_ge_threshold"
+        not in res["failure_codes"]
+    )
+    assert (
+        "mmseqs2_span_b_leakage_ge_threshold"
+        not in res["failure_codes"]
+    )
+    assert (
+        res["channels"]["channel_3_local_domain_alignment"][
+            "conflicting_duplicate_metric"
+        ]
+        is True
+    )
+
+
+def test_pr664_codex13_legacy_local_fallback_threshold_when_explicit_absent():
+    accepted_candidate = safe_leakage_candidate(
+        fident=0.45,
+        alnlen=60,
+    )
+    res = audit.audit_five_channel_leakage(accepted_candidate)
+    assert res["accepted"] is True
+    assert res["status"] == "LEAKAGE_FREE"
+    assert res["failure_codes"] == []
+    assert (
+        "local_domain_alignment_leakage_ge_threshold"
+        not in res["failure_codes"]
+    )
+    assert (
+        "channel_3_conflicting_duplicate_metric_fail_closed"
+        not in res["failure_codes"]
+    )
+    rejected_candidate = safe_leakage_candidate(
+        fident=0.55,
+        alnlen=60,
+    )
+    rejected = audit.audit_five_channel_leakage(rejected_candidate)
+    assert rejected["accepted"] is False
+    assert (
+        "local_domain_alignment_leakage_ge_threshold"
+        in rejected["failure_codes"]
+    )
+    assert (
+        "channel_3_conflicting_duplicate_metric_fail_closed"
+        not in rejected["failure_codes"]
+    )
+
+
+@pytest.mark.parametrize(
+    "candidate,expected_accepted",
+    [
+        (
+            safe_leakage_candidate(
+                local_alignment_identity=0.4999,
+                local_alignment_length=50,
+            ),
+            True,
+        ),
+        (
+            safe_leakage_candidate(
+                local_alignment_identity=0.50,
+                local_alignment_length=50,
+            ),
+            False,
+        ),
+        (
+            safe_leakage_candidate(fident=0.4999, alnlen=50),
+            True,
+        ),
+        (
+            safe_leakage_candidate(fident=0.50, alnlen=50),
+            False,
+        ),
+    ],
+)
+def test_s294_astra_01_frozen_local_threshold_boundary_explicit_and_legacy(
+    candidate, expected_accepted
+):
+    res = audit.audit_five_channel_leakage(candidate)
+    assert res["accepted"] is expected_accepted
+    if expected_accepted:
+        assert res["status"] == "LEAKAGE_FREE"
+        assert res["failure_codes"] == []
+    else:
+        assert res["status"] != "LEAKAGE_FREE"
+        assert (
+            "local_domain_alignment_leakage_ge_threshold"
+            in res["failure_codes"]
+        )
+    assert (
+        "channel_3_conflicting_duplicate_metric_fail_closed"
+        not in res["failure_codes"]
+    )
+    channel_3 = res["channels"]["channel_3_local_domain_alignment"]
+    assert channel_3["thresholds"]["local_identity_min"] == 0.50
+    assert channel_3["thresholds"]["local_alnlen_min"] == 50
+    assert channel_3["thresholds"]["legacy_local_identity_min"] == 0.50
+
+
+def test_s294_astra_01_frozen_threshold_constants_restored():
+    assert audit.LOCAL_FIDENT_MIN == 0.50
+    assert audit.LOCAL_DOMAIN_IDENTITY_MIN == 0.50
+    assert audit.LOCAL_ALNLEN_MIN == 50
+    assert audit.MMSEQS2_FIDENT_MIN == 0.30
+    assert audit.MMSEQS2_COVERAGE_MIN == 0.80

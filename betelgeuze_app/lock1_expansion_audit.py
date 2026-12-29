@@ -46,6 +46,7 @@ FULL_CHAIN_IP_MIN = 0.30
 MMSEQS2_FIDENT_MIN = 0.30
 MMSEQS2_COVERAGE_MIN = 0.80
 LOCAL_FIDENT_MIN = 0.50
+LOCAL_DOMAIN_IDENTITY_MIN = 0.50
 LOCAL_ALNLEN_MIN = 50
 BINDING_SITE_GAPPED_IDENTITY_MIN = 0.40
 POCKET_SIMILARITY_REJECT_GE = 0.80
@@ -911,45 +912,61 @@ def audit_five_channel_leakage(
         "mmseqs2_span_b",
         "channel_3",
     )
-    local_id_entries = _metric_values_in(
-        candidate,
-        ch3_local_nested_keys,
-        (
-            "local_alignment_identity",
-            "local_alignment_fident",
-            "local_domain_identity",
-            "local_domain_fident",
-            "local_fident",
-            "local_identity_fident",
-            "local_sequence_identity",
-            "local_alignment_identity_score",
-            "local_domain_sequence_identity",
-            "local_identity",
-            "local_high_identity_fident",
-            "fident",
-            "mmseqs2_fident",
-            "identity",
-            "sequence_identity",
-        ),
+    explicit_local_identity_aliases = (
+        "local_alignment_identity",
+        "local_alignment_fident",
+        "local_domain_identity",
+        "local_domain_fident",
+        "local_fident",
+        "local_identity_fident",
+        "local_sequence_identity",
+        "local_alignment_identity_score",
+        "local_domain_sequence_identity",
+        "local_identity",
+        "local_high_identity_fident",
     )
-    local_len_entries = _metric_values_in(
+    explicit_local_length_aliases = (
+        "local_alignment_length",
+        "local_domain_length",
+        "local_alignment_alnlen",
+        "local_domain_alnlen",
+        "local_alnlen",
+        "local_length",
+        "local_alignment_len",
+        "aln_length",
+        "local_high_identity_alnlen",
+    )
+    legacy_identity_aliases = (
+        "fident",
+        "mmseqs2_fident",
+        "identity",
+        "sequence_identity",
+    )
+    legacy_length_aliases = (
+        "alnlen",
+        "alignment_length",
+        "alignment_len",
+        "length",
+    )
+    explicit_id_entries = _metric_values_in(
         candidate,
         ch3_local_nested_keys,
-        (
-            "local_alignment_length",
-            "local_domain_length",
-            "local_alignment_alnlen",
-            "local_domain_alnlen",
-            "local_alnlen",
-            "local_length",
-            "local_alignment_len",
-            "alignment_len",
-            "aln_length",
-            "local_high_identity_alnlen",
-            "alnlen",
-            "alignment_length",
-            "length",
-        ),
+        explicit_local_identity_aliases,
+    )
+    explicit_len_entries = _metric_values_in(
+        candidate,
+        ch3_local_nested_keys,
+        explicit_local_length_aliases,
+    )
+    legacy_identity_entries = _metric_values_in(
+        candidate,
+        ch3_local_nested_keys,
+        legacy_identity_aliases,
+    )
+    legacy_length_entries = _metric_values_in(
+        candidate,
+        ch3_local_nested_keys,
+        legacy_length_aliases,
     )
     mm_f_entries = _metric_values_in(
         candidate,
@@ -966,11 +983,15 @@ def audit_five_channel_leakage(
         ch3_nested_keys,
         ("tcov", "target_span_coverage", "mmseqs2_tcov"),
     )
+    # Conflict checks are strictly within each logical group. Explicit local
+    # domain metrics and legacy MMseqs2/generic metrics are distinct results
+    # and must never be compared against each other as duplicates.
     ch3_conflicting_duplicate_metric = False
     for entries in (
-        local_id_entries,
-        local_len_entries,
-        mm_f_entries,
+        explicit_id_entries,
+        explicit_len_entries,
+        legacy_identity_entries,
+        legacy_length_entries,
         mm_q_entries,
         mm_t_entries,
     ):
@@ -978,27 +999,63 @@ def audit_five_channel_leakage(
             ch3_conflicting_duplicate_metric = True
     if ch3_conflicting_duplicate_metric:
         ch3_codes.append(_metric_conflict_code(3))
-    ch3_local_any = bool(local_id_entries or local_len_entries)
-    ch3_local_complete = bool(local_id_entries and local_len_entries)
     ch3_metric_violation = False
-    valid_identity_vals: list[float] = []
-    valid_length_vals: list[float] = []
-    for _, value in local_id_entries:
-        if not _is_finite_number(value) or not (0.0 <= float(value) <= 1.0):
-            ch3_codes.append("channel_3_invalid_metric_fail_closed")
-            ch3_metric_violation = True
-        else:
-            valid_identity_vals.append(float(value))
-    for _, value in local_len_entries:
-        if not _is_finite_number(value) or float(value) < 0.0:
-            ch3_codes.append("channel_3_invalid_metric_fail_closed")
-            ch3_metric_violation = True
-        else:
-            valid_length_vals.append(float(value))
-    if valid_identity_vals and valid_length_vals and any(
+    valid_explicit_identity: list[float] = []
+    valid_explicit_length: list[float] = []
+    valid_legacy_identity: list[float] = []
+    valid_legacy_length: list[float] = []
+    for entries, target, is_identity in (
+        (explicit_id_entries, valid_explicit_identity, True),
+        (explicit_len_entries, valid_explicit_length, False),
+        (legacy_identity_entries, valid_legacy_identity, True),
+        (legacy_length_entries, valid_legacy_length, False),
+    ):
+        for _, value in entries:
+            if is_identity:
+                if not _is_finite_number(value) or not (
+                    0.0 <= float(value) <= 1.0
+                ):
+                    if "channel_3_invalid_metric_fail_closed" not in ch3_codes:
+                        ch3_codes.append("channel_3_invalid_metric_fail_closed")
+                    ch3_metric_violation = True
+                else:
+                    target.append(float(value))
+            else:
+                if not _is_finite_number(value) or float(value) < 0.0:
+                    if "channel_3_invalid_metric_fail_closed" not in ch3_codes:
+                        ch3_codes.append("channel_3_invalid_metric_fail_closed")
+                    ch3_metric_violation = True
+                else:
+                    target.append(float(value))
+    explicit_any = bool(explicit_id_entries or explicit_len_entries)
+    explicit_complete = bool(explicit_id_entries and explicit_len_entries)
+    legacy_any = bool(legacy_identity_entries or legacy_length_entries)
+    legacy_complete = bool(legacy_identity_entries and legacy_length_entries)
+    if explicit_any:
+        ch3_evidence_complete = explicit_complete
+        ch3_evidence_source = "explicit_local_domain"
+    else:
+        ch3_evidence_complete = legacy_complete
+        ch3_evidence_source = "legacy_local_fallback"
+    ch3_local_any = explicit_any or legacy_any
+    # Explicit local-domain alignment threshold.
+    if valid_explicit_identity and valid_explicit_length and any(
+        identity >= LOCAL_DOMAIN_IDENTITY_MIN
+        and length >= LOCAL_ALNLEN_MIN
+        for identity in valid_explicit_identity
+        for length in valid_explicit_length
+    ):
+        if "local_domain_alignment_leakage_ge_threshold" not in ch3_codes:
+            ch3_codes.append("local_domain_alignment_leakage_ge_threshold")
+        if "local_high_identity_domain_leakage_ge_threshold" not in ch3_codes:
+            ch3_codes.append("local_high_identity_domain_leakage_ge_threshold")
+        ch3_metric_violation = True
+    # Legacy local fallback threshold (evaluated when legacy metrics are
+    # present, independently of explicit local-domain results).
+    if valid_legacy_identity and valid_legacy_length and any(
         identity >= LOCAL_FIDENT_MIN and length >= LOCAL_ALNLEN_MIN
-        for identity in valid_identity_vals
-        for length in valid_length_vals
+        for identity in valid_legacy_identity
+        for length in valid_legacy_length
     ):
         if "local_domain_alignment_leakage_ge_threshold" not in ch3_codes:
             ch3_codes.append("local_domain_alignment_leakage_ge_threshold")
@@ -1059,7 +1116,11 @@ def audit_five_channel_leakage(
                                 "mmseqs2_span_b_leakage_ge_threshold"
                             )
                         ch3_metric_violation = True
-    if ch3_nohit["valid_true"] and ch3_local_complete and ch3_metric_violation:
+    if (
+        ch3_nohit["valid_true"]
+        and ch3_evidence_complete
+        and ch3_metric_violation
+    ):
         if (
             "channel_3_no_hit_conflicts_with_hit_metric_fail_closed"
             not in ch3_codes
@@ -1067,7 +1128,7 @@ def audit_five_channel_leakage(
             ch3_codes.append(
                 "channel_3_no_hit_conflicts_with_hit_metric_fail_closed"
             )
-    if not ch3_local_complete:
+    if not ch3_evidence_complete:
         if ch3_local_any:
             if "channel_3_metrics_missing_fail_closed" not in ch3_codes:
                 ch3_codes.append("channel_3_metrics_missing_fail_closed")
@@ -1078,23 +1139,47 @@ def audit_five_channel_leakage(
         "triggered": bool(ch3_codes),
         "failure_codes": ch3_codes,
         "metrics": {
-            "local_alignment_identity": valid_identity_vals[0]
-            if valid_identity_vals
+            "explicit_local_identity": valid_explicit_identity[0]
+            if valid_explicit_identity
             else None,
-            "local_alignment_length": valid_length_vals[0]
-            if valid_length_vals
+            "explicit_local_length": valid_explicit_length[0]
+            if valid_explicit_length
             else None,
+            "legacy_identity": valid_legacy_identity[0]
+            if valid_legacy_identity
+            else None,
+            "legacy_length": valid_legacy_length[0]
+            if valid_legacy_length
+            else None,
+            "local_alignment_identity": (
+                valid_explicit_identity[0]
+                if valid_explicit_identity
+                else valid_legacy_identity[0]
+                if valid_legacy_identity
+                else None
+            ),
+            "local_alignment_length": (
+                valid_explicit_length[0]
+                if valid_explicit_length
+                else valid_legacy_length[0]
+                if valid_legacy_length
+                else None
+            ),
             "fident": float(fident) if _is_finite_number(fident) else None,
             "qcov": float(qcov) if _is_finite_number(qcov) else None,
             "tcov": float(tcov) if _is_finite_number(tcov) else None,
         },
         "thresholds": {
-            "local_identity_min": LOCAL_FIDENT_MIN,
+            "local_identity_min": LOCAL_DOMAIN_IDENTITY_MIN,
             "local_alnlen_min": LOCAL_ALNLEN_MIN,
+            "legacy_local_identity_min": LOCAL_FIDENT_MIN,
             "fident_min": MMSEQS2_FIDENT_MIN,
             "min_coverage_min": MMSEQS2_COVERAGE_MIN,
         },
-        "metric_evidence_present": ch3_local_complete,
+        "metric_evidence_present": ch3_evidence_complete,
+        "evidence_source": ch3_evidence_source,
+        "explicit_local_evidence_present": explicit_complete,
+        "legacy_local_evidence_present": legacy_complete,
         "no_hit": ch3_nohit["valid_true"],
         "no_hit_supplied": ch3_nohit["supplied"],
         "evidence_missing": "channel_3_evidence_missing_fail_closed" in ch3_codes,

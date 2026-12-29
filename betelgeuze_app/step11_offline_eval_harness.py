@@ -610,7 +610,7 @@ _LEAKAGE_METRIC_GROUPS: dict[str, tuple[str, ...]] = {
     "A": ("A", "a", "aligned_length_a", "paired_global_A"),
     "B": ("B", "b", "aligned_length_b", "paired_global_B"),
     "I": ("I", "i", "identical_residues", "paired_global_I"),
-    "local_identity": (
+    "explicit_local_identity": (
         "local_alignment_identity",
         "local_alignment_fident",
         "local_domain_identity",
@@ -622,12 +622,8 @@ _LEAKAGE_METRIC_GROUPS: dict[str, tuple[str, ...]] = {
         "local_domain_sequence_identity",
         "local_identity",
         "local_high_identity_fident",
-        "fident",
-        "mmseqs2_fident",
-        "identity",
-        "sequence_identity",
     ),
-    "local_length": (
+    "explicit_local_length": (
         "local_alignment_length",
         "local_domain_length",
         "local_alignment_alnlen",
@@ -635,11 +631,19 @@ _LEAKAGE_METRIC_GROUPS: dict[str, tuple[str, ...]] = {
         "local_alnlen",
         "local_length",
         "local_alignment_len",
-        "alignment_len",
         "aln_length",
         "local_high_identity_alnlen",
+    ),
+    "legacy_local_identity": (
+        "fident",
+        "mmseqs2_fident",
+        "identity",
+        "sequence_identity",
+    ),
+    "legacy_local_length": (
         "alnlen",
         "alignment_length",
+        "alignment_len",
         "length",
     ),
     "mmseqs2_qcov": (
@@ -704,8 +708,10 @@ _LEAKAGE_METRIC_GROUP_CHANNEL: dict[str, int] = {
     "A": 2,
     "B": 2,
     "I": 2,
-    "local_identity": 3,
-    "local_length": 3,
+    "explicit_local_identity": 3,
+    "explicit_local_length": 3,
+    "legacy_local_identity": 3,
+    "legacy_local_length": 3,
     "mmseqs2_qcov": 3,
     "mmseqs2_tcov": 3,
     "pocket_similarity": 4,
@@ -1293,6 +1299,14 @@ def run_path_a_expansion_preflight(
             "or carry new-node metadata absent/conflicting with audited records"
         )
 
+    frozen_floor_violation = not (
+        type(target_clusters) is int
+        and target_clusters >= expansion_audit.TARGET_CLUSTERS
+        and type(required_additional_clusters) is int
+        and required_additional_clusters
+        >= expansion_audit.REQUIRED_ADDITIONAL_CLUSTERS
+    )
+
     reclustering_result: dict[str, Any]
     reclustering_error: str | None = None
     try:
@@ -1312,12 +1326,52 @@ def run_path_a_expansion_preflight(
             "lock1_sealing_allowed": False,
         }
         reclustering_error = f"{type(exc).__name__}: {exc}"
+    if isinstance(reclustering_result, dict) and "total_joint_clusters" not in reclustering_result:
+        reclustering_result["total_joint_clusters"] = reclustering_result.get(
+            "joint_total_clusters"
+        )
+    if frozen_floor_violation:
+        reclustering_result["meets_target_150"] = False
+        reclustering_result["meets_required_additional_49"] = False
+        reclustering_result["frozen_path_a_floor_violated"] = True
+        reclustering_result["frozen_target_clusters_required"] = (
+            expansion_audit.TARGET_CLUSTERS
+        )
+        reclustering_result["frozen_required_additional_clusters_required"] = (
+            expansion_audit.REQUIRED_ADDITIONAL_CLUSTERS
+        )
+        failure_codes.append("FROZEN_PATH_A_FLOOR_VIOLATED")
+        failure_reasons.append(
+            "target_clusters must be an exact int >= 150 and "
+            "required_additional_clusters must be an exact int >= 49 "
+            "(frozen Path-A floor)"
+        )
+    joint_total_values = [
+        reclustering_result.get(key)
+        for key in ("joint_total_clusters", "total_joint_clusters")
+        if key in reclustering_result
+    ]
+    joint_total_floor_ok = bool(joint_total_values) and all(
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and value >= expansion_audit.TARGET_CLUSTERS
+        for value in joint_total_values
+    )
+    net_new_value = reclustering_result.get("net_new_clusters", 0)
+    net_new_floor_ok = bool(
+        isinstance(net_new_value, (int, float))
+        and not isinstance(net_new_value, bool)
+        and net_new_value >= expansion_audit.REQUIRED_ADDITIONAL_CLUSTERS
+    )
     reclustering_ok = bool(
         reclustering_error is None
+        and not frozen_floor_violation
         and reclustering_result.get("meets_target_150") is True
         and reclustering_result.get("net_new_clusters", 0)
         >= required_additional_clusters
         and reclustering_result.get("meets_required_additional_49") is True
+        and joint_total_floor_ok
+        and net_new_floor_ok
         and reclustering_result.get("lock1_sealing_allowed") is False
         and reclustering_result.get("meeting_150_alone_sufficient_for_sealing") is False
     )

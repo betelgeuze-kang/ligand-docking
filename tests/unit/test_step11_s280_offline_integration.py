@@ -2445,6 +2445,108 @@ def test_s292_astra_01_pdb_identifier_normalization_fails_preflight():
     assert "W3_GEOMETRY_INTAKE_FAILED" in result2["failure_codes"]
 
 
+def test_pr664_codex13_local_domain_and_legacy_channel3_groups_separate():
+    kwargs = _preflight_kwargs()
+    eligibility_rows = copy.deepcopy(kwargs["eligibility_candidates"])
+    leakage_rows = copy.deepcopy(kwargs["leakage_candidates"])
+    for rows in (eligibility_rows, leakage_rows):
+        for row in rows:
+            row["local_alignment_identity"] = 0.20
+            row["local_alignment_length"] = 20
+            row["fident"] = 0.10
+            row["alnlen"] = 10
+    kwargs["eligibility_candidates"] = eligibility_rows
+    kwargs["leakage_candidates"] = leakage_rows
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is True
+    assert result["status"] == "PASS"
+    assert result["leakage"]["all_accepted"] is True
+    assert result["candidate_audit_binding"]["ok"] is True
+    assert result["failure_codes"] == []
+    channel_3 = result["leakage"]["results"][0]["channels"][
+        "channel_3_local_domain_alignment"
+    ]
+    assert channel_3["triggered"] is False
+    assert "channel_3_conflicting_duplicate_metric_fail_closed" not in channel_3[
+        "failure_codes"
+    ]
+
+    # Intra-group explicit local identity conflict still fails closed.
+    conflict_kwargs = _preflight_kwargs()
+    conflict_rows = copy.deepcopy(conflict_kwargs["leakage_candidates"])
+    for row in conflict_rows:
+        row["local_alignment_identity"] = 0.20
+        row["local_alignment_length"] = 20
+        row["local_domain_identity"] = 0.35
+        row["fident"] = 0.10
+        row["alnlen"] = 10
+    conflict_kwargs["leakage_candidates"] = conflict_rows
+    conflict_result = harness.run_path_a_expansion_preflight(**conflict_kwargs)
+    assert conflict_result["passed"] is False
+    assert conflict_result["leakage"]["all_accepted"] is False
+    conflict_codes = conflict_result["leakage"]["results"][0][
+        "failure_codes"
+    ]
+    assert (
+        "channel_3_conflicting_duplicate_metric_fail_closed"
+        in conflict_codes
+    )
+    assert conflict_result["candidate_audit_binding"]["ok"] is False
+
+    # Explicit local-domain threshold breach still fails closed.
+    threshold_kwargs = _preflight_kwargs()
+    threshold_rows = copy.deepcopy(threshold_kwargs["leakage_candidates"])
+    for row in threshold_rows:
+        row["local_alignment_identity"] = 0.50
+        row["local_alignment_length"] = 60
+        row["fident"] = 0.10
+        row["alnlen"] = 10
+    threshold_kwargs["leakage_candidates"] = threshold_rows
+    threshold_result = harness.run_path_a_expansion_preflight(**threshold_kwargs)
+    assert threshold_result["passed"] is False
+    assert threshold_result["leakage"]["all_accepted"] is False
+    threshold_codes = threshold_result["leakage"]["results"][0][
+        "failure_codes"
+    ]
+    assert (
+        "local_domain_alignment_leakage_ge_threshold" in threshold_codes
+    )
+    assert threshold_result["candidate_audit_binding"]["ok"] is False
+
+
+def test_pr664_codex14_frozen_path_a_floor_violations_fail_closed():
+    # target_clusters=149 with 149 joint clusters must fail closed.
+    kwargs = _preflight_kwargs()
+    kwargs["existing_clusters"] = kwargs["existing_clusters"][:-1]
+    kwargs["target_clusters"] = 149
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert result["joint_reclustering"]["total_joint_clusters"] == 149
+    assert result["joint_reclustering"]["meets_target_150"] is False
+    assert "FROZEN_PATH_A_FLOOR_VIOLATED" in result["failure_codes"]
+    assert result["joint_reclustering_ok"] is False
+
+    # required_additional_clusters=48 must fail closed.
+    kwargs2 = _preflight_kwargs()
+    kwargs2["required_additional_clusters"] = 48
+    result2 = harness.run_path_a_expansion_preflight(**kwargs2)
+    assert result2["passed"] is False
+    assert result2["status"] == "FAIL_CLOSED"
+    assert result2["joint_reclustering"]["meets_required_additional_49"] is False
+    assert "FROZEN_PATH_A_FLOOR_VIOLATED" in result2["failure_codes"]
+    assert result2["joint_reclustering_ok"] is False
+
+    # bool/non-int floor parameters must also fail closed.
+    for bad_target, bad_required in ((True, 49), (150.0, 49), (150, True)):
+        bad_kwargs = _preflight_kwargs()
+        bad_kwargs["target_clusters"] = bad_target
+        bad_kwargs["required_additional_clusters"] = bad_required
+        bad_result = harness.run_path_a_expansion_preflight(**bad_kwargs)
+        assert bad_result["passed"] is False
+        assert "FROZEN_PATH_A_FLOOR_VIOLATED" in bad_result["failure_codes"]
+
+
 def test_stage28_hygiene_stdlib_only_no_local_home_paths_no_trailing_whitespace():
     home_token = "/home/" + "betelgeuze"
     for rel in NEW_STAGE28_FILES:
