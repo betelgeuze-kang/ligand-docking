@@ -17,18 +17,20 @@ const REC_FLAG_METAL: u8 = 1 << 3;
 const REC_FLAG_BINDING_WATER: u8 = 1 << 4;
 const MAX_CSR_GRID_CELLS: usize = 4_000_000;
 
-// Wave 10B metal_coordination v2 (opt-in, uncalibrated geometric diagnostic):
-// smooth C1 coordination window optimum 1.95-2.45 A, decay to 0 at 2.80 A,
-// steep repulsive inner wall below 1.75 A, directional acute-angle penalty,
-// per-metal attractive cap -2.0 kcal/mol and total complex floor -3.0 kcal/mol.
-const METAL_V2_DEPTH: f64 = 1.8;
+// Wave 10B / Step 12 Phase 5 metal_coordination v3 (opt-in, uncalibrated
+// geometric diagnostic): smooth C1 coordination window optimum 1.95-2.45 A,
+// decay to 0 at 2.80 A, steep repulsive inner wall below 1.75 A, directional
+// acute-angle penalty, per-metal attractive cap -2.5 kcal/mol and total
+// complex floor -3.0 kcal/mol (depth 1.5 kcal/mol reduces double-tanh
+// saturation on multi-metal sites while preserving single-donor bounds).
+const METAL_V2_DEPTH: f64 = 1.5;
 const METAL_V2_OPT_LO: f64 = 1.95;
 const METAL_V2_OPT_HI: f64 = 2.45;
 const METAL_V2_CUTOFF: f64 = 2.80;
 const METAL_V2_INNER: f64 = 1.75;
 const METAL_V2_WALL_FLOOR: f64 = 1.20;
 const METAL_V2_WALL_DEPTH: f64 = 12.0;
-const METAL_V2_CAP_PER_METAL: f64 = 2.0;
+const METAL_V2_CAP_PER_METAL: f64 = 2.5;
 const METAL_V2_CAP_TOTAL: f64 = 3.0;
 const METAL_V2_DIR_COS_START: f64 = 0.0;
 const METAL_V2_DIR_COS_END: f64 = 0.8;
@@ -777,6 +779,11 @@ fn compute_receptor_grid_fingerprint(
             metal_coordination as u8,
             keep_binding_waters as u8,
         ]);
+        if metal_coordination {
+            hasher.update(METAL_V2_DEPTH.to_bits().to_le_bytes());
+            hasher.update(METAL_V2_CAP_PER_METAL.to_bits().to_le_bytes());
+            hasher.update(METAL_V2_CAP_TOTAL.to_bits().to_le_bytes());
+        }
     }
     if !flex_residues.is_empty() {
         hasher.update(b"betelgeuze.scorer_v2.flex_sidechains/v1 ");

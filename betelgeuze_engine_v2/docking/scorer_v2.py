@@ -101,19 +101,21 @@ METAL_COORDINATION_REP_DEPTH_KCAL = 12.0
 METAL_COORDINATION_CUTOFF_ON_ANGSTROM = 4.0
 METAL_COORDINATION_CUTOFF_OFF_ANGSTROM = 5.0
 
-# Wave 10B metal_coordination v2 exact-scorer constants (mirrors
-# rust_engine_v2/src/scorer_v2.rs METAL_V2_*).  The legacy radial helper
-# above remains unchanged for backward compatibility with Wave 9/10A direct
-# helper tests; exact scoring uses the capped + directional v2 path below and
-# the Rust affinity grid uses the v2 radial scalar (depth/window/wall) only.
-METAL_COORDINATION_V2_DEPTH_KCAL = 1.8
+# Wave 10B / Step 12 Phase 5 metal_coordination v3 exact-scorer constants
+# (mirrors rust_engine_v2/src/scorer_v2.rs METAL_V2_*).  The legacy radial
+# helper above remains unchanged for backward compatibility with Wave 9/10A
+# direct helper tests; exact scoring uses the capped + directional path below
+# and the Rust affinity grid uses the radial scalar (depth/window/wall) only.
+# Depth 1.50 / per-metal cap 2.50 / total cap 3.00 preserves single-donor
+# energetics while reducing double-tanh saturation on multi-metal complexes.
+METAL_COORDINATION_V2_DEPTH_KCAL = 1.5
 METAL_COORDINATION_V2_OPT_LO_ANGSTROM = 1.95
 METAL_COORDINATION_V2_OPT_HI_ANGSTROM = 2.45
 METAL_COORDINATION_V2_CUTOFF_ANGSTROM = 2.80
 METAL_COORDINATION_V2_INNER_ANGSTROM = 1.75
 METAL_COORDINATION_V2_WALL_FLOOR_ANGSTROM = 1.20
 METAL_COORDINATION_V2_WALL_DEPTH_KCAL = 12.0
-METAL_COORDINATION_V2_CAP_PER_METAL_KCAL = 2.0
+METAL_COORDINATION_V2_CAP_PER_METAL_KCAL = 2.5
 METAL_COORDINATION_V2_CAP_TOTAL_KCAL = 3.0
 METAL_COORDINATION_V2_DIR_COS_START = 0.0
 METAL_COORDINATION_V2_DIR_COS_END = 0.8
@@ -802,7 +804,24 @@ def _ligand_is_metal_coordinating(
     if elem == "O":
         return bool(formal_charge <= 0)
     if elem == "S":
-        return bool(formal_charge < 0 or is_acceptor)
+        if formal_charge > 0:
+            return False
+        heavy_neighbors = [
+            nb
+            for nb in adjacency[atom_index]
+            if str(ligand.atoms[int(nb)].element).upper()
+            not in _HYDROGEN_ELEMENTS
+        ]
+        # Exclude oxidized/hypervalent sulfur (sulfoxide/sulfone/sulfonamide,
+        # >=3 heavy neighbors) even if double-bonded S=O triggered is_acceptor.
+        if len(heavy_neighbors) >= 3:
+            return False
+        if formal_charge < 0 or is_acceptor:
+            return True
+        # Treat explicit neutral thiols (R-SH / H2S) as potential
+        # metal-coordinating sulfur donors without changing their assigned
+        # protonation state; excludes thioethers/disulfides (2 heavy, 0 H).
+        return bool(len(heavy_neighbors) <= 1 and len(attached_h) >= 1)
     if elem == "N":
         if formal_charge > 0:
             return False
