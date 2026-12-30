@@ -48,9 +48,15 @@ constexpr double kRSafeEps = 1.0e-12;
 constexpr double kKBtKcal = 1.2;
 constexpr double kBoxWallWeight = 1.0;
 constexpr double kPauliCellSize = 3.2;
-constexpr double kPauliNbrCellSize = 1.5;
-constexpr double kPauliNbrRadius = 3.2;
+[[maybe_unused]] constexpr double kPauliNbrCellSize = 1.5;
+[[maybe_unused]] constexpr double kPauliNbrRadius = 3.2;
 constexpr uint32_t kMaxLocalArchive = BG_HIP_ILS_MAX_LOCAL_ARCHIVE;
+constexpr double kLowRotorConcertedProb = 0.25;
+constexpr double kLowRotorFineLocalProb = 0.15;
+constexpr double kLowRotorConcertedTranslation = 1.2;
+constexpr double kLowRotorFineLocalTranslation = 0.5;
+constexpr double kLowRotorConcertedMaxAngle = 0.8;
+constexpr double kLowRotorFineLocalMaxAngle = 0.35;
 
 struct DeviceFailure {
   uint32_t code;
@@ -1105,7 +1111,7 @@ __device__ inline void apply_tangent_step_device(
   }
 }
 
-__device__ inline double bfgs_minimize_device(
+[[maybe_unused]] __device__ inline double bfgs_minimize_device(
     const IlsKernelArgs &a,
     const LigandView &lv,
     const WalkerWorkspace &ws,
@@ -1302,6 +1308,61 @@ __device__ inline void mutate_state_device(
     cand[7 + k] = rng.uniform(-kPi, kPi);
     return;
   }
+  if (n_rot < 6) {
+    const double low_rotor_draw = rng.next_f64();
+    if (low_rotor_draw < kLowRotorConcertedProb) {
+      for (int ax = 0; ax < 3; ++ax) {
+        double v = cand[ax] + rng.uniform(
+            -kLowRotorConcertedTranslation, kLowRotorConcertedTranslation);
+        const double lo = lv.box_center[ax] - lv.box_half[ax];
+        const double hi = lv.box_center[ax] + lv.box_half[ax];
+        if (v < lo) v = lo;
+        if (v > hi) v = hi;
+        cand[ax] = v;
+      }
+      double max_ang = kLowRotorConcertedTranslation /
+          (gyration_radius > 1.0 ? gyration_radius : 1.0);
+      if (max_ang > kLowRotorConcertedMaxAngle) {
+        max_ang = kLowRotorConcertedMaxAngle;
+      }
+      double axis[3];
+      rng.random_unit_vec3(axis);
+      const double angle = rng.uniform(-max_ang, max_ang);
+      const double domega[3] = {axis[0] * angle, axis[1] * angle, axis[2] * angle};
+      double qexp[4], qm[4], qn[4];
+      quat_exp(domega, qexp);
+      quat_mul(qexp, cand + 3, qm);
+      quat_normalize(qm, qn);
+      cand[3] = qn[0]; cand[4] = qn[1]; cand[5] = qn[2]; cand[6] = qn[3];
+      return;
+    } else if (low_rotor_draw <
+               kLowRotorConcertedProb + kLowRotorFineLocalProb) {
+      for (int ax = 0; ax < 3; ++ax) {
+        double v = cand[ax] + rng.uniform(
+            -kLowRotorFineLocalTranslation, kLowRotorFineLocalTranslation);
+        const double lo = lv.box_center[ax] - lv.box_half[ax];
+        const double hi = lv.box_center[ax] + lv.box_half[ax];
+        if (v < lo) v = lo;
+        if (v > hi) v = hi;
+        cand[ax] = v;
+      }
+      double max_ang = kLowRotorFineLocalTranslation /
+          (gyration_radius > 1.0 ? gyration_radius : 1.0);
+      if (max_ang > kLowRotorFineLocalMaxAngle) {
+        max_ang = kLowRotorFineLocalMaxAngle;
+      }
+      double axis[3];
+      rng.random_unit_vec3(axis);
+      const double angle = rng.uniform(-max_ang, max_ang);
+      const double domega[3] = {axis[0] * angle, axis[1] * angle, axis[2] * angle};
+      double qexp[4], qm[4], qn[4];
+      quat_exp(domega, qexp);
+      quat_mul(qexp, cand + 3, qm);
+      quat_normalize(qm, qn);
+      cand[3] = qn[0]; cand[4] = qn[1]; cand[5] = qn[2]; cand[6] = qn[3];
+      return;
+    }
+  }
   const uint32_t n_groups = 2u + n_rot;
   const uint32_t choice = rng.uniform_usize(n_groups);
   if (choice == 0u) {
@@ -1348,7 +1409,7 @@ __device__ inline double heavy_rmsd_local(
   return sqrt(sum2 / (double)denom);
 }
 
-__device__ inline void insert_archive_device(
+[[maybe_unused]] __device__ inline void insert_archive_device(
     const IlsKernelArgs &a,
     const LigandView &lv,
     const WalkerWorkspace &ws,
@@ -1549,7 +1610,6 @@ __global__ void grid_fill_kernel(
       const uint32_t rt = rec_type[ai];
       const float *tbl_base = radial + ((size_t)rt * (size_t)n_lt + (size_t)lt_base) * (size_t)n_bins;
       const double *ry_p = rec_y + ai;
-      #pragma unroll
       for (int r = 0; r < 8; ++r) {
         if (r >= (int)n_rows) break;
         const int iy = (int)y0 + r;
@@ -1566,7 +1626,6 @@ __global__ void grid_fill_kernel(
         if (bin > max_bin) bin = max_bin;
         if (bin < 0) bin = 0;
         const float frac = pos - (float)bin;
-        #pragma unroll
         for (int c = 0; c < 8; ++c) {
           if (c >= (int)chunk) break;
           const float *tbl = tbl_base + (size_t)c * (size_t)n_bins;
@@ -1576,12 +1635,10 @@ __global__ void grid_fill_kernel(
         }
       }
     }
-    #pragma unroll
     for (int c = 0; c < 8; ++c) {
       if (c >= (int)chunk) break;
       float *channel = channels + (size_t)(lt_base + (uint32_t)c) * channel_stride +
                        (size_t)iz * (size_t)ny * (size_t)nx;
-      #pragma unroll
       for (int r = 0; r < 8; ++r) {
         if (r >= (int)n_rows) break;
         float v = acc[r][c];

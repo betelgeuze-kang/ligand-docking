@@ -1070,7 +1070,7 @@ def _grid_session_for_prepared(
     return grid, False
 
 
-_GRID_CACHE: "OrderedDict[bytes, HipReceptorGridSession]" = {}
+_GRID_CACHE: "OrderedDict[bytes, HipReceptorGridSession]" = OrderedDict()
 
 
 def clear_grid_cache() -> None:
@@ -1091,8 +1091,8 @@ def _import_native() -> Any:
     return native
 
 
-def _effective_exhaustiveness(requested: int, mc_steps: int, n_rot: int) -> int:
-    if mc_steps == 0 and requested >= 12 and n_rot >= 6:
+def _effective_exhaustiveness(requested: int, mc_steps: int, n_rot: int = 0) -> int:
+    if mc_steps == 0 and requested >= 12:
         return max(requested, 24)
     return requested
 
@@ -1101,13 +1101,13 @@ def _effective_mc_steps(mc_steps: int, n_rot: int, n_heavy: int) -> int:
     if mc_steps > 0:
         return mc_steps
     if n_rot <= 2:
-        v = 160 + 25 * n_rot + 2 * n_heavy
-        return max(160, min(320, v))
+        v = 420 + 45 * n_rot + 4 * n_heavy
+        return max(420, min(680, v))
     if n_rot <= 5:
-        v = 220 + 50 * n_rot + 3 * n_heavy
-        return max(320, min(700, v))
-    v = 300 + 85 * n_rot + 4 * n_heavy
-    return max(800, min(1500, v))
+        v = 500 + 65 * n_rot + 5 * n_heavy
+        return max(580, min(960, v))
+    v = 560 + 95 * n_rot + 5 * n_heavy
+    return max(900, min(1800, v))
 
 
 def _parse_guided_seed_list(seeds: Any, label: str) -> list[list[float]]:
