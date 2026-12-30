@@ -739,6 +739,7 @@ struct TraceEvent {
     archive_size: Option<usize>,
     eviction: Option<Eviction>,
     rejection_reason: Option<String>,
+    move_type: Option<&'static str>,
     coords: Vec<[f64; 3]>,
 }
 
@@ -831,14 +832,64 @@ fn random_initial_state(
     }
 }
 
-/// Vina-style single-group mutation operator with optional concerted move for high-rotor ligands.
-fn mutate_state(
+const LOW_ROTOR_CONCERTED_PROB: f64 = 0.25;
+const LOW_ROTOR_FINE_LOCAL_PROB: f64 = 0.15;
+const LOW_ROTOR_CONCERTED_TRANSLATION: f64 = 1.2;
+const LOW_ROTOR_FINE_LOCAL_TRANSLATION: f64 = 0.5;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum MoveKind {
+    Concerted,
+    FineLocal,
+    SingleGroup,
+}
+
+impl MoveKind {
+    #[inline]
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Concerted => "concerted",
+            Self::FineLocal => "fine_local",
+            Self::SingleGroup => "single_group",
+        }
+    }
+}
+
+/// Adaptive ILS budget helpers used by `run_rust_ils_docking` when `mc_steps == 0`.
+/// Explicit positive `mc_steps` remain authoritative; small `exhaustiveness < 12`
+/// does not auto-bump to 24 so unit-test fixtures stay fast.
+fn effective_exhaustiveness_for(exhaustiveness: usize, mc_steps: usize) -> usize {
+    if mc_steps == 0 && exhaustiveness >= 12 {
+        exhaustiveness.max(24)
+    } else {
+        exhaustiveness
+    }
+}
+
+fn effective_mc_steps_for(mc_steps: usize, n_rot: usize, n_heavy: usize) -> usize {
+    if mc_steps > 0 {
+        return mc_steps;
+    }
+    if n_rot <= 2 {
+        (420 + 45 * n_rot + 4 * n_heavy).clamp(420, 680)
+    } else if n_rot <= 5 {
+        (500 + 65 * n_rot + 5 * n_heavy).clamp(580, 960)
+    } else {
+        (560 + 95 * n_rot + 5 * n_heavy).clamp(900, 1800)
+    }
+}
+
+/// Vina-style mutation operator. Rigid/low-rotor ligands receive deterministic
+/// concerted (~25%) and fine-local (~15%) translation+rotation moves so walkers
+/// can navigate tight pockets without single-axis wall clashes. High-rotor
+/// ligands retain the existing concerted trans+rot+torsion branch.
+fn mutate_state_labeled(
     state: &TorsionState,
     rng: &mut SplitMix64,
     box_center: [f64; 3],
     box_half: [f64; 3],
     gyration_radius: f64,
-) -> TorsionState {
+) -> (TorsionState, MoveKind) {
     let mut cand = state.clone();
     let n_rot = state.torsions.len();
 
@@ -857,7 +908,51 @@ fn mutate_state(
         cand.quaternion = quat_normalize(quat_mul(quat_exp(domega), cand.quaternion));
         let k = rng.uniform_usize(n_rot);
         cand.torsions[k] = rng.uniform(-PI, PI);
-        return cand;
+        return (cand, MoveKind::Concerted);
+    }
+
+    if n_rot < 6 {
+        let low_rotor_draw = rng.next_f64();
+        if low_rotor_draw < LOW_ROTOR_CONCERTED_PROB {
+            // Coordinated translation + rotation: crosses cleft bottlenecks
+            // without a single large rotation slamming into pocket walls.
+            for ax in 0..3 {
+                let lo = box_center[ax] - box_half[ax];
+                let hi = box_center[ax] + box_half[ax];
+                cand.translation[ax] = (cand.translation[ax]
+                    + rng.uniform(
+                        -LOW_ROTOR_CONCERTED_TRANSLATION,
+                        LOW_ROTOR_CONCERTED_TRANSLATION,
+                    ))
+                .clamp(lo, hi);
+            }
+            let max_ang =
+                (LOW_ROTOR_CONCERTED_TRANSLATION / gyration_radius.max(1.0)).min(0.8);
+            let axis = rng.random_unit_vec3();
+            let angle = rng.uniform(-max_ang, max_ang);
+            let domega = [axis[0] * angle, axis[1] * angle, axis[2] * angle];
+            cand.quaternion = quat_normalize(quat_mul(quat_exp(domega), cand.quaternion));
+            return (cand, MoveKind::Concerted);
+        } else if low_rotor_draw < LOW_ROTOR_CONCERTED_PROB + LOW_ROTOR_FINE_LOCAL_PROB {
+            // Fine local exploration around a tight-pocket basin.
+            for ax in 0..3 {
+                let lo = box_center[ax] - box_half[ax];
+                let hi = box_center[ax] + box_half[ax];
+                cand.translation[ax] = (cand.translation[ax]
+                    + rng.uniform(
+                        -LOW_ROTOR_FINE_LOCAL_TRANSLATION,
+                        LOW_ROTOR_FINE_LOCAL_TRANSLATION,
+                    ))
+                .clamp(lo, hi);
+            }
+            let max_ang =
+                (LOW_ROTOR_FINE_LOCAL_TRANSLATION / gyration_radius.max(1.0)).min(0.35);
+            let axis = rng.random_unit_vec3();
+            let angle = rng.uniform(-max_ang, max_ang);
+            let domega = [axis[0] * angle, axis[1] * angle, axis[2] * angle];
+            cand.quaternion = quat_normalize(quat_mul(quat_exp(domega), cand.quaternion));
+            return (cand, MoveKind::FineLocal);
+        }
     }
 
     let n_groups = 2 + n_rot;
@@ -882,7 +977,17 @@ fn mutate_state(
         let k = choice - 2;
         cand.torsions[k] = rng.uniform(-PI, PI);
     }
-    cand
+    (cand, MoveKind::SingleGroup)
+}
+
+fn mutate_state(
+    state: &TorsionState,
+    rng: &mut SplitMix64,
+    box_center: [f64; 3],
+    box_half: [f64; 3],
+    gyration_radius: f64,
+) -> TorsionState {
+    mutate_state_labeled(state, rng, box_center, box_half, gyration_radius).0
 }
 
 struct PolishedPose {
@@ -1383,6 +1488,7 @@ fn trace_event_pydict<'py>(py: Python<'py>, event: &TraceEvent) -> PyResult<&'py
     d.set_item("evicted_candidate_id", event.eviction.map(Eviction::candidate_id))?;
     d.set_item("eviction_reason", event.eviction.map(|v| v.reason))?;
     d.set_item("rejection_reason", &event.rejection_reason)?;
+    d.set_item("move_type", event.move_type)?;
     let mut flat = Vec::with_capacity(event.coords.len() * 3);
     for point in &event.coords {
         flat.extend_from_slice(point);
@@ -1492,24 +1598,8 @@ fn run_rust_ils_docking<'py>(
 
     let n_rot = tree.n_rot;
     let n_heavy = tree.heavy_indices.len();
-    let effective_exhaustiveness = if mc_steps == 0 && exhaustiveness >= 12 {
-        if n_rot >= 6 {
-            exhaustiveness.max(24)
-        } else {
-            exhaustiveness
-        }
-    } else {
-        exhaustiveness
-    };
-    let effective_mc_steps = if mc_steps > 0 {
-        mc_steps
-    } else if n_rot <= 2 {
-        (160 + 25 * n_rot + 2 * n_heavy).clamp(160, 320)
-    } else if n_rot <= 5 {
-        (220 + 50 * n_rot + 3 * n_heavy).clamp(320, 700)
-    } else {
-        (300 + 85 * n_rot + 4 * n_heavy).clamp(800, 1500)
-    };
+    let effective_exhaustiveness = effective_exhaustiveness_for(exhaustiveness, mc_steps);
+    let effective_mc_steps = effective_mc_steps_for(mc_steps, n_rot, n_heavy);
     let effective_n_polish = n_polish.max(1);
     let local_archive_cap = 20usize;
     let trace_limit = trace_max_events.max(1);
@@ -1655,6 +1745,7 @@ fn run_rust_ils_docking<'py>(
                                 "rejected_capacity" => Some("archive_capacity".to_string()),
                                 _ => None,
                             },
+                            move_type: None,
                             coords: scratch.coords.clone(),
                         };
                         if worker_trace.len() < per_worker_trace_cap {
@@ -1668,7 +1759,7 @@ fn run_rust_ils_docking<'py>(
                     for step in 1..=effective_mc_steps {
                         let step_rng_state = rng.state;
                         let parent_step = current_step;
-                        let trial = mutate_state(
+                        let (trial, move_kind) = mutate_state_labeled(
                             &curr_state,
                             &mut rng,
                             scorer_ctx.box_center,
@@ -1753,6 +1844,7 @@ fn run_rust_ils_docking<'py>(
                                         _ => None,
                                     }
                                 },
+                                move_type: Some(move_kind.as_str()),
                                 coords: opt_coords.unwrap_or_default(),
                             };
                             worker_trace.push(trial_event);
@@ -1846,6 +1938,7 @@ fn run_rust_ils_docking<'py>(
                     } else {
                         Some("not_selected_after_rmsd_clustering".to_string())
                     },
+                    move_type: None,
                     coords: entry.coords.clone(),
                 });
             }
@@ -1922,6 +2015,7 @@ fn run_rust_ils_docking<'py>(
                     eviction: None,
                     archive_size: None,
                     rejection_reason: None,
+                    move_type: None,
                     coords: pose.coords.clone(),
                 });
             }
@@ -3079,6 +3173,95 @@ mod stage_trace_tests {
             let (action, victim) = insert_archive(&mut archive, entry(10, x, 5.0), &[0], 1.0, 2);
             assert_eq!(action, expected);
             assert!(victim.is_none());
+        }
+    }
+}
+
+#[cfg(test)]
+mod step12_t1_tests {
+    use super::*;
+
+    fn state_bits(state: &TorsionState) -> Vec<u64> {
+        let mut out = Vec::with_capacity(6 + state.torsions.len());
+        out.extend(state.translation.iter().map(|v| v.to_bits()));
+        out.extend(state.quaternion.iter().map(|v| v.to_bits()));
+        out.extend(state.torsions.iter().map(|v| v.to_bits()));
+        out
+    }
+
+    #[test]
+    fn adaptive_exhaustiveness_and_mc_schedule_rules() {
+        assert_eq!(effective_exhaustiveness_for(4, 0), 4);
+        assert_eq!(effective_exhaustiveness_for(11, 0), 11);
+        assert_eq!(effective_exhaustiveness_for(12, 0), 24);
+        assert_eq!(effective_exhaustiveness_for(16, 0), 24);
+        assert_eq!(effective_exhaustiveness_for(16, 40), 16);
+        assert_eq!(effective_exhaustiveness_for(32, 0), 32);
+
+        assert_eq!(effective_mc_steps_for(40, 0, 9), 40);
+        assert_eq!(effective_mc_steps_for(0, 0, 9), 456);
+        assert_eq!(effective_mc_steps_for(0, 2, 9), 546);
+        assert_eq!(effective_mc_steps_for(0, 3, 9), 740);
+        assert_eq!(effective_mc_steps_for(0, 5, 9), 870);
+        assert_eq!(effective_mc_steps_for(0, 6, 9), 1175);
+        assert_eq!(effective_mc_steps_for(0, 10, 20), 1610);
+        assert_eq!(effective_mc_steps_for(0, 0, 0), 420);
+        assert_eq!(effective_mc_steps_for(0, 5, 100), 960);
+        assert_eq!(effective_mc_steps_for(0, 10, 200), 1800);
+    }
+
+    #[test]
+    fn low_rotor_concerted_and_fine_local_moves_are_deterministic_and_present() {
+        let center = [0.0; 3];
+        let half = [50.0; 3];
+        let gyration_radius = 2.0;
+        let init = TorsionState {
+            translation: [0.0; 3],
+            quaternion: [1.0, 0.0, 0.0, 0.0],
+            torsions: vec![0.0, 0.0, 0.0],
+        };
+        let seed = 0x0123_4567_89ab_cdefu64;
+        let mut rng = SplitMix64::new(seed);
+        let mut concerted = 0usize;
+        let mut fine_local = 0usize;
+        let mut single_group = 0usize;
+        let mut sequence: Vec<Vec<u64>> = Vec::new();
+        for index in 0..4000 {
+            let (cand, kind) = mutate_state_labeled(&init, &mut rng, center, half, gyration_radius);
+            match kind {
+                MoveKind::Concerted => {
+                    concerted += 1;
+                    assert_ne!(cand.translation, init.translation);
+                    assert_ne!(cand.quaternion, init.quaternion);
+                    assert!(cand.quaternion.iter().map(|v| v * v).sum::<f64>() > 0.999999);
+                    assert_eq!(cand.torsions, init.torsions);
+                }
+                MoveKind::FineLocal => {
+                    fine_local += 1;
+                    assert_ne!(cand.translation, init.translation);
+                    assert_ne!(cand.quaternion, init.quaternion);
+                    for ax in 0..3 {
+                        assert!((cand.translation[ax] - init.translation[ax]).abs() <= 0.5 + 1.0e-12);
+                    }
+                    assert_eq!(cand.torsions, init.torsions);
+                }
+                MoveKind::SingleGroup => {
+                    single_group += 1;
+                }
+            }
+            if index < 64 {
+                sequence.push(state_bits(&cand));
+            }
+        }
+        assert_eq!(concerted + fine_local + single_group, 4000);
+        assert!(concerted >= 850 && concerted <= 1150, "concerted={concerted}");
+        assert!(fine_local >= 450 && fine_local <= 750, "fine_local={fine_local}");
+        assert!(single_group >= 2200 && single_group <= 2700, "single={single_group}");
+
+        let mut replay_rng = SplitMix64::new(seed);
+        for expected in sequence.iter() {
+            let (cand, _) = mutate_state_labeled(&init, &mut replay_rng, center, half, gyration_radius);
+            assert_eq!(&state_bits(&cand), expected);
         }
     }
 }

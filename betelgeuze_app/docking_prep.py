@@ -201,16 +201,63 @@ def _updated_system(
     )
 
 
+def _element_is_hydrogen(element: str) -> bool:
+    return str(element).strip().upper() in {"H", "D"}
+
+
+def _bond_inference_metadata(
+    *,
+    bond_source: str,
+    inferred_count: int,
+    bond_count: int,
+    components_before: int,
+    components_after: int,
+) -> dict[str, Any]:
+    return {
+        "method_id": BOND_INFERENCE_METHOD_ID,
+        "bond_source": bond_source,
+        "inferred_bond_count": inferred_count,
+        "bond_count": bond_count,
+        "disconnected_components_before": components_before,
+        "disconnected_components_after": components_after,
+        "chemically_validated": False,
+        "scientifically_validated": False,
+        "claim_safe": False,
+        "description": (
+            "unvalidated covalent-radius distance bond inference for "
+            "PDB-derived ligands; existing bonds are preserved"
+        ),
+    }
+
+
+def _bond_inference_updates(
+    *,
+    bond_source: str,
+    inferred_count: int,
+    bond_count: int,
+) -> dict[str, Any]:
+    return {
+        "bond_inference_method_id": BOND_INFERENCE_METHOD_ID,
+        "bond_source": bond_source,
+        "inferred_bond_count": inferred_count,
+        "bond_count": bond_count,
+        "bond_inference_chemically_validated": False,
+    }
+
+
 def infer_ligand_bonds(
     ligand: AllAtomSystem,
 ) -> tuple[AllAtomSystem, dict[str, Any]]:
     """Return a cloned system with a connected, deterministic bond graph.
 
     Existing bonds are preserved in their original order and keep their bond
-    orders, aromatic flags, stereo markers and metadata.  Missing bonds are
-    added only from covalent-radius distance criteria (or, if needed, one
-    nearest-pair bridge per remaining disconnected component).  Inferred bonds
-    are always plain single bonds and are explicitly marked as inferred.
+    orders, aromatic flags, stereo markers and metadata.  A non-empty existing
+    connected bond graph is returned unchanged without distance fabrication.
+    Missing bonds are added only from covalent-radius distance criteria (or, if
+    needed, one nearest-pair bridge per remaining disconnected component).
+    Inferred bonds are always plain single bonds and are explicitly marked as
+    inferred.  Hydrogen-hydrogen bonds are never inferred, and a hydrogen is
+    never given more than one bond.
     """
 
     if not isinstance(ligand, AllAtomSystem):
@@ -227,22 +274,91 @@ def infer_ligand_bonds(
         _connected_components(ligand.atom_count, tuple(existing_pairs))
     )
 
+    if existing_bonds and components_before == 1:
+        renumbered_existing = tuple(
+            replace(bond, index=index)
+            for index, bond in enumerate(existing_bonds)
+        )
+        metadata = _bond_inference_metadata(
+            bond_source="existing",
+            inferred_count=0,
+            bond_count=len(renumbered_existing),
+            components_before=components_before,
+            components_after=components_before,
+        )
+        updated = _updated_system(
+            ligand,
+            bonds=renumbered_existing,
+            updates=_bond_inference_updates(
+                bond_source="existing",
+                inferred_count=0,
+                bond_count=len(renumbered_existing),
+            ),
+            operation=BOND_INFERENCE_METHOD_ID,
+        )
+        return updated, metadata
+
+    degree = [0] * ligand.atom_count
+    for first, second in existing_pairs:
+        degree[first] += 1
+        degree[second] += 1
+
     inferred_pairs: set[tuple[int, int]] = set()
+    # Heavy-atom pairs follow the original covalent-radius distance rule.
     for first in range(ligand.atom_count):
         first_element = ligand.atoms[first].element
+        if _element_is_hydrogen(first_element):
+            continue
         first_coordinate = coordinates[first]
         for second in range(first + 1, ligand.atom_count):
+            second_element = ligand.atoms[second].element
+            if _element_is_hydrogen(second_element):
+                continue
             pair = (first, second)
             if pair in existing_pairs:
                 continue
             second_coordinate = coordinates[second]
             distance = math.dist(first_coordinate, second_coordinate)
-            threshold = _covalent_threshold(
-                first_element,
-                ligand.atoms[second].element,
-            )
+            threshold = _covalent_threshold(first_element, second_element)
             if _MIN_BOND_DISTANCE_ANGSTROM < distance <= threshold:
                 inferred_pairs.add(pair)
+                degree[first] += 1
+                degree[second] += 1
+
+    # An unbonded hydrogen gets at most one bond, to its nearest non-hydrogen
+    # heavy atom within the covalent threshold.  Never infer H-H or add a
+    # second bond to a hydrogen that already has a bond.
+    for hydrogen in range(ligand.atom_count):
+        hydrogen_element = ligand.atoms[hydrogen].element
+        if not _element_is_hydrogen(hydrogen_element):
+            continue
+        if degree[hydrogen] >= 1:
+            continue
+        hydrogen_coordinate = coordinates[hydrogen]
+        best_pair: tuple[int, int] | None = None
+        best_distance = math.inf
+        for other in range(ligand.atom_count):
+            if other == hydrogen:
+                continue
+            other_element = ligand.atoms[other].element
+            if _element_is_hydrogen(other_element):
+                continue
+            pair = tuple(sorted((hydrogen, other)))
+            if pair in existing_pairs or pair in inferred_pairs:
+                continue
+            distance = math.dist(hydrogen_coordinate, coordinates[other])
+            threshold = _covalent_threshold(hydrogen_element, other_element)
+            if _MIN_BOND_DISTANCE_ANGSTROM < distance <= threshold:
+                if distance < best_distance or (
+                    distance == best_distance
+                    and (best_pair is None or pair < best_pair)
+                ):
+                    best_distance = distance
+                    best_pair = pair
+        if best_pair is not None:
+            inferred_pairs.add(best_pair)
+            degree[best_pair[0]] += 1
+            degree[best_pair[1]] += 1
 
     # If distance candidates did not connect every component, bridge the
     # closest remaining component pair (bounded to avoid absurd connections).
@@ -257,6 +373,18 @@ def infer_ligand_bonds(
                     for second in second_component:
                         pair = tuple(sorted((first, second)))
                         if pair in all_pairs:
+                            continue
+                        first_is_h = _element_is_hydrogen(
+                            ligand.atoms[pair[0]].element
+                        )
+                        second_is_h = _element_is_hydrogen(
+                            ligand.atoms[pair[1]].element
+                        )
+                        if first_is_h and second_is_h:
+                            continue
+                        if first_is_h and degree[pair[0]] >= 1:
+                            continue
+                        if second_is_h and degree[pair[1]] >= 1:
                             continue
                         distance = math.dist(
                             coordinates[pair[0]],
@@ -276,6 +404,8 @@ def infer_ligand_bonds(
             )
         inferred_pairs.add(best_pair)
         all_pairs.add(best_pair)
+        degree[best_pair[0]] += 1
+        degree[best_pair[1]] += 1
         components = _connected_components(ligand.atom_count, tuple(all_pairs))
 
     components_after = len(
@@ -316,48 +446,23 @@ def infer_ligand_bonds(
         bond_source = "inferred"
     else:
         bond_source = "existing_plus_inferred"
-    metadata = {
-        "method_id": BOND_INFERENCE_METHOD_ID,
-        "bond_source": bond_source,
-        "inferred_bond_count": inferred_count,
-        "bond_count": len(renumbered),
-        "disconnected_components_before": components_before,
-        "disconnected_components_after": components_after,
-        "chemically_validated": False,
-        "scientifically_validated": False,
-        "claim_safe": False,
-        "description": (
-            "unvalidated covalent-radius distance bond inference for "
-            "PDB-derived ligands; existing bonds are preserved"
+    metadata = _bond_inference_metadata(
+        bond_source=bond_source,
+        inferred_count=inferred_count,
+        bond_count=len(renumbered),
+        components_before=components_before,
+        components_after=components_after,
+    )
+    updated = _updated_system(
+        ligand,
+        bonds=renumbered,
+        updates=_bond_inference_updates(
+            bond_source=bond_source,
+            inferred_count=inferred_count,
+            bond_count=len(renumbered),
         ),
-    }
-    if inferred_count == 0 and existing_bonds:
-        # Still clone the system so callers never share mutable state.
-        updated = _updated_system(
-            ligand,
-            bonds=renumbered,
-            updates={
-                "bond_inference_method_id": BOND_INFERENCE_METHOD_ID,
-                "bond_source": bond_source,
-                "inferred_bond_count": 0,
-                "bond_count": len(renumbered),
-                "bond_inference_chemically_validated": False,
-            },
-            operation=BOND_INFERENCE_METHOD_ID,
-        )
-    else:
-        updated = _updated_system(
-            ligand,
-            bonds=renumbered,
-            updates={
-                "bond_inference_method_id": BOND_INFERENCE_METHOD_ID,
-                "bond_source": bond_source,
-                "inferred_bond_count": inferred_count,
-                "bond_count": len(renumbered),
-                "bond_inference_chemically_validated": False,
-            },
-            operation=BOND_INFERENCE_METHOD_ID,
-        )
+        operation=BOND_INFERENCE_METHOD_ID,
+    )
     return updated, metadata
 
 
