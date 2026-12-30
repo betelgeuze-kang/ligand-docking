@@ -66,7 +66,7 @@ P0_CONFIG_SCHEMA_ID = "betelgeuze.docking.p0_pose_validity_config/1.0.0"
 P0_COORDINATE_IDENTITY_SCHEMA_ID = "betelgeuze.docking.p0_coordinate_identity/1.0.0"
 P0_POSE_PAIR_IDENTITY_SCHEMA_ID = "betelgeuze.docking.p0_pose_pair_identity/1.0.0"
 P0_RADIUS_POLICY_ID = "p0.vdw.bondi_alvarez_common_bioelements_subset/1.0.0"
-P0_RADII_TABLE_ID = "p0.radii.bondi_alvarez_common_bioelements_subset/1.0.0"
+P0_RADII_TABLE_ID = "p0.radii.bondi_alvarez_common_bioelements_subset/1.1.0"
 P0_SPARSE_ALGORITHM_ID = "p0.sparse_cell_map.chebyshev_neighborhood/1.0.0"
 P0_BRUTEFORCE_ALGORITHM_ID = "p0.bruteforce_full_pair/1.0.0"
 
@@ -98,6 +98,15 @@ DEFAULT_RADII_ANGSTROM: Mapping[str, float] = MappingProxyType(
         "CO": 2.00,
         "ZN": 2.01,
         "FE": 2.00,
+        "MN": 2.05,
+        "CU": 2.00,
+        "NI": 2.00,
+        "K": 2.80,
+        "CD": 2.20,
+        "HG": 2.05,
+        "B": 1.80,
+        "SI": 2.10,
+        "SE": 1.90,
     }
 )
 # Exact RDKit/PoseBusters 0.3.1 periodic-table vdW radii used by
@@ -138,16 +147,26 @@ POSEBUSTERS_VDW_RADII_ANGSTROM: Mapping[str, float] = MappingProxyType(
         "NI": 2.00,
         "AL": 2.10,
         "GA": 2.10,
+        "HG": 2.05,
     }
 )
 POSEBUSTERS_CLASH_CUTOFF = 0.75
 POSEBUSTERS_INORGANIC_COFACTOR_ELEMENTS = frozenset(
     {
         "LI", "BE", "NA", "MG", "CL", "K", "CA", "MN", "FE",
-        "CO", "NI", "CU", "ZN", "BR", "RB", "MO", "CD",
+        "CO", "NI", "CU", "ZN", "BR", "RB", "MO", "CD", "HG",
     }
 )
-METAL_ELEMENTS = frozenset({"NA", "MG", "CA", "CO", "ZN", "FE"})
+METAL_ELEMENTS = frozenset(
+    {
+        "NA", "MG", "CA", "CO", "ZN", "FE",
+        "MN", "CU", "NI", "K", "CD", "HG",
+    }
+)
+RECEPTOR_HYDROGEN_METAL_CLASH_EXEMPT_ELEMENTS = frozenset(METAL_ELEMENTS)
+RECEPTOR_HYDROGEN_METAL_CLASH_EXEMPT_DIRECTION = (
+    "ligand_h_to_receptor_metal_only"
+)
 HYDROGEN_ELEMENTS = frozenset({"H", "D"})
 ALLOWED_HYDROGEN_POLICIES = frozenset({"include", "exclude"})
 ALLOWED_WATER_POLICIES = frozenset({"vdw", "exclude"})
@@ -605,6 +624,13 @@ class RadiusPolicy:
             "cofactor_policy": self.cofactor_policy,
             "mapping_policy": self.mapping_policy,
             "element_aliases": dict(self.element_aliases),
+            "ligand_hydrogen_receptor_metal_clash_exempt": True,
+            "ligand_hydrogen_receptor_metal_clash_exempt_direction": (
+                RECEPTOR_HYDROGEN_METAL_CLASH_EXEMPT_DIRECTION
+            ),
+            "ligand_hydrogen_receptor_metal_clash_exempt_elements": sorted(
+                RECEPTOR_HYDROGEN_METAL_CLASH_EXEMPT_ELEMENTS
+            ),
         }
 
     @property
@@ -735,6 +761,13 @@ class ValidityDiagnosticConfig:
             "max_ligand_pair_checks": self.max_ligand_pair_checks,
             "max_receptor_candidate_pairs": self.max_receptor_candidate_pairs,
             "max_reported_pairs": self.max_reported_pairs,
+            "ligand_hydrogen_receptor_metal_clash_exempt": True,
+            "ligand_hydrogen_receptor_metal_clash_exempt_direction": (
+                RECEPTOR_HYDROGEN_METAL_CLASH_EXEMPT_DIRECTION
+            ),
+            "ligand_hydrogen_receptor_metal_clash_exempt_elements": sorted(
+                RECEPTOR_HYDROGEN_METAL_CLASH_EXEMPT_ELEMENTS
+            ),
         }
 
     @property
@@ -1229,6 +1262,26 @@ class _MetricAccumulator:
         self.role_labels_a = tuple(role_labels_a)
         self.role_labels_b = tuple(role_labels_b)
         self.unordered_role_pairs = bool(unordered_role_pairs)
+        self._exempt_hydrogen_metal_clashes = self.scope == "receptor_ligand"
+        self._first_is_hydrogen = (
+            np.asarray(
+                [element in HYDROGEN_ELEMENTS for element in self.first_elements],
+                dtype=bool,
+            )
+            if self._exempt_hydrogen_metal_clashes
+            else None
+        )
+        self._second_is_clash_exempt_metal = (
+            np.asarray(
+                [
+                    element in RECEPTOR_HYDROGEN_METAL_CLASH_EXEMPT_ELEMENTS
+                    for element in self.second_elements
+                ],
+                dtype=bool,
+            )
+            if self._exempt_hydrogen_metal_clashes
+            else None
+        )
         self.evaluated_pair_count = 0
         self.clash_pair_count = 0
         self.contact_count = 0
@@ -1308,6 +1361,16 @@ class _MetricAccumulator:
         gaps = distances - radius_sums
         overlaps = np.maximum(radius_sums - distances, 0.0)
         severe = ratios < self.severe_scale
+        if (
+            self._exempt_hydrogen_metal_clashes
+            and self._first_is_hydrogen is not None
+            and self._second_is_clash_exempt_metal is not None
+        ):
+            exempt = (
+                self._first_is_hydrogen[first_positions]
+                & self._second_is_clash_exempt_metal[second_positions]
+            )
+            severe = severe & ~exempt
         contacts = distances <= self.contact_cutoff
         count = int(distances.size)
         severe_count = int(severe.sum())

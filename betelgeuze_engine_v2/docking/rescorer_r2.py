@@ -341,6 +341,7 @@ class R2ComplexContext:
     ) -> "R2ComplexContext":
         from betelgeuze_app.docking_conformers import (
             _build_rdkit_molecule,
+            _rdkit_molecule_is_forcefield_safe,
             _sanitize_rdkit_molecule,
         )
         from rdkit import Chem
@@ -367,15 +368,20 @@ class R2ComplexContext:
                 Chem, ligand, ref_coords
             )
             rdkit_template = _sanitize_rdkit_molecule(Chem, raw)
-            mmff_available = bool(AllChem.MMFFHasAllMoleculeParams(rdkit_template))
-            if mmff_available:
-                mmff_props = AllChem.MMFFGetMoleculeProperties(rdkit_template)
-                if mmff_props is not None:
-                    rdkit_ff = AllChem.MMFFGetMoleculeForceField(
-                        rdkit_template, mmff_props
-                    )
+            if _rdkit_molecule_is_forcefield_safe(Chem, rdkit_template):
+                mmff_available = bool(AllChem.MMFFHasAllMoleculeParams(rdkit_template))
+                if mmff_available:
+                    mmff_props = AllChem.MMFFGetMoleculeProperties(rdkit_template)
+                    if mmff_props is not None:
+                        rdkit_ff = AllChem.MMFFGetMoleculeForceField(
+                            rdkit_template, mmff_props
+                        )
+                else:
+                    rdkit_ff = AllChem.UFFGetMoleculeForceField(rdkit_template)
             else:
-                rdkit_ff = AllChem.UFFGetMoleculeForceField(rdkit_template)
+                mmff_available = False
+                mmff_props = None
+                rdkit_ff = None
         except Exception:
             rdkit_template = None
             mmff_available = False
@@ -803,8 +809,13 @@ def _mmff_single_point(ctx: R2ComplexContext, coords: np.ndarray) -> float:
     try:
         from rdkit import Chem
         from rdkit.Chem import AllChem
+        from betelgeuze_app.docking_conformers import (
+            _rdkit_molecule_is_forcefield_safe,
+        )
 
         mol = Chem.Mol(ctx.rdkit_template)
+        if not _rdkit_molecule_is_forcefield_safe(Chem, mol):
+            return float("nan")
         conf = mol.GetConformer()
         for i in range(mol.GetNumAtoms()):
             conf.SetAtomPosition(

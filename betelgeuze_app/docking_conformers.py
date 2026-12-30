@@ -37,6 +37,7 @@ _DIVERSITY_EPSILON = 1.0e-12
 _METHOD_RDKIT = "rdkit_etkdgv3_mmff_or_uff"
 _METHOD_FALLBACK = "torsion_sweep_python_fallback"
 _SOURCE_ID = "input_ligand_connectivity_only"
+_RING_MAX_RELATIVE_STRAIN_KCAL_MOL = 15.0
 
 
 def _load_rdkit() -> tuple[Any, Any, str]:
@@ -194,6 +195,66 @@ def _sanitize_rdkit_molecule(Chem: Any, raw_molecule: Any) -> Any:
     raise ValueError("RDKit sanitization failed: " + "; ".join(errors))
 
 
+def _rdkit_molecule_is_forcefield_safe(Chem: Any, molecule: Any) -> bool:
+    """Return True only if a copy passes full sanitization and H degree <= 1.
+
+    RDKit 2022.09.5 can segfault inside MMFF/UFF force-field constructors when
+    handed molecules that only passed a reduced sanitization fallback (for
+    example an explicit H with degree 2).  This guard performs a full
+    ``Chem.SanitizeMol`` (including SANITIZE_PROPERTIES) on a copy and rejects
+    any hypervalent hydrogen before any force-field API is called.
+    """
+    try:
+        if molecule is None:
+            return False
+        candidate = Chem.Mol(molecule)
+        Chem.SanitizeMol(candidate)
+        for atom in candidate.GetAtoms():
+            if int(atom.GetAtomicNum()) == 1 or str(atom.GetSymbol()).upper() in {"H", "D"}:
+                if int(atom.GetDegree()) > 1:
+                    return False
+        return True
+    except Exception:
+        return False
+
+
+def _rdkit_single_point_energy(
+    Chem: Any,
+    AllChem: Any,
+    molecule: Any,
+    *,
+    preferred: str | None = None,
+) -> tuple[float, str]:
+    if not _rdkit_molecule_is_forcefield_safe(Chem, molecule):
+        return float("nan"), "none"
+    if preferred not in (None, "mmff", "uff"):
+        preferred = None
+    if preferred in (None, "mmff"):
+        try:
+            checker = getattr(AllChem, "MMFFHasAllMoleculeParams", None)
+            has_mmff = bool(checker(molecule)) if callable(checker) else True
+            if has_mmff:
+                props = AllChem.MMFFGetMoleculeProperties(molecule)
+                if props is not None:
+                    ff = AllChem.MMFFGetMoleculeForceField(molecule, props)
+                    if ff is not None:
+                        energy = float(ff.CalcEnergy())
+                        if math.isfinite(energy):
+                            return energy, "mmff"
+        except Exception:
+            pass
+    if preferred in (None, "uff"):
+        try:
+            ff = AllChem.UFFGetMoleculeForceField(molecule)
+            if ff is not None:
+                energy = float(ff.CalcEnergy())
+                if math.isfinite(energy):
+                    return energy, "uff"
+        except Exception:
+            pass
+    return float("nan"), "none"
+
+
 def _optimize_rdkit_conformers(
     Chem: Any,
     AllChem: Any,
@@ -202,6 +263,8 @@ def _optimize_rdkit_conformers(
     count = int(molecule.GetNumConformers())
     if count < 1:
         return [], "none"
+    if not _rdkit_molecule_is_forcefield_safe(Chem, molecule):
+        return [float("nan")] * count, "none"
     has_mmff = False
     try:
         checker = getattr(AllChem, "MMFFHasAllMoleculeParams", None)
@@ -476,6 +539,9 @@ def generate_lightweight_ring_conformers(
 
     raw_molecule = _build_rdkit_molecule(Chem, ligand, base)
     molecule = _sanitize_rdkit_molecule(Chem, raw_molecule)
+    base_energy, base_energy_method = _rdkit_single_point_energy(
+        Chem, AllChem, molecule
+    )
     ring_atoms = sorted(
         {
             int(a)
@@ -502,6 +568,7 @@ def generate_lightweight_ring_conformers(
     selected_energies: list[float] = [0.0]
     total_generated = 0
     stereo_rejected = 0
+    strain_rejected_count = 0
     attempts_used = 0
     timed_out = False
 
@@ -528,13 +595,26 @@ def generate_lightweight_ring_conformers(
         conformer_ids = [int(v) for v in (embedded_ids or ())]
         if not conformer_ids:
             continue
+        _opt = "none"
         if (
             time_budget_sec is None
             or time.perf_counter() - started < float(time_budget_sec)
         ):
             energies, _opt = _optimize_rdkit_conformers(Chem, AllChem, work)
+            if _opt != "none" and base_energy_method != _opt:
+                candidate_base_energy, candidate_method = _rdkit_single_point_energy(
+                    Chem, AllChem, molecule, preferred=_opt
+                )
+                if math.isfinite(candidate_base_energy) and candidate_method == _opt:
+                    base_energy = candidate_base_energy
+                    base_energy_method = candidate_method
         else:
-            energies = [0.0] * len(conformer_ids)
+            energies = [float("nan")] * len(conformer_ids)
+        same_ff_finite_base = (
+            _opt != "none"
+            and base_energy_method == _opt
+            and math.isfinite(base_energy)
+        )
         confs_by_id = {int(c.GetId()): c for c in work.GetConformers()}
         for pos, cid in enumerate(conformer_ids):
             if len(selected) >= cap:
@@ -570,14 +650,21 @@ def generate_lightweight_ring_conformers(
             if val["matches"] is not True:
                 stereo_rejected += 1
                 continue
+            en = float(energies[pos]) if pos < len(energies) else float("nan")
+            if (
+                (not same_ff_finite_base)
+                or (not math.isfinite(en))
+                or en > (base_energy + _RING_MAX_RELATIVE_STRAIN_KCAL_MOL)
+            ):
+                strain_rejected_count += 1
+                continue
             if all(
                 _kabsch_aligned_rmsd(tensor, chosen, compare_indices)
                 >= float(ring_rmsd_threshold) - _DIVERSITY_EPSILON
                 for chosen in selected
             ):
                 selected.append(tensor)
-                en = float(energies[pos]) if pos < len(energies) else 0.0
-                selected_energies.append(en if math.isfinite(en) else 0.0)
+                selected_energies.append(en)
         if len(selected) >= cap or timed_out:
             break
 
@@ -590,6 +677,10 @@ def generate_lightweight_ring_conformers(
         "rdkit_version": rdkit_version,
         "seed": int(seed),
         "energies": selected_energies,
+        "base_energy": float(base_energy) if math.isfinite(base_energy) else None,
+        "base_energy_method": base_energy_method,
+        "strain_filter_threshold_kcal_mol": float(_RING_MAX_RELATIVE_STRAIN_KCAL_MOL),
+        "strain_rejected_count": int(strain_rejected_count),
         "timed_out": bool(timed_out),
         "elapsed_sec": time.perf_counter() - started,
         "stereochemistry_reference_smiles": reference_smiles,
