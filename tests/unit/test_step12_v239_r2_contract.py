@@ -371,3 +371,36 @@ def test_v239_r2_p2_defensive_guards():
     r_ba = audit.evaluate_path_a_lock1_checklist(ev_bool_alias, contract_version="v2.3.9-r2")
     cond2_ba = [c for c in r_ba["conditions"] if c["id"] == "full_leakage_channel_reaudit_zero_unresolved_overlap"][0]
     assert cond2_ba["satisfied"] is False
+
+
+def test_v239_r2_channel_5_alias_consistent_for_valid_and_malformed():
+    # GitHub Codex PR #670 P2: malformed binding-site evidence in channel_5 alias MUST fail closed
+    cand_bad = _base_v239_leakage(channel_5={"binding_site_gapped_identity": "invalid"})
+    r_bad = audit.audit_five_channel_leakage(cand_bad, contract_version="v2.3.9-r2")
+    assert r_bad["primary_leakage_gate_passed"] is False
+    assert r_bad["accepted"] is False
+    assert "channel_5_binding_site_invalid_metric_fail_closed" in r_bad["failure_codes"]
+
+    # Exceeding threshold via channel_5 alias MUST fail closed
+    cand_high = _base_v239_leakage()
+    del cand_high["5_binding_site_gapped_identity"]
+    cand_high["channel_5"] = {"binding_site_gapped_identity": 0.40}
+    r_high = audit.audit_five_channel_leakage(cand_high, contract_version="v2.3.9-r2")
+    assert r_high["primary_leakage_gate_passed"] is False
+    assert "binding_site_gapped_identity_ge_threshold" in r_high["failure_codes"]
+
+    # Valid binding-site evidence supplied solely through channel_5 alias MUST pass
+    cand_ok = _base_v239_leakage()
+    del cand_ok["5_binding_site_gapped_identity"]
+    cand_ok["channel_5"] = {"binding_site_gapped_identity": 0.25}
+    r_ok = audit.audit_five_channel_leakage(cand_ok, contract_version="v2.3.9-r2")
+    assert r_ok["primary_leakage_gate_passed"] is True
+    assert r_ok["accepted"] is True
+
+    # Valid no_hit supplied solely through channel_5 alias MUST pass
+    cand_nh = _base_v239_leakage()
+    del cand_nh["5_binding_site_gapped_identity"]
+    cand_nh["channel_5"] = {"no_hit": True}
+    r_nh = audit.audit_five_channel_leakage(cand_nh, contract_version="v2.3.9-r2")
+    assert r_nh["primary_leakage_gate_passed"] is True
+    assert r_nh["accepted"] is True

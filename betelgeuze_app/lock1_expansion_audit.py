@@ -1538,6 +1538,7 @@ def _audit_five_channel_leakage_v239_r2(
     bs_nested = (
         CHANNEL_5_BINDING_SITE_GAPPED,
         "binding_site_gapped_identity",
+        "channel_5",
     )
     bs_nohit = _no_hit_state(candidate, 5, bs_nested)
     bs_entries = _metric_values_in(
