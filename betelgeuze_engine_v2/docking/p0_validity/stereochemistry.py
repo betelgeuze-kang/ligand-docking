@@ -245,6 +245,146 @@ def _reperceived_probe(
     return probe
 
 
+def _parse_inchi_stereo_layers(inchi_text: str) -> dict[str, str | None]:
+    layers: dict[str, str | None] = {"b": None, "t": None, "m": None, "s": None}
+    for part in str(inchi_text).split("/")[1:]:
+        if not part:
+            continue
+        key = part[0]
+        if key in layers:
+            value = part[1:].strip()
+            if not value:
+                continue
+            existing = layers[key]
+            layers[key] = value if existing is None else f"{existing}/{value}"
+    return layers
+
+
+def _split_layer_blocks(value: str | None) -> list[str]:
+    if value is None:
+        return []
+    return [block for block in str(value).split("/") if block]
+
+
+def _parse_stereo_tokens(block: str, *, invert_signs: bool = False) -> dict[str, str]:
+    tokens: dict[str, str] = {}
+    for raw in block.split(","):
+        item = raw.strip()
+        if not item:
+            continue
+        sign = item[-1]
+        if sign not in {"+", "-", "?", "u"}:
+            tokens[item] = ""
+            continue
+        center = item[:-1]
+        if invert_signs and sign == "+":
+            sign = "-"
+        elif invert_signs and sign == "-":
+            sign = "+"
+        tokens[center] = sign
+    return tokens
+
+
+def _inchi_stereo_layers_compatible(
+    reference_layers: dict[str, str | None],
+    pose_layers: dict[str, str | None],
+) -> bool:
+    """Compare 3D InChI stereo layers while respecting unspecified ('?') centers.
+
+    When all reference centers are defined (no '?' / 'u'), exact layer equality
+    is enforced. When the reference itself contains unspecified centers (e.g.
+    heavy-atom-only inputs without explicit hydrogens), every center defined in
+    the reference must preserve its exact effective absolute sign (accounting
+    for InChI's '/m' enantiomer inversion flag).
+    """
+
+    if pose_layers == reference_layers:
+        return True
+
+    ref_b_blocks = _split_layer_blocks(reference_layers.get("b"))
+    pose_b_blocks = _split_layer_blocks(pose_layers.get("b"))
+    if ref_b_blocks:
+        if len(pose_b_blocks) != len(ref_b_blocks):
+            return False
+        for ref_blk, pose_blk in zip(ref_b_blocks, pose_b_blocks):
+            ref_tok = _parse_stereo_tokens(ref_blk)
+            pose_tok = _parse_stereo_tokens(pose_blk)
+            has_unspec = any(s in {"?", "u"} for s in ref_tok.values())
+            if not has_unspec:
+                if pose_tok != ref_tok:
+                    return False
+            else:
+                for center, sign in ref_tok.items():
+                    if sign in {"+", "-"} and pose_tok.get(center) != sign:
+                        return False
+
+    ref_t_blocks = _split_layer_blocks(reference_layers.get("t"))
+    pose_t_blocks = _split_layer_blocks(pose_layers.get("t"))
+    if ref_t_blocks:
+        if len(pose_t_blocks) != len(ref_t_blocks):
+            return False
+        ref_m_blocks = _split_layer_blocks(reference_layers.get("m"))
+        pose_m_blocks = _split_layer_blocks(pose_layers.get("m"))
+        for idx, (ref_blk, pose_blk) in enumerate(zip(ref_t_blocks, pose_t_blocks)):
+            ref_inv = idx < len(ref_m_blocks) and ref_m_blocks[idx] == "1"
+            pose_inv = idx < len(pose_m_blocks) and pose_m_blocks[idx] == "1"
+            ref_tok = _parse_stereo_tokens(ref_blk, invert_signs=ref_inv)
+            pose_tok = _parse_stereo_tokens(pose_blk, invert_signs=pose_inv)
+            has_unspec = any(s in {"?", "u"} for s in ref_tok.values())
+            if not has_unspec:
+                if pose_tok != ref_tok:
+                    return False
+            else:
+                for center, sign in ref_tok.items():
+                    if sign in {"+", "-"} and pose_tok.get(center) != sign:
+                        return False
+    return True
+
+
+def _inchi_stereo_layers(chem: Any, probe: Any) -> dict[str, Any]:
+    """Extract 3D InChI stereo layers from a copy of ``probe``.
+
+    Cached chiral/bond-direction tags are cleared on the copy while the 3D
+    conformer is retained, so InChI perceives stereochemistry strictly from
+    3D geometry.  Unavailable or failing InChI perception is reported
+    fail-closed through ``checked=False, layers=None`` without crashing.
+    """
+
+    mol_to_inchi = getattr(chem, "MolToInchi", None)
+    if not callable(mol_to_inchi):
+        return {"checked": False, "layers": None, "inchi": None}
+    try:
+        inchi_probe = chem.Mol(probe)
+        chem.RemoveStereochemistry(inchi_probe)
+        for bond in inchi_probe.GetBonds():
+            bond.SetBondDir(chem.BondDir.NONE)
+        block_logs = None
+        try:
+            from rdkit import rdBase  # type: ignore[import-not-found]
+
+            block_logs = getattr(rdBase, "BlockLogs", None)
+        except Exception:
+            block_logs = None
+        try:
+            if block_logs is not None:
+                with block_logs():
+                    inchi_text = mol_to_inchi(inchi_probe)
+            else:
+                inchi_text = mol_to_inchi(inchi_probe)
+        except Exception:
+            return {"checked": False, "layers": None, "inchi": None}
+        if not isinstance(inchi_text, str) or not inchi_text.strip():
+            return {"checked": False, "layers": None, "inchi": None}
+        normalized_inchi = inchi_text.strip()
+        return {
+            "checked": True,
+            "layers": _parse_inchi_stereo_layers(normalized_inchi),
+            "inchi": normalized_inchi,
+        }
+    except Exception:
+        return {"checked": False, "layers": None, "inchi": None}
+
+
 def derive_stereochemistry_reference(
     reference_system: AllAtomSystem,
     reference_coordinates: object,
@@ -285,12 +425,19 @@ def derive_stereochemistry_reference(
     reference_smiles = str(
         Chem.MolToSmiles(probe, isomericSmiles=True, canonical=True)
     )
+    inchi_info = _inchi_stereo_layers(Chem, probe)
+    inchi_available = bool(inchi_info.get("checked", False))
+    reference_inchi_stereo = (
+        inchi_info.get("layers") if inchi_available else None
+    )
     profile = {
         "template": template,
         "reference_isomeric_smiles": reference_smiles,
         "defined_chiral_atoms": defined_chiral,
         "defined_bond_stereo": defined_bond_stereo,
         "method": "rdkit_3d_reperceived_canonical_isomeric_smiles",
+        "inchi_available": inchi_available,
+        "reference_inchi_stereo": reference_inchi_stereo,
         "Chem": Chem,
     }
     if cache_key is not None:
@@ -314,6 +461,12 @@ def validate_pose_against_reference(
     probe = _reperceived_probe(
         reference_profile["template"], pose_coordinates, chem=Chem
     )
+    pose_inchi_info = _inchi_stereo_layers(Chem, probe)
+    pose_inchi_stereo = (
+        pose_inchi_info.get("layers")
+        if bool(pose_inchi_info.get("checked", False))
+        else None
+    )
     allowed_chiral = set(reference_profile["defined_chiral_atoms"])
     allowed_bonds = set(reference_profile["defined_bond_stereo"])
     for atom in probe.GetAtoms():
@@ -326,11 +479,28 @@ def validate_pose_against_reference(
         Chem.MolToSmiles(probe, isomericSmiles=True, canonical=True)
     )
     reference_smiles = str(reference_profile["reference_isomeric_smiles"])
+    smiles_match = bool(reference_smiles == pose_smiles)
+    reference_inchi_stereo = reference_profile.get("reference_inchi_stereo")
+    if reference_inchi_stereo is not None:
+        inchi_match = bool(
+            pose_inchi_stereo is not None
+            and _inchi_stereo_layers_compatible(
+                reference_inchi_stereo, pose_inchi_stereo
+            )
+        )
+    else:
+        inchi_match = True
+    inchi_stereo_checked = reference_inchi_stereo is not None
     return {
         "checked": True,
-        "matches": bool(reference_smiles == pose_smiles),
+        "matches": bool(smiles_match and inchi_match),
         "reference_isomeric_smiles": reference_smiles,
         "pose_isomeric_smiles": pose_smiles,
+        "smiles_matches": smiles_match,
+        "inchi_stereo_checked": inchi_stereo_checked,
+        "inchi_stereo_matches": inchi_match,
+        "reference_inchi_stereo": reference_inchi_stereo,
+        "pose_inchi_stereo": pose_inchi_stereo,
         "method": str(
             reference_profile.get(
                 "method", "rdkit_3d_reperceived_canonical_isomeric_smiles"

@@ -372,6 +372,8 @@ def _rdkit_conformers(
     valid_energies: list[float] = []
     total_generated = 0
     stereo_rejected = 0
+    inchi_checked_count = 0
+    inchi_rejected_count = 0
     attempts_used = 0
     optimizer = "none"
     selected: list[np.ndarray] = [np.array(input_coordinates, dtype=np.float64, copy=True)]
@@ -431,8 +433,18 @@ def _rdkit_conformers(
                 stereo_rejected += 1
                 attempt_rejected += 1
                 continue
+            validation_inchi_checked = bool(
+                validation.get("inchi_stereo_checked", False)
+            )
+            if validation_inchi_checked:
+                inchi_checked_count += 1
             if validation["matches"] is not True:
                 stereo_rejected += 1
+                if (
+                    validation_inchi_checked
+                    and validation.get("inchi_stereo_matches") is False
+                ):
+                    inchi_rejected_count += 1
                 attempt_rejected += 1
                 continue
             valid_generated.append(tensor)
@@ -486,6 +498,11 @@ def _rdkit_conformers(
             "checked_count": int(total_generated),
             "accepted_count": int(len(valid_generated)),
             "rejected_count": int(stereo_rejected),
+            "inchi_stereo_checked": bool(
+                reference_profile.get("inchi_available", False)
+            ),
+            "inchi_stereo_checked_count": int(inchi_checked_count),
+            "inchi_stereo_rejected_count": int(inchi_rejected_count),
             "attempts": int(attempts_used),
             "max_attempts": int(max_attempts),
             "phases": list(phases_used),
@@ -495,6 +512,11 @@ def _rdkit_conformers(
         "stereochemistry_reference_smiles": reference_smiles,
         "stereochemistry_checked_count": int(total_generated),
         "stereochemistry_rejected_count": int(stereo_rejected),
+        "inchi_stereo_checked": bool(
+            reference_profile.get("inchi_available", False)
+        ),
+        "inchi_stereo_checked_count": int(inchi_checked_count),
+        "inchi_stereo_rejected_count": int(inchi_rejected_count),
         "stereochemistry_attempts": int(attempts_used),
         "stereochemistry_fail_closed": bool(fail_closed),
     }
@@ -515,7 +537,7 @@ def generate_lightweight_ring_conformers(
 
     Used ONLY when the ligand contains a flexible non-aromatic ring (>= 5 members).
     Generates at most ``max_conformers`` (including input #0), at most ``max_attempts``
-    small batches (2 embeddings/attempt), deterministic by default (``time_budget_sec=None``;
+    small batches (4 embeddings/attempt), deterministic by default (``time_budget_sec=None``;
     optional wall-clock cap only when explicitly requested), with full 3D-reperceived
     canonical isomeric SMILES fail-closed validation, safely falling back to
     ``[input_coordinates]`` on stereochemistry rejection.
@@ -568,6 +590,8 @@ def generate_lightweight_ring_conformers(
     selected_energies: list[float] = [0.0]
     total_generated = 0
     stereo_rejected = 0
+    inchi_checked_count = 0
+    inchi_rejected_count = 0
     strain_rejected_count = 0
     attempts_used = 0
     timed_out = False
@@ -589,7 +613,7 @@ def generate_lightweight_ring_conformers(
         if hasattr(params, "numThreads"):
             params.numThreads = 1
         try:
-            embedded_ids = AllChem.EmbedMultipleConfs(work, numConfs=2, params=params)
+            embedded_ids = AllChem.EmbedMultipleConfs(work, numConfs=4, params=params)
         except Exception:
             break
         conformer_ids = [int(v) for v in (embedded_ids or ())]
@@ -647,8 +671,16 @@ def generate_lightweight_ring_conformers(
             except Exception:
                 stereo_rejected += 1
                 continue
+            val_inchi_checked = bool(val.get("inchi_stereo_checked", False))
+            if val_inchi_checked:
+                inchi_checked_count += 1
             if val["matches"] is not True:
                 stereo_rejected += 1
+                if (
+                    val_inchi_checked
+                    and val.get("inchi_stereo_matches") is False
+                ):
+                    inchi_rejected_count += 1
                 continue
             en = float(energies[pos]) if pos < len(energies) else float("nan")
             if (
@@ -686,6 +718,11 @@ def generate_lightweight_ring_conformers(
         "stereochemistry_reference_smiles": reference_smiles,
         "stereochemistry_checked_count": int(total_generated),
         "stereochemistry_rejected_count": int(stereo_rejected),
+        "inchi_stereo_checked": bool(
+            reference_profile.get("inchi_available", False)
+        ),
+        "inchi_stereo_checked_count": int(inchi_checked_count),
+        "inchi_stereo_rejected_count": int(inchi_rejected_count),
         "stereochemistry_attempts": int(attempts_used),
         "scientifically_validated": False,
         "claim_safe": False,
@@ -897,8 +934,42 @@ def _fallback_conformers(
                 )
             if bool(np.isfinite(coordinates).all()):
                 generated.append(coordinates)
+    reference_profile: dict[str, Any] | None = None
+    try:
+        reference_profile = derive_stereochemistry_reference(
+            ligand, input_coordinates
+        )
+    except Exception:
+        reference_profile = None
+
+    stereo_checked_count = 0
+    stereo_rejected_count = 0
+    inchi_checked_count = 0
+    inchi_rejected_count = 0
+    validated_candidates: list[np.ndarray] = []
+    if reference_profile is not None:
+        for candidate in generated:
+            stereo_checked_count += 1
+            try:
+                validation = validate_pose_against_reference(
+                    reference_profile, candidate
+                )
+            except Exception:
+                stereo_rejected_count += 1
+                continue
+            if validation.get("inchi_stereo_checked"):
+                inchi_checked_count += 1
+                if validation.get("inchi_stereo_matches") is False:
+                    inchi_rejected_count += 1
+            if validation.get("matches") is not True:
+                stereo_rejected_count += 1
+                continue
+            validated_candidates.append(candidate)
+    else:
+        validated_candidates = list(generated)
+
     selected = [np.array(input_coordinates, dtype=np.float64, copy=True)]
-    for candidate in generated:
+    for candidate in validated_candidates:
         if len(selected) >= int(max_conformers):
             break
         if all(
@@ -925,6 +996,16 @@ def _fallback_conformers(
         "claim_safe": False,
         "source": _SOURCE_ID,
         "rotor_count": int(len(rotors)),
+        "stereochemistry_checked": bool(reference_profile is not None),
+        "stereochemistry_fallback_unverified": bool(reference_profile is None),
+        "stereochemistry_checked_count": int(stereo_checked_count),
+        "stereochemistry_rejected_count": int(stereo_rejected_count),
+        "inchi_stereo_checked": bool(
+            reference_profile is not None
+            and reference_profile.get("inchi_available", False)
+        ),
+        "inchi_stereo_checked_count": int(inchi_checked_count),
+        "inchi_stereo_rejected_count": int(inchi_rejected_count),
     }
     return selected, metadata
 

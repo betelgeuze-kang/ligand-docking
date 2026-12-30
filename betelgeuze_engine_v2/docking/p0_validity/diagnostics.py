@@ -167,6 +167,10 @@ RECEPTOR_HYDROGEN_METAL_CLASH_EXEMPT_ELEMENTS = frozenset(METAL_ELEMENTS)
 RECEPTOR_HYDROGEN_METAL_CLASH_EXEMPT_DIRECTION = (
     "ligand_h_to_receptor_metal_only"
 )
+RECEPTOR_HYDROGEN_HYDROGEN_CLASH_EXEMPT = True
+RECEPTOR_HYDROGEN_HYDROGEN_CLASH_EXEMPT_DIRECTION = (
+    "ligand_h_to_receptor_h_only"
+)
 HYDROGEN_ELEMENTS = frozenset({"H", "D"})
 ALLOWED_HYDROGEN_POLICIES = frozenset({"include", "exclude"})
 ALLOWED_WATER_POLICIES = frozenset({"vdw", "exclude"})
@@ -602,6 +606,8 @@ class RadiusPolicy:
         try:
             return float(self.radii_angstrom[symbol])
         except KeyError as exc:
+            if symbol == "D" and "H" in self.radii_angstrom:
+                return float(self.radii_angstrom["H"])
             raise ValidityDiagnosticError(
                 "unsupported_element",
                 f"unsupported element {symbol!r}",
@@ -630,6 +636,12 @@ class RadiusPolicy:
             ),
             "ligand_hydrogen_receptor_metal_clash_exempt_elements": sorted(
                 RECEPTOR_HYDROGEN_METAL_CLASH_EXEMPT_ELEMENTS
+            ),
+            "ligand_hydrogen_receptor_hydrogen_clash_exempt": bool(
+                RECEPTOR_HYDROGEN_HYDROGEN_CLASH_EXEMPT
+            ),
+            "ligand_hydrogen_receptor_hydrogen_clash_exempt_direction": (
+                RECEPTOR_HYDROGEN_HYDROGEN_CLASH_EXEMPT_DIRECTION
             ),
         }
 
@@ -767,6 +779,12 @@ class ValidityDiagnosticConfig:
             ),
             "ligand_hydrogen_receptor_metal_clash_exempt_elements": sorted(
                 RECEPTOR_HYDROGEN_METAL_CLASH_EXEMPT_ELEMENTS
+            ),
+            "ligand_hydrogen_receptor_hydrogen_clash_exempt": bool(
+                RECEPTOR_HYDROGEN_HYDROGEN_CLASH_EXEMPT
+            ),
+            "ligand_hydrogen_receptor_hydrogen_clash_exempt_direction": (
+                RECEPTOR_HYDROGEN_HYDROGEN_CLASH_EXEMPT_DIRECTION
             ),
         }
 
@@ -952,7 +970,10 @@ def _filter_atoms(
                     f"{side} atom {index} is metal {symbol} "
                     "and metal_policy is reject",
                 )
-        if reason is None and symbol not in policy.radii_angstrom:
+        has_radius = symbol in policy.radii_angstrom or (
+            symbol == "D" and "H" in policy.radii_angstrom
+        )
+        if reason is None and not has_radius:
             if policy.mapping_policy == "strict":
                 raise ValidityDiagnosticError(
                     "unsupported_element",
@@ -962,7 +983,7 @@ def _filter_atoms(
         if reason is not None:
             skipped[reason] = skipped.get(reason, 0) + 1
             continue
-        if symbol not in policy.radii_angstrom:
+        if not has_radius:
             raise ValidityDiagnosticError(
                 "unsupported_element",
                 f"{side} atom {index} has unsupported element {symbol!r}",
@@ -1070,7 +1091,7 @@ def _prepare_context(
     ]
     ligand_radii = np.asarray(
         [
-            config.radius_policy.radii_angstrom[element]
+            config.radius_policy.radius(element)
             for element in ligand_active_elements
         ],
         dtype=np.float64,
@@ -1179,7 +1200,7 @@ def _prepare_context(
             ]
             receptor_radii = np.asarray(
                 [
-                    config.radius_policy.radii_angstrom[element]
+                    config.radius_policy.radius(element)
                     for element in receptor_active_elements
                 ],
                 dtype=np.float64,
@@ -1263,12 +1284,24 @@ class _MetricAccumulator:
         self.role_labels_b = tuple(role_labels_b)
         self.unordered_role_pairs = bool(unordered_role_pairs)
         self._exempt_hydrogen_metal_clashes = self.scope == "receptor_ligand"
+        self._exempt_hydrogen_hydrogen_clashes = (
+            self.scope == "receptor_ligand"
+        )
         self._first_is_hydrogen = (
             np.asarray(
                 [element in HYDROGEN_ELEMENTS for element in self.first_elements],
                 dtype=bool,
             )
             if self._exempt_hydrogen_metal_clashes
+            or self._exempt_hydrogen_hydrogen_clashes
+            else None
+        )
+        self._second_is_hydrogen = (
+            np.asarray(
+                [element in HYDROGEN_ELEMENTS for element in self.second_elements],
+                dtype=bool,
+            )
+            if self._exempt_hydrogen_hydrogen_clashes
             else None
         )
         self._second_is_clash_exempt_metal = (
@@ -1371,6 +1404,17 @@ class _MetricAccumulator:
                 & self._second_is_clash_exempt_metal[second_positions]
             )
             severe = severe & ~exempt
+        if (
+            self._exempt_hydrogen_hydrogen_clashes
+            and bool(RECEPTOR_HYDROGEN_HYDROGEN_CLASH_EXEMPT)
+            and self._first_is_hydrogen is not None
+            and self._second_is_hydrogen is not None
+        ):
+            exempt_hh = (
+                self._first_is_hydrogen[first_positions]
+                & self._second_is_hydrogen[second_positions]
+            )
+            severe = severe & ~exempt_hh
         contacts = distances <= self.contact_cutoff
         count = int(distances.size)
         severe_count = int(severe.sum())
@@ -2438,6 +2482,8 @@ def _build_internal_dg_topology(
         molecule = Chem.RWMol()
         for element in ligand_elements:
             symbol = str(element).strip().upper()
+            if symbol == "D":
+                symbol = "H"
             atomic_number = int(periodic_table.GetAtomicNumber(symbol))
             if atomic_number <= 0:
                 return {"checked": False, "reason": "unsupported_element"}
