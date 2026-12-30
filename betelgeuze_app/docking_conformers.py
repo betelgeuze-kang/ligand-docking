@@ -23,6 +23,9 @@ from typing import Any, Sequence
 import numpy as np
 
 from betelgeuze_app.docking_torsions import ring_bond_pairs
+from betelgeuze_engine_v2.docking.p0_validity.diagnostics import (
+    evaluate_flat_systems_planarity,
+)
 from betelgeuze_engine_v2.docking.p0_validity.stereochemistry import (
     derive_stereochemistry_reference,
     validate_pose_against_reference,
@@ -372,6 +375,9 @@ def _rdkit_conformers(
     valid_energies: list[float] = []
     total_generated = 0
     stereo_rejected = 0
+    flatness_checked_count = 0
+    flatness_rejected_count = 0
+    flatness_error_count = 0
     inchi_checked_count = 0
     inchi_rejected_count = 0
     attempts_used = 0
@@ -447,6 +453,27 @@ def _rdkit_conformers(
                     inchi_rejected_count += 1
                 attempt_rejected += 1
                 continue
+            flatness_result = None
+            try:
+                flatness_result = evaluate_flat_systems_planarity(
+                    reference_profile["template"], tensor, chem=Chem
+                )
+            except Exception:
+                flatness_result = None
+            if (
+                flatness_result is None
+                or not bool(flatness_result.get("checked"))
+                or flatness_result.get("error") is not None
+            ):
+                flatness_error_count += 1
+                flatness_rejected_count += 1
+                attempt_rejected += 1
+                continue
+            flatness_checked_count += 1
+            if flatness_result.get("passed") is not True:
+                flatness_rejected_count += 1
+                attempt_rejected += 1
+                continue
             valid_generated.append(tensor)
             energy = (
                 float(energies[position])
@@ -498,6 +525,9 @@ def _rdkit_conformers(
             "checked_count": int(total_generated),
             "accepted_count": int(len(valid_generated)),
             "rejected_count": int(stereo_rejected),
+            "flatness_checked_count": int(flatness_checked_count),
+            "flatness_rejected_count": int(flatness_rejected_count),
+            "flatness_error_count": int(flatness_error_count),
             "inchi_stereo_checked": bool(
                 reference_profile.get("inchi_available", False)
             ),
@@ -512,6 +542,9 @@ def _rdkit_conformers(
         "stereochemistry_reference_smiles": reference_smiles,
         "stereochemistry_checked_count": int(total_generated),
         "stereochemistry_rejected_count": int(stereo_rejected),
+        "flatness_checked_count": int(flatness_checked_count),
+        "flatness_rejected_count": int(flatness_rejected_count),
+        "flatness_error_count": int(flatness_error_count),
         "inchi_stereo_checked": bool(
             reference_profile.get("inchi_available", False)
         ),
@@ -590,6 +623,9 @@ def generate_lightweight_ring_conformers(
     selected_energies: list[float] = [0.0]
     total_generated = 0
     stereo_rejected = 0
+    flatness_checked_count = 0
+    flatness_rejected_count = 0
+    flatness_error_count = 0
     inchi_checked_count = 0
     inchi_rejected_count = 0
     strain_rejected_count = 0
@@ -682,6 +718,25 @@ def generate_lightweight_ring_conformers(
                 ):
                     inchi_rejected_count += 1
                 continue
+            flatness_result = None
+            try:
+                flatness_result = evaluate_flat_systems_planarity(
+                    reference_profile["template"], tensor, chem=Chem
+                )
+            except Exception:
+                flatness_result = None
+            if (
+                flatness_result is None
+                or not bool(flatness_result.get("checked"))
+                or flatness_result.get("error") is not None
+            ):
+                flatness_error_count += 1
+                flatness_rejected_count += 1
+                continue
+            flatness_checked_count += 1
+            if flatness_result.get("passed") is not True:
+                flatness_rejected_count += 1
+                continue
             en = float(energies[pos]) if pos < len(energies) else float("nan")
             if (
                 (not same_ff_finite_base)
@@ -718,6 +773,9 @@ def generate_lightweight_ring_conformers(
         "stereochemistry_reference_smiles": reference_smiles,
         "stereochemistry_checked_count": int(total_generated),
         "stereochemistry_rejected_count": int(stereo_rejected),
+        "flatness_checked_count": int(flatness_checked_count),
+        "flatness_rejected_count": int(flatness_rejected_count),
+        "flatness_error_count": int(flatness_error_count),
         "inchi_stereo_checked": bool(
             reference_profile.get("inchi_available", False)
         ),
@@ -944,6 +1002,9 @@ def _fallback_conformers(
 
     stereo_checked_count = 0
     stereo_rejected_count = 0
+    flatness_checked_count = 0
+    flatness_rejected_count = 0
+    flatness_error_count = 0
     inchi_checked_count = 0
     inchi_rejected_count = 0
     validated_candidates: list[np.ndarray] = []
@@ -963,6 +1024,25 @@ def _fallback_conformers(
                     inchi_rejected_count += 1
             if validation.get("matches") is not True:
                 stereo_rejected_count += 1
+                continue
+            flatness_result = None
+            try:
+                flatness_result = evaluate_flat_systems_planarity(
+                    reference_profile["template"], candidate
+                )
+            except Exception:
+                flatness_result = None
+            if (
+                flatness_result is None
+                or not bool(flatness_result.get("checked"))
+                or flatness_result.get("error") is not None
+            ):
+                flatness_error_count += 1
+                flatness_rejected_count += 1
+                continue
+            flatness_checked_count += 1
+            if flatness_result.get("passed") is not True:
+                flatness_rejected_count += 1
                 continue
             validated_candidates.append(candidate)
     else:
@@ -1000,6 +1080,9 @@ def _fallback_conformers(
         "stereochemistry_fallback_unverified": bool(reference_profile is None),
         "stereochemistry_checked_count": int(stereo_checked_count),
         "stereochemistry_rejected_count": int(stereo_rejected_count),
+        "flatness_checked_count": int(flatness_checked_count),
+        "flatness_rejected_count": int(flatness_rejected_count),
+        "flatness_error_count": int(flatness_error_count),
         "inchi_stereo_checked": bool(
             reference_profile is not None
             and reference_profile.get("inchi_available", False)

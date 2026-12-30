@@ -23,6 +23,7 @@ import numpy as np
 
 from .stereochemistry import (
     StereochemistryCheckError,
+    build_rdkit_molecule_from_system,
     check_stereochemistry_3d,
     validate_pose_against_reference,
 )
@@ -40,6 +41,10 @@ _POSEBUSTERS_RECEPTOR_CACHE: OrderedDict[tuple[object, ...], tuple[np.ndarray, n
 _POSEBUSTERS_RECEPTOR_CACHE_MAX = 32
 _INTERNAL_DG_TOPOLOGY_CACHE: OrderedDict[tuple[object, ...], dict[str, object]] = OrderedDict()
 _INTERNAL_DG_TOPOLOGY_CACHE_MAX = 256
+_FLAT_SYSTEM_MATCHES_CACHE: OrderedDict[
+    tuple[object, ...], tuple[tuple[int, ...], ...]
+] = OrderedDict()
+_FLAT_SYSTEM_MATCHES_CACHE_MAX = 256
 _INTERNAL_DG_BOUND_MATRIX_PARAMS: Mapping[str, object] = MappingProxyType(
     {
         "set15bounds": True,
@@ -53,6 +58,19 @@ INTERNAL_DG_CLASH_RULE = (
     "posebusters_redock_dg_lower_bound_bound_percent_error_lt_-0.30_"
     "heavy_ignore_hydrogens_nonbonded_nonangle"
 )
+FLAT_SYSTEM_SMARTS: dict[str, str] = {
+    "aromatic_5_membered_rings_sp2": (
+        "[ar5^2]1[ar5^2][ar5^2][ar5^2][ar5^2]1"
+    ),
+    "aromatic_6_membered_rings_sp2": (
+        "[ar6^2]1[ar6^2][ar6^2][ar6^2][ar6^2][ar6^2]1"
+    ),
+    "trigonal_planar_double_bonds": (
+        "[C;X3;^2](*)(*)=[C;X3;^2](*)(*)"
+    ),
+}
+FLAT_SYSTEM_THRESHOLD_ANGSTROM = 0.25
+FLAT_SYSTEM_RULE = "posebusters_flat_systems_svd_max_abs_distance_le_0.25A"
 
 
 def _tensor_bytes_sha256(tensor: Any) -> str:
@@ -252,6 +270,157 @@ def _freeze(value: object) -> object:
     if isinstance(value, (list, tuple)):
         return tuple(_freeze(item) for item in value)
     return value
+
+
+def evaluate_flat_systems_planarity(
+    template_mol: Any,
+    coordinates: Any,
+    *,
+    threshold_angstrom: float | None = None,
+    chem: Any | None = None,
+) -> dict[str, Any]:
+    """PoseBusters-aligned SVD planarity check for aromatic/double-bond systems."""
+
+    threshold = float(
+        FLAT_SYSTEM_THRESHOLD_ANGSTROM
+        if threshold_angstrom is None
+        else threshold_angstrom
+    )
+    rule = str(FLAT_SYSTEM_RULE)
+    result: dict[str, Any] = {
+        "checked": False,
+        "passed": None,
+        "systems_checked": 0,
+        "systems_passed": 0,
+        "max_distance_angstrom": None,
+        "threshold_angstrom": threshold,
+        "rule": rule,
+        "error": None,
+    }
+    try:
+        if chem is None:
+            try:
+                from rdkit import Chem  # type: ignore[import-not-found]
+            except Exception as exc:
+                result["error"] = (
+                    f"RDKit unavailable for flat-system planarity: "
+                    f"{type(exc).__name__}: {exc}"
+                )
+                return result
+        else:
+            Chem = chem
+        if template_mol is None:
+            raise ValueError("template_mol is required for flat-system planarity")
+        coords = to_numpy(coordinates, dtype=np.float64)
+        if coords.ndim != 2 or int(coords.shape[1]) != 3:
+            raise ValueError(
+                f"coordinates must have shape [N,3], got {tuple(coords.shape)}"
+            )
+        if not bool(np.isfinite(coords).all()):
+            raise ValueError("coordinates must be finite for flat-system planarity")
+        atom_count = int(template_mol.GetNumAtoms())
+        if atom_count != int(coords.shape[0]):
+            raise ValueError(
+                f"template atom count {atom_count} != coordinates atom count "
+                f"{int(coords.shape[0])}"
+            )
+        atom_sig = tuple(
+            (
+                int(atom.GetAtomicNum()),
+                int(atom.GetFormalCharge()),
+                bool(atom.GetIsAromatic()),
+                int(atom.GetHybridization()),
+                int(atom.GetTotalNumHs()),
+            )
+            for atom in template_mol.GetAtoms()
+        )
+        bond_sig = tuple(
+            sorted(
+                (
+                    min(int(bond.GetBeginAtomIdx()), int(bond.GetEndAtomIdx())),
+                    max(int(bond.GetBeginAtomIdx()), int(bond.GetEndAtomIdx())),
+                    int(round(float(bond.GetBondTypeAsDouble()) * 2.0)),
+                    bool(bond.GetIsAromatic()),
+                )
+                for bond in template_mol.GetBonds()
+            )
+        )
+        cache_key = (
+            atom_count,
+            atom_sig,
+            bond_sig,
+            tuple(sorted(FLAT_SYSTEM_SMARTS.items())),
+        )
+        groups: tuple[tuple[int, ...], ...] | None
+        with _DIAGNOSTIC_CACHE_LOCK:
+            groups = _FLAT_SYSTEM_MATCHES_CACHE.get(cache_key)
+            if groups is not None:
+                _FLAT_SYSTEM_MATCHES_CACHE.move_to_end(cache_key)
+        if groups is None:
+            collected: list[tuple[int, ...]] = []
+            for name, smarts in FLAT_SYSTEM_SMARTS.items():
+                pattern = Chem.MolFromSmarts(smarts)
+                if pattern is None:
+                    raise ValueError(
+                        f"invalid flat-system SMARTS {name!r}: {smarts!r}"
+                    )
+                raw_matches = template_mol.GetSubstructMatches(pattern)
+                for raw_group in raw_matches:
+                    group = tuple(int(index) for index in raw_group)
+                    if len(group) < 4:
+                        raise ValueError(
+                            f"flat-system match {name!r} has fewer than 4 atoms"
+                        )
+                    if any(index < 0 or index >= atom_count for index in group):
+                        raise ValueError(
+                            f"flat-system match {name!r} has an out-of-range index"
+                        )
+                    collected.append(group)
+            groups = tuple(collected)
+            with _DIAGNOSTIC_CACHE_LOCK:
+                _FLAT_SYSTEM_MATCHES_CACHE[cache_key] = groups
+                while (
+                    len(_FLAT_SYSTEM_MATCHES_CACHE)
+                    > _FLAT_SYSTEM_MATCHES_CACHE_MAX
+                ):
+                    _FLAT_SYSTEM_MATCHES_CACHE.popitem(last=False)
+        distances: list[float] = []
+        systems_passed = 0
+        errors: list[str] = []
+        for group in groups:
+            points = coords[list(group)]
+            centered = points - points.mean(axis=0, keepdims=True)
+            try:
+                _, _, vh = np.linalg.svd(centered, full_matrices=False)
+                normal = vh[-1]
+                max_abs_dev = float(
+                    np.max(np.abs(centered @ normal))
+                )
+            except Exception as exc:
+                errors.append(f"{type(exc).__name__}: {exc}")
+                continue
+            if not math.isfinite(max_abs_dev):
+                errors.append("non-finite flat-system planarity deviation")
+                continue
+            distances.append(max_abs_dev)
+            if max_abs_dev <= threshold:
+                systems_passed += 1
+        parsed_error = "; ".join(errors) if errors else None
+        return {
+            "checked": True,
+            "passed": bool(systems_passed == len(groups)),
+            "systems_checked": len(groups),
+            "systems_passed": systems_passed,
+            "max_distance_angstrom": (
+                float(max(distances)) if distances else None
+            ),
+            "threshold_angstrom": threshold,
+            "rule": rule,
+            "error": parsed_error,
+        }
+    except Exception as exc:
+        result["error"] = f"{type(exc).__name__}: {exc}"
+        return result
 
 
 def _exact_int(
@@ -786,6 +955,10 @@ class ValidityDiagnosticConfig:
             "ligand_hydrogen_receptor_hydrogen_clash_exempt_direction": (
                 RECEPTOR_HYDROGEN_HYDROGEN_CLASH_EXEMPT_DIRECTION
             ),
+            "flatness_threshold_angstrom": float(
+                FLAT_SYSTEM_THRESHOLD_ANGSTROM
+            ),
+            "flatness_rule": str(FLAT_SYSTEM_RULE),
         }
 
     @property
@@ -2054,6 +2227,14 @@ class PoseValidityDiagnostic:
     stereochemistry_method: str = (
         "rdkit_3d_reperceived_canonical_isomeric_smiles"
     )
+    flatness_checked: bool = False
+    flatness_passed: bool | None = None
+    flatness_systems_checked: int = 0
+    flatness_systems_passed: int = 0
+    flatness_max_distance_angstrom: float | None = None
+    flatness_threshold_angstrom: float = FLAT_SYSTEM_THRESHOLD_ANGSTROM
+    flatness_rule: str = FLAT_SYSTEM_RULE
+    flatness_error: str | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(
@@ -2116,6 +2297,14 @@ class PoseValidityDiagnostic:
                     and self.stereochemistry_matches is True
                 )
             )
+            and (
+                not self.flatness_checked
+                or (
+                    self.flatness_error is None
+                    and self.flatness_passed is True
+                )
+            )
+            and self.flatness_error is None
         )
 
     def _body(self) -> dict[str, object]:
@@ -2224,6 +2413,16 @@ class PoseValidityDiagnostic:
             "pose_isomeric_smiles": self.pose_isomeric_smiles,
             "stereochemistry_error": self.stereochemistry_error,
             "stereochemistry_method": self.stereochemistry_method,
+            "flatness_checked": self.flatness_checked,
+            "flatness_passed": self.flatness_passed,
+            "flatness_systems_checked": self.flatness_systems_checked,
+            "flatness_systems_passed": self.flatness_systems_passed,
+            "flatness_max_distance_angstrom": (
+                self.flatness_max_distance_angstrom
+            ),
+            "flatness_threshold_angstrom": self.flatness_threshold_angstrom,
+            "flatness_rule": self.flatness_rule,
+            "flatness_error": self.flatness_error,
             "claim_safe": False,
         }
 
@@ -2873,6 +3072,62 @@ def diagnose_pose(
         except Exception as exc:
             stereo_error = f"{type(exc).__name__}: {exc}"
             stereo_matches = False
+    flatness_checked = False
+    flatness_passed: bool | None = None
+    flatness_systems_checked = 0
+    flatness_systems_passed = 0
+    flatness_max_distance: float | None = None
+    flatness_threshold = float(FLAT_SYSTEM_THRESHOLD_ANGSTROM)
+    flatness_rule = str(FLAT_SYSTEM_RULE)
+    flatness_error: str | None = None
+    if stereo_checked:
+        try:
+            template_for_flatness = None
+            if reference_stereochemistry_profile is not None:
+                template_for_flatness = reference_stereochemistry_profile.get(
+                    "template"
+                )
+            if (
+                template_for_flatness is None
+                and reference_ligand_system is not None
+            ):
+                template_for_flatness = build_rdkit_molecule_from_system(
+                    reference_ligand_system,
+                    ligand_input,
+                    include_stereo_dirs=False,
+                )
+            flatness_result = evaluate_flat_systems_planarity(
+                template_for_flatness,
+                ligand_input,
+            )
+            flatness_checked = bool(flatness_result.get("checked", False))
+            flatness_passed = (
+                None
+                if flatness_result.get("passed") is None
+                else bool(flatness_result.get("passed"))
+            )
+            flatness_systems_checked = int(
+                flatness_result.get("systems_checked", 0) or 0
+            )
+            flatness_systems_passed = int(
+                flatness_result.get("systems_passed", 0) or 0
+            )
+            flatness_max_distance = (
+                None
+                if flatness_result.get("max_distance_angstrom") is None
+                else float(flatness_result["max_distance_angstrom"])
+            )
+            flatness_threshold = float(
+                flatness_result.get(
+                    "threshold_angstrom", FLAT_SYSTEM_THRESHOLD_ANGSTROM
+                )
+            )
+            flatness_rule = str(
+                flatness_result.get("rule", FLAT_SYSTEM_RULE)
+            )
+            flatness_error = flatness_result.get("error")
+        except Exception as exc:
+            flatness_error = f"{type(exc).__name__}: {exc}"
     checks = {
         "ligand_ligand_vdw_overlap_free": bool(
             internal_evaluated and int(internal.get("clash_pair_count", 0)) == 0
@@ -2899,6 +3154,11 @@ def diagnose_pose(
             stereo_error is None and stereo_matches is True
         )
         evaluated_checks["stereochemistry_preserved"] = True
+        flatness_ok = bool(flatness_checked and flatness_error is None)
+        checks["flat_systems_planar"] = bool(
+            flatness_ok and flatness_passed is True
+        )
+        evaluated_checks["flat_systems_planar"] = flatness_ok
     not_evaluated_reasons: dict[str, str] = {}
     if not internal_evaluated:
         not_evaluated_reasons["ligand_ligand_vdw_overlap_free"] = (
@@ -2914,6 +3174,8 @@ def diagnose_pose(
         not_evaluated_reasons["minimum_distance_to_protein"] = (
             "receptor_or_heavy_atoms_unavailable"
         )
+    if stereo_checked and not (flatness_checked and flatness_error is None):
+        not_evaluated_reasons["flat_systems_planar"] = "flatness_check_failed"
     blockers: list[str] = []
     if internal_evaluated and int(internal.get("clash_pair_count", 0)) > 0:
         blockers.append("internal_steric_clash")
@@ -2933,6 +3195,10 @@ def diagnose_pose(
             blockers.append("stereochemistry_check_failed")
         elif stereo_matches is not True:
             blockers.append("stereochemistry_mismatch")
+        if flatness_error is not None or not flatness_checked:
+            blockers.append("flatness_check_failed")
+        elif flatness_passed is not True:
+            blockers.append("nonplanar_flat_system")
     valid_within_evaluated_scope = all(
         checks[name]
         for name, evaluated in evaluated_checks.items()
@@ -2942,6 +3208,10 @@ def diagnose_pose(
         internal_evaluated
         and cross_evaluated
         and (not stereo_checked or stereo_error is None)
+        and (
+            not stereo_checked
+            or (flatness_checked and flatness_error is None)
+        )
     )
 
     reported_pairs = list(internal.get("reported_clash_pairs", ()))
@@ -3122,6 +3392,14 @@ def diagnose_pose(
         reference_isomeric_smiles=reference_smiles,
         pose_isomeric_smiles=pose_smiles,
         stereochemistry_error=stereo_error,
+        flatness_checked=flatness_checked,
+        flatness_passed=flatness_passed,
+        flatness_systems_checked=flatness_systems_checked,
+        flatness_systems_passed=flatness_systems_passed,
+        flatness_max_distance_angstrom=flatness_max_distance,
+        flatness_threshold_angstrom=flatness_threshold,
+        flatness_rule=flatness_rule,
+        flatness_error=flatness_error,
     )
 
 
