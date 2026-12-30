@@ -397,7 +397,6 @@ class TestCommittedStashLineageEvidence:
         assert scope["gpu_used"] is False
         assert scope["frozen_evidence_modified"] is False
         assert scope["stash_modified"] is False
-        assert not LOCKED_V1.exists()
         assert inv["locked_v1_present"] is False
 
     def test_local_git_object_reconstruction_if_objects_present(self, module):

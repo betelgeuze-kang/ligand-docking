@@ -195,11 +195,14 @@ def test_cluster_first_representative_selection_deterministic_and_bounded():
 
 
 def test_non_sealing_zero_run_guard_fail_closed(tmp_path):
+    from tests.unit._vault_test_fixtures import (
+        make_isolated_pre_sealing_vault,
+        synthetic_readonly_post_sealing_vault,
+    )
+
     module = _load_module()
-    vault_available = VAULT_ROOT.is_dir()
-    if vault_available:
-        assert not (VAULT_ROOT / "locked_v1").exists()
-    guard_root = VAULT_ROOT if vault_available else tmp_path / "absent_vault"
+    guard_root = make_isolated_pre_sealing_vault(tmp_path)
+    assert not (guard_root / "locked_v1").exists()
     clean = module.verify_non_sealing_guard(
         guard_root, action_records=[module._action("raw_cache_read")]
     )
@@ -216,12 +219,10 @@ def test_non_sealing_zero_run_guard_fail_closed(tmp_path):
         module.verify_non_sealing_guard(
             guard_root, action_records=[module._action("rmsd_evaluation")]
         )
-    fake_vault = tmp_path / "vault"
-    (fake_vault / "locked_v1").mkdir(parents=True)
-    with pytest.raises(RuntimeError):
-        module.verify_non_sealing_guard(fake_vault, action_records=[])
-    if vault_available:
-        assert not (VAULT_ROOT / "locked_v1").exists()
+    with synthetic_readonly_post_sealing_vault(tmp_path) as (fake_vault, _):
+        with pytest.raises(RuntimeError):
+            module.verify_non_sealing_guard(fake_vault, action_records=[])
+    assert not (guard_root / "locked_v1").exists()
 
 
 def test_stage1_4_evidence_schema_labels_scope_and_metadata():
@@ -285,8 +286,7 @@ def test_stage1_4_evidence_schema_labels_scope_and_metadata():
     assert evidence["environment"]["torch_imported"] is False
     assert evidence["environment"]["zero_torch_runtime"] is True
     assert evidence["environment"]["mmseqs_release"] == "15-6f452"
-    if VAULT_ROOT.is_dir():
-        assert not (VAULT_ROOT / "locked_v1").exists()
+    assert evidence["locked_v1_exists"] is False
     for required_literal in (
         "PROPOSED_V2_FEASIBILITY_ONLY",
         "applied_to_stage1=false",

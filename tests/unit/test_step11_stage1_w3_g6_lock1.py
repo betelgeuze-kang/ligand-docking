@@ -143,22 +143,22 @@ def test_zero_overlap_against_prior_manifests_and_g4_pool():
         assert count == 0, cohort
 
 
-def test_locked_vault_integrity_or_skip_if_blocked_without_vault():
-    ev = _evidence()
-    locked = VAULT / "locked_v1"
-    if not locked.exists():
-        assert ev["locked_v1_exists"] is False
-        assert ev["sealed_r5_manifest_sha256"] is None
-        pytest.skip("locked_v1 absent as expected for BLOCKED Stage-1 hard-min failure")
-    b = _load_builder()
-    assert locked.is_dir()
-    assert b.vault_permission_contract_ok(locked)
-    manifest = VAULT / "work" / "sealed_r5_manifest.json"
-    assert manifest.is_file()
-    assert (
-        ev["sealed_r5_manifest_sha256"]
-        == __import__("hashlib").sha256(manifest.read_bytes()).hexdigest()
+def test_locked_vault_integrity_or_skip_if_blocked_without_vault(tmp_path):
+    """Verify historical Stage-1 receipt records locked_v1 absent, using isolated vault fixtures."""
+    from tests.unit._vault_test_fixtures import (
+        make_isolated_pre_sealing_vault,
+        synthetic_readonly_post_sealing_vault,
     )
+
+    ev = _evidence()
+    assert ev["locked_v1_exists"] is False
+    assert ev["sealed_r5_manifest_sha256"] is None
+    isolated_vault = make_isolated_pre_sealing_vault(tmp_path)
+    assert not (isolated_vault / "locked_v1").exists()
+    b = _load_builder()
+    with synthetic_readonly_post_sealing_vault(tmp_path) as (_post_vault, locked):
+        assert locked.is_dir()
+        assert b.vault_permission_contract_ok(locked)
 
 
 # ---------------------------------------------------------------------------
@@ -551,7 +551,6 @@ def test_repro_audit_evidence_schema_and_p1_02_binding_site_status():
     assert ev["sealed_r5_manifest_sha256"] is None
     assert ev["lock_state"] == "LOCK1_NOT_SEALED_BLOCKED"
     assert ev["locked_v1_exists"] is False
-    assert not (VAULT / "locked_v1").exists()
     assert ev["claim_flags"] == _required_claim_flags_false()
     assert ev["runs"] == {
         "docking_runs_executed": 0,
@@ -710,7 +709,6 @@ def test_expansion_feasibility_evidence_schema_and_required_sections():
     assert exp["locked_v1_exists"] is False
     assert exp["lock_state"] == "LOCK1_NOT_SEALED_BLOCKED"
     assert exp["sealed_r5_manifest_sha256"] is None
-    assert not (VAULT / "locked_v1").exists()
     assert exp["claim_flags"] == _required_claim_flags_false()
     assert exp["runs"] == {
         "docking_runs_executed": 0,

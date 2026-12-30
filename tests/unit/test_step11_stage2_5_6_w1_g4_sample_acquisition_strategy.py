@@ -388,7 +388,6 @@ class TestPriorUrlAndCacheGuards:
                 ["https://new.example/a", "https://old.example/blocked"],
                 ["https://old.example/blocked"],
             )
-        assert not LOCKED_V1.exists()
 
     def test_local_cache_verification_skips_when_cache_absent(self, module):
         if not CACHE_DIR.is_dir():

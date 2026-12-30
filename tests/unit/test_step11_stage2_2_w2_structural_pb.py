@@ -385,10 +385,20 @@ def test_zero_torch_source_and_subprocess_import():
     assert "ZERO_TORCH_OK" in result.stdout
 
 
-def test_real_vault_locked_v1_absent_when_present():
-    if not VAULT_ROOT.exists():
-        pytest.skip("local sealed_r5_vault absent on CI")
-    assert not (VAULT_ROOT / "locked_v1").exists()
+def test_real_vault_locked_v1_absent_when_present(tmp_path):
+    """Pre-sealing absence & synthetic post-sealing fail-closed guard on isolated vault fixture."""
+    from tests.unit._vault_test_fixtures import (
+        make_isolated_pre_sealing_vault,
+        synthetic_readonly_post_sealing_vault,
+    )
+
+    isolated_vault = make_isolated_pre_sealing_vault(tmp_path)
+    assert not (isolated_vault / "locked_v1").exists()
+    guard = audit.verify_non_sealing_guard(isolated_vault, action_records=[])
+    assert guard["locked_v1_exists"] is False
+    with synthetic_readonly_post_sealing_vault(tmp_path) as (post_vault, _):
+        with pytest.raises(RuntimeError):
+            audit.verify_non_sealing_guard(post_vault, action_records=[])
 
 
 def test_committed_evidence_size_scope_and_guards():

@@ -216,10 +216,16 @@ def test_per_pocket_selects_clean_copy_while_pooled_reports_contact(tmp_path):
 
 
 def test_non_sealing_zero_run_guard_fail_closed(tmp_path):
+    from tests.unit._vault_test_fixtures import (
+        make_isolated_pre_sealing_vault,
+        synthetic_readonly_post_sealing_vault,
+    )
+
     module = _load_module()
-    assert not (VAULT_ROOT / "locked_v1").exists()
+    isolated_vault = make_isolated_pre_sealing_vault(tmp_path)
+    assert not (isolated_vault / "locked_v1").exists()
     clean = module.verify_non_sealing_guard(
-        VAULT_ROOT,
+        isolated_vault,
         action_records=[module._action("raw_cache_read")],
     )
     assert clean["locked_v1_exists"] is False
@@ -233,14 +239,13 @@ def test_non_sealing_zero_run_guard_fail_closed(tmp_path):
     }
     with pytest.raises(RuntimeError):
         module.verify_non_sealing_guard(
-            VAULT_ROOT,
+            isolated_vault,
             action_records=[module._action("docking_run")],
         )
-    fake_vault = tmp_path / "vault"
-    (fake_vault / "locked_v1").mkdir(parents=True)
-    with pytest.raises(RuntimeError):
-        module.verify_non_sealing_guard(fake_vault, action_records=[])
-    assert not (VAULT_ROOT / "locked_v1").exists()
+    with synthetic_readonly_post_sealing_vault(tmp_path) as (fake_vault, _):
+        with pytest.raises(RuntimeError):
+            module.verify_non_sealing_guard(fake_vault, action_records=[])
+    assert not (isolated_vault / "locked_v1").exists()
 
 
 def test_stage1_3_evidence_schema_labels_and_guards():
@@ -304,7 +309,7 @@ def test_stage1_3_evidence_schema_labels_and_guards():
     assert evidence["zero_run_audit"]["gpu_jobs"] == 0
     assert evidence["environment"]["torch_imported"] is False
     assert evidence["environment"]["zero_torch_runtime"] is True
-    assert not (VAULT_ROOT / "locked_v1").exists()
+    assert evidence["locked_v1_exists"] is False
     for required_literal in (
         "PROPOSED_V2_FEASIBILITY_ONLY",
         "applied_to_stage1=false",

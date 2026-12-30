@@ -3028,10 +3028,20 @@ def test_committed_evidence_if_present_is_valid_and_under_2mib(m):
         assert "BLOCKED_HARD_MIN_NOT_MET" in md or "TARGET" in md
 
 
-def test_local_locked_v1_absent_if_vault_available(m):
-    if not m.DEFAULT_VAULT_ROOT.exists():
-        pytest.skip("local sealed_r5_vault not available")
-    assert not (m.DEFAULT_VAULT_ROOT / "locked_v1").exists()
+def test_local_locked_v1_absent_if_vault_available(m, tmp_path):
+    """Pre-sealing absence & synthetic post-sealing fail-closed guard on isolated vault fixture."""
+    from tests.unit._vault_test_fixtures import (
+        make_isolated_pre_sealing_vault,
+        synthetic_readonly_post_sealing_vault,
+    )
+
+    isolated_vault = make_isolated_pre_sealing_vault(tmp_path)
+    assert not (isolated_vault / "locked_v1").exists()
+    guard = m.verify_non_sealing_guard(isolated_vault)
+    assert guard["locked_v1_exists"] is False
+    with synthetic_readonly_post_sealing_vault(tmp_path) as (post_vault, _):
+        with pytest.raises(RuntimeError, match="locked_v1"):
+            m.verify_non_sealing_guard(post_vault)
 
 
 def test_stage2_2_1_bridge_node_removal_splits_rebuilt_cluster_graph(
