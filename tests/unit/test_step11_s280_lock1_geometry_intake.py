@@ -953,6 +953,23 @@ def test_s292_astra_01_pdb_identifier_normalization_in_rcpt20_rcpt02_rcpt13():
         else:
             raise AssertionError(f"{label} must fail closed")
 
+    def make_9syn_package_with_distinct_candidate() -> dict:
+        # Distinct candidate_id avoids relying on candidate_id collision for PDB normalization.
+        package_9syn = _valid_package()
+        package_9syn["pdb_id"] = "9syn"
+        package_9syn["representative_pdb_id"] = "9syn"
+        package_9syn["cluster_member_pdb_ids"] = ["9SYN", "9SYO"]
+        package_9syn["cluster_member_count"] = 2
+        package_9syn["candidate_id"] = "9SYC"
+        package_9syn["ledger_rows"] = [
+            {"candidate_id": "9SYC", "valid": True},
+            {"candidate_id": "9SYX", "valid": True},
+            {"candidate_id": "9SYI", "valid": False},
+        ]
+        package_9syn["selected_candidate_ids"] = ["9SYC"]
+        package_9syn["observed_candidate_ids"] = ["9SYC", "9SYX", "9SYI"]
+        return package_9syn
+
     # RCPT-20: exposed PDB ID is normalized against "9SYN" package.
     package = _valid_package()
     package["path_b_exposed_cluster_ids"] = [" 9syn "]
@@ -963,11 +980,7 @@ def test_s292_astra_01_pdb_identifier_normalization_in_rcpt20_rcpt02_rcpt13():
         "exposed padded lowercase vs 9SYN package",
     )
     # RCPT-20: exposed PDB ID is normalized against "9syn" package.
-    package_9syn = _valid_package()
-    package_9syn["pdb_id"] = "9syn"
-    package_9syn["representative_pdb_id"] = "9syn"
-    package_9syn["cluster_member_pdb_ids"] = ["9SYN", "9SYO"]
-    package_9syn["cluster_member_count"] = 2
+    package_9syn = make_9syn_package_with_distinct_candidate()
     package_9syn["path_b_exposed_cluster_ids"] = [" 9SYN "]
     assert_intake_failure(
         package_9syn,
@@ -984,11 +997,9 @@ def test_s292_astra_01_pdb_identifier_normalization_in_rcpt20_rcpt02_rcpt13():
             "INTAKE_DUPLICATE_ID",
             f"existing ledger {existing_id!r} vs 9SYN package",
             existing_ledger_ids=[existing_id],
-        )
+    )
     # RCPT-02: existing ledger PDB duplicate is normalized against 9syn package.
-    package_9syn_dup = _valid_package()
-    package_9syn_dup["pdb_id"] = "9syn"
-    package_9syn_dup["representative_pdb_id"] = "9syn"
+    package_9syn_dup = make_9syn_package_with_distinct_candidate()
     assert_intake_failure(
         package_9syn_dup,
         "RCPT-02_unique_ids",
@@ -1011,3 +1022,101 @@ def test_s292_astra_01_pdb_identifier_normalization_in_rcpt20_rcpt02_rcpt13():
     general_package["cluster_id"] = "ClusterA"
     receipt = lgi.evaluate_geometry_intake_package(general_package, existing_ledger_ids=["clustera"])
     assert receipt["status"] == "ADMITTED_NON_SEALING_AUDIT_PASS"
+
+
+def test_pr664_codex_15_geometry_digest_binds_coordinates_and_elements():
+    base_package = _valid_package()
+    base_receipt = lgi.evaluate_geometry_intake_package(base_package)
+    base_record = base_receipt["representative_geometry_record"]
+    base_digest = base_record["geometry_integrity_sha256"]
+    base_coord_digest = base_record["validated_geometry_coordinates_sha256"]
+    assert len(base_digest) == 64
+    assert len(base_coord_digest) == 64
+
+    def assert_stale_expected_fails(package: dict, stale_hash: str, label: str) -> None:
+        package["expected_geometry_integrity_sha256"] = stale_hash
+        try:
+            lgi.evaluate_geometry_intake_package(package)
+        except lgi.IntakeGateFailure as exc:
+            assert exc.check_id == "RCPT-13_cluster_representative_integrity", label
+            assert exc.code == "INTAKE_CLUSTER_REPRESENTATIVE_INVALID", label
+        else:
+            raise AssertionError(f"stale geometry digest must fail closed: {label}")
+
+    # Original expected digest is admitted.
+    expected_match = copy.deepcopy(base_package)
+    expected_match["expected_geometry_integrity_sha256"] = base_digest
+    assert lgi.evaluate_geometry_intake_package(expected_match)["geometry_integrity_sha256"] == base_digest
+
+    # Exact Codex counterexample: first ligand atom x += 0.2 in all coordinate representations.
+    moved = copy.deepcopy(base_package)
+    for key in ("coordinates", "pdb_coordinates", "sdf_coordinates"):
+        moved[key][0][0] += 0.2
+    moved_record = lgi.evaluate_geometry_intake_package(moved)["representative_geometry_record"]
+    assert moved_record["geometry_integrity_sha256"] != base_digest
+    assert moved_record["validated_geometry_coordinates_sha256"] != base_coord_digest
+    assert_stale_expected_fails(copy.deepcopy(moved), base_digest, "ligand coordinate x+0.2 stale digest")
+
+    # Negative zero normalizes to positive zero in the canonical geometry digest.
+    neg_zero = copy.deepcopy(base_package)
+    for key in ("coordinates", "pdb_coordinates", "sdf_coordinates"):
+        neg_zero[key][2][2] = -0.0
+    neg_zero_record = lgi.evaluate_geometry_intake_package(neg_zero)["representative_geometry_record"]
+    assert neg_zero_record["geometry_integrity_sha256"] == base_digest
+    assert neg_zero_record["validated_geometry_coordinates_sha256"] == base_coord_digest
+
+    # Perturb a receptor heavy atom coordinate by 0.2 A while min distance/contact metrics stay identical.
+    far_package = copy.deepcopy(base_package)
+    far_package["receptor_pdb_records"].append(
+        _atom_line(5, "O", " ", "HOH", "B", 1, 100.0, 100.0, 100.0, 1.00, "O")
+    )
+    far_package["receptor_atoms"].append(
+        {"element": "O", "coordinates": [100.0, 100.0, 100.0], "residue_key": "B:HOH1"}
+    )
+    far_receipt = lgi.evaluate_geometry_intake_package(far_package)
+    far_record = far_receipt["representative_geometry_record"]
+    assert far_record["lig_rec_min_distance_A"] == base_record["lig_rec_min_distance_A"]
+    assert far_record["contact_pair_count_le_4_0"] == base_record["contact_pair_count_le_4_0"] == 0
+    moved_far = copy.deepcopy(far_package)
+    moved_far["receptor_pdb_records"][-1] = _atom_line(
+        5, "O", " ", "HOH", "B", 1, 100.2, 100.0, 100.0, 1.00, "O"
+    )
+    moved_far["receptor_atoms"][-1]["coordinates"] = [100.2, 100.0, 100.0]
+    moved_far_record = lgi.evaluate_geometry_intake_package(moved_far)["representative_geometry_record"]
+    assert moved_far_record["lig_rec_min_distance_A"] == far_record["lig_rec_min_distance_A"]
+    assert moved_far_record["contact_pair_count_le_4_0"] == far_record["contact_pair_count_le_4_0"] == 0
+    assert moved_far_record["geometry_integrity_sha256"] != far_record["geometry_integrity_sha256"]
+    assert (
+        moved_far_record["validated_geometry_coordinates_sha256"]
+        != far_record["validated_geometry_coordinates_sha256"]
+    )
+    assert_stale_expected_fails(
+        copy.deepcopy(moved_far),
+        far_record["geometry_integrity_sha256"],
+        "receptor coordinate x+0.2 stale digest",
+    )
+
+    # Changing a ligand element (C -> N) with same coordinates/heavy count changes both digests.
+    ligand_element = copy.deepcopy(base_package)
+    ligand_element["ligand_atoms"][0]["element"] = "N"
+    ligand_element["ligand_element_order"][0] = "N"
+    ligand_element_record = lgi.evaluate_geometry_intake_package(ligand_element)["representative_geometry_record"]
+    assert ligand_element_record["ligand_heavy_atom_count"] == base_record["ligand_heavy_atom_count"]
+    assert ligand_element_record["geometry_integrity_sha256"] != base_digest
+    assert ligand_element_record["validated_geometry_coordinates_sha256"] != base_coord_digest
+    assert_stale_expected_fails(
+        copy.deepcopy(ligand_element), base_digest, "ligand element C->N stale digest"
+    )
+
+    # Changing a receptor element (N -> C) with same coordinates/heavy count changes both digests.
+    receptor_element = copy.deepcopy(base_package)
+    receptor_element["receptor_pdb_records"][0] = _atom_line(
+        1, "N", " ", "SER", "A", 42, 15.569, 21.601, -6.387, 0.70, "C"
+    )
+    receptor_element_record = lgi.evaluate_geometry_intake_package(receptor_element)["representative_geometry_record"]
+    assert receptor_element_record["receptor_heavy_atom_count"] == base_record["receptor_heavy_atom_count"]
+    assert receptor_element_record["geometry_integrity_sha256"] != base_digest
+    assert receptor_element_record["validated_geometry_coordinates_sha256"] != base_coord_digest
+    assert_stale_expected_fails(
+        copy.deepcopy(receptor_element), base_digest, "receptor element N->C stale digest"
+    )

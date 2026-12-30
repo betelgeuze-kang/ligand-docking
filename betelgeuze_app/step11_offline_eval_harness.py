@@ -489,15 +489,20 @@ _ELIGIBILITY_ALIAS_GROUPS: dict[str, tuple[str, ...]] = {
     "release_date": (
         "release_date",
         "release_date_utc",
-        "deposition_date",
-        "deposition_date_utc",
         "released_at_utc",
         "pdb_release_date",
-        "date_utc",
-        "publication_date",
         "release_timestamp",
+        "date_utc",
         "timestamp",
         "date",
+    ),
+    "deposition_date": (
+        "deposition_date",
+        "deposition_date_utc",
+    ),
+    "publication_date": (
+        "publication_date",
+        "publication_date_utc",
     ),
     "method": ("experimental_method", "method", "structure_method"),
     "resolution": (

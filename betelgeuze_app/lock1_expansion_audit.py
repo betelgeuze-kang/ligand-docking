@@ -336,16 +336,21 @@ def audit_candidate_eligibility(
     timestamp = _first_present(
         candidate,
         (
+            # Tier 1: release dates must always win over deposition/publication.
             "release_date",
-            "deposition_date",
-            "pdb_release_date",
-            "deposition_date_utc",
             "release_date_utc",
-            "date_utc",
-            "publication_date",
+            "released_at_utc",
+            "pdb_release_date",
             "release_timestamp",
+            "date_utc",
             "timestamp",
             "date",
+            # Tier 2: deposition dates are fallback precedence only.
+            "deposition_date",
+            "deposition_date_utc",
+            # Tier 3: publication dates are last-resort fallback only.
+            "publication_date",
+            "publication_date_utc",
         ),
     )
     parsed = _parse_utc_timestamp(timestamp)

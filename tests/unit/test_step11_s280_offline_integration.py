@@ -2547,6 +2547,153 @@ def test_pr664_codex14_frozen_path_a_floor_violations_fail_closed():
         assert "FROZEN_PATH_A_FLOOR_VIOLATED" in bad_result["failure_codes"]
 
 
+def test_pr664_codex16_deposition_and_publication_dates_separate_from_release():
+    # Exact CODEX-16: earlier deposition_date alongside June release date passes.
+    kwargs = _preflight_kwargs()
+    eligibility_rows = copy.deepcopy(kwargs["eligibility_candidates"])
+    for row in eligibility_rows:
+        row["release_date_utc"] = "2020-06-01T12:00:00Z"
+        row["deposition_date"] = "2020-05-01T12:00:00Z"
+    kwargs["eligibility_candidates"] = eligibility_rows
+    direct = w2.audit_candidate_eligibility(eligibility_rows[0])
+    assert direct["accepted"] is True
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is True
+    assert result["status"] == "PASS"
+    assert result["candidate_audit_binding"]["ok"] is True
+    assert result["failure_codes"] == []
+
+    # publication_date alongside release_date_utc also passes.
+    pub_kwargs = _preflight_kwargs()
+    pub_rows = copy.deepcopy(pub_kwargs["eligibility_candidates"])
+    for row in pub_rows:
+        row["release_date_utc"] = "2020-06-01T12:00:00Z"
+        row["publication_date"] = "2019-12-01T12:00:00Z"
+    pub_kwargs["eligibility_candidates"] = pub_rows
+    pub_direct = w2.audit_candidate_eligibility(pub_rows[0])
+    assert pub_direct["accepted"] is True
+    pub_result = harness.run_path_a_expansion_preflight(**pub_kwargs)
+    assert pub_result["passed"] is True
+    assert pub_result["candidate_audit_binding"]["ok"] is True
+
+    # Conflicting deposition_date vs deposition_date_utc still fails closed.
+    dep_bad_kwargs = _preflight_kwargs()
+    dep_bad_rows = copy.deepcopy(dep_bad_kwargs["eligibility_candidates"])
+    for row in dep_bad_rows:
+        row["deposition_date"] = "2020-05-01T12:00:00Z"
+        row["deposition_date_utc"] = "2020-05-02T12:00:00Z"
+    dep_bad_kwargs["eligibility_candidates"] = dep_bad_rows
+    dep_bad = harness.run_path_a_expansion_preflight(**dep_bad_kwargs)
+    assert dep_bad["passed"] is False
+    assert dep_bad["candidate_audit_binding"]["ok"] is False
+    assert "CANDIDATE_AUDIT_POPULATION_MISMATCH" in dep_bad["failure_codes"]
+
+    # Conflicting release_date vs release_date_utc still fails closed.
+    rel_bad_kwargs = _preflight_kwargs()
+    rel_bad_rows = copy.deepcopy(rel_bad_kwargs["eligibility_candidates"])
+    for row in rel_bad_rows:
+        row["release_date"] = "2020-06-01T12:00:00Z"
+        row["release_date_utc"] = "2020-06-02T12:00:00Z"
+    rel_bad_kwargs["eligibility_candidates"] = rel_bad_rows
+    rel_bad = harness.run_path_a_expansion_preflight(**rel_bad_kwargs)
+    assert rel_bad["passed"] is False
+    assert rel_bad["candidate_audit_binding"]["ok"] is False
+    assert "CANDIDATE_AUDIT_POPULATION_MISMATCH" in rel_bad["failure_codes"]
+
+
+def test_pr664_codex15_geometry_digest_binding_fails_preflight():
+    kwargs = _preflight_kwargs()
+    packages = copy.deepcopy(kwargs["geometry_packages"])
+    package = packages[0]
+    base_receipt = w3.evaluate_geometry_intake_package(copy.deepcopy(package))
+    expected_hash = base_receipt["representative_geometry_record"][
+        "geometry_integrity_sha256"
+    ]
+    package["expected_geometry_integrity_sha256"] = expected_hash
+    for key in ("coordinates", "pdb_coordinates", "sdf_coordinates"):
+        package[key][0][0] += 0.2
+    kwargs["geometry_packages"] = packages
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert result["geometry_intake"]["all_accepted"] is False
+    assert "W3_GEOMETRY_INTAKE_FAILED" in result["failure_codes"]
+    failure = result["geometry_intake"]["evaluations"][0]
+    assert failure["status"] == "REJECTED_FAIL_CLOSED"
+    assert failure["code"] == "INTAKE_CLUSTER_REPRESENTATIVE_INVALID"
+    assert failure["check_id"] == "RCPT-13_cluster_representative_integrity"
+
+
+def test_s293_astra_n01_reverse_pdb_case_normalization_fails_preflight():
+    kwargs = _preflight_kwargs()
+    packages = copy.deepcopy(kwargs["geometry_packages"])
+    package = packages[0]
+    package["pdb_id"] = "9syn"
+    package["representative_pdb_id"] = "9syn"
+    package["cluster_member_pdb_ids"] = ["9SYN", "9SYO"]
+    package["cluster_member_count"] = 2
+    assert package["candidate_id"] == "n000"
+    assert package["candidate_id"].upper() != "9SYN"
+    kwargs["geometry_packages"] = packages
+    kwargs["existing_ledger_ids"] = ["9SYN"]
+    result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert result["passed"] is False
+    assert result["status"] == "FAIL_CLOSED"
+    assert result["geometry_intake"]["all_accepted"] is False
+    failure = result["geometry_intake"]["evaluations"][0]
+    assert failure["status"] == "REJECTED_FAIL_CLOSED"
+    assert failure["code"] == "INTAKE_DUPLICATE_ID"
+    assert failure["check_id"] == "RCPT-02_unique_ids"
+    assert "W3_GEOMETRY_INTAKE_FAILED" in result["failure_codes"]
+
+
+def test_s296_release_date_precedence_without_release_date_fails_and_passes():
+    # Direction 1: out-of-window release_date_utc beats in-window deposition_date.
+    kwargs = _preflight_kwargs()
+    bad_rows = []
+    for row in kwargs["eligibility_candidates"]:
+        record = copy.deepcopy(row)
+        record.pop("release_date", None)
+        record["release_date_utc"] = "2026-12-24T00:00:00Z"
+        record["deposition_date"] = "2026-12-01T00:00:00Z"
+        bad_rows.append(record)
+    kwargs["eligibility_candidates"] = bad_rows
+    bad_result = harness.run_path_a_expansion_preflight(**kwargs)
+    assert bad_result["passed"] is False
+    assert bad_result["status"] == "FAIL_CLOSED"
+    assert bad_result["eligibility"]["all_accepted"] is False
+    for row_result in bad_result["eligibility"]["results"]:
+        assert row_result["accepted"] is False
+        assert "timestamp_out_of_window" in row_result["failure_codes"]
+        assert (
+            row_result["normalized"]["timestamp_utc"]
+            == "2026-12-24T00:00:00Z"
+        )
+    assert "CANDIDATE_ELIGIBILITY_FAILED" in bad_result["failure_codes"]
+
+    # Direction 2: in-window release_date_utc beats earlier deposition_date.
+    kwargs2 = _preflight_kwargs()
+    good_rows = []
+    for row in kwargs2["eligibility_candidates"]:
+        record = copy.deepcopy(row)
+        record.pop("release_date", None)
+        record["release_date_utc"] = "2020-06-15T00:00:00Z"
+        record["deposition_date"] = "2019-11-01T00:00:00Z"
+        good_rows.append(record)
+    kwargs2["eligibility_candidates"] = good_rows
+    good_result = harness.run_path_a_expansion_preflight(**kwargs2)
+    assert good_result["passed"] is True
+    assert good_result["status"] == "PASS"
+    assert good_result["eligibility"]["all_accepted"] is True
+    for row_result in good_result["eligibility"]["results"]:
+        assert row_result["accepted"] is True
+        assert (
+            row_result["normalized"]["timestamp_utc"]
+            == "2020-06-15T00:00:00Z"
+        )
+    assert good_result["failure_codes"] == []
+
+
 def test_stage28_hygiene_stdlib_only_no_local_home_paths_no_trailing_whitespace():
     home_token = "/home/" + "betelgeuze"
     for rel in NEW_STAGE28_FILES:

@@ -261,6 +261,14 @@ def _normalize_element(value: Any) -> str:
     return str(value).strip().upper()
 
 
+def _canonical_coordinate_float(value: Any) -> float:
+    """Return exact finite float coordinate with negative zero normalized to 0.0."""
+    coordinate = float(value)
+    if not math.isfinite(coordinate):
+        raise GeometryControlError("INVALID_CANDIDATE_PAYLOAD", "non-finite coordinate in geometry digest")
+    return 0.0 if coordinate == 0.0 else coordinate
+
+
 def _canonical_json_sha256(obj: Any) -> str:
     text = json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -899,6 +907,46 @@ def _build_representative_geometry_record(
 ) -> dict[str, Any]:
     geometry = _validate_geometry_descriptor(coordinates, receptor_heavy, ligand_atoms, elements)
     heavy_count = len([element for element in elements if _normalize_element(element) != "H"])
+    if len(ligand_atoms) != len(coordinates) or len(elements) != len(coordinates):
+        raise GeometryControlError(
+            "INVALID_CANDIDATE_PAYLOAD",
+            "validated ligand atom/coordinate/element counts differ for geometry digest",
+        )
+    canonical_ligand_atoms = [
+        {
+            "index": index,
+            "element": _normalize_element(elements[index]),
+            "coordinates": [
+                _canonical_coordinate_float(component) for component in coordinates[index]
+            ],
+        }
+        for index in range(len(ligand_atoms))
+    ]
+    canonical_receptor_heavy_atoms = [
+        {
+            "residue_key": str(atom["residue_key"]),
+            "atom_name": str(atom.get("atom_name", "")).strip(),
+            "element": _normalize_element(atom["element"]),
+            "coordinates": [
+                _canonical_coordinate_float(component) for component in atom["coordinates"]
+            ],
+        }
+        for atom in receptor_heavy
+    ]
+    canonical_receptor_heavy_atoms.sort(
+        key=lambda atom: (
+            atom["residue_key"],
+            atom["atom_name"],
+            atom["element"],
+            tuple(atom["coordinates"]),
+        )
+    )
+    validated_geometry_coordinates_sha256 = _canonical_json_sha256(
+        {
+            "ligand_atoms": canonical_ligand_atoms,
+            "receptor_heavy_atoms": canonical_receptor_heavy_atoms,
+        }
+    )
     record = {
         "cluster_id": package["cluster_id"],
         "representative_pdb_id": package["representative_pdb_id"],
@@ -921,6 +969,7 @@ def _build_representative_geometry_record(
         "contact_residue_count_le_4_0": geometry["contact_residue_count_le_4_0"],
         "lig_rec_min_distance_A": geometry["lig_rec_min_distance_A"],
         "contact_residue_keys": geometry["contact_residue_keys"],
+        "validated_geometry_coordinates_sha256": validated_geometry_coordinates_sha256,
         "continuous_metrics_object": copy.deepcopy(package.get("continuous_metrics_object", {})),
     }
     record["geometry_integrity_sha256"] = _canonical_json_sha256(record)

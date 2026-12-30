@@ -1699,3 +1699,157 @@ def test_s294_astra_01_frozen_threshold_constants_restored():
     assert audit.LOCAL_ALNLEN_MIN == 50
     assert audit.MMSEQS2_FIDENT_MIN == 0.30
     assert audit.MMSEQS2_COVERAGE_MIN == 0.80
+
+
+def eligible_without_release_date(**updates):
+    candidate = eligible_candidate(**updates)
+    candidate.pop("release_date", None)
+    return candidate
+
+
+def test_s296_release_date_utc_out_of_window_beats_in_window_deposition_date():
+    candidate = eligible_without_release_date(
+        release_date_utc="2026-12-24T00:00:00Z",
+        deposition_date="2026-12-01T00:00:00Z",
+    )
+    res = audit.audit_candidate_eligibility(candidate)
+    assert res["accepted"] is False
+    assert "timestamp_out_of_window" in res["failure_codes"]
+    assert res["normalized"]["timestamp_utc"] == "2026-12-24T00:00:00Z"
+
+
+def test_s296_in_window_release_date_utc_beats_early_deposition_date():
+    candidate = eligible_without_release_date(
+        release_date_utc="2020-06-15T00:00:00Z",
+        deposition_date="2019-11-01T00:00:00Z",
+    )
+    res = audit.audit_candidate_eligibility(candidate)
+    assert res["accepted"] is True
+    assert res["failure_codes"] == []
+    assert res["normalized"]["timestamp_utc"] == "2020-06-15T00:00:00Z"
+
+
+def test_s296_pdb_release_date_beats_deposition_date_both_directions():
+    rejected = audit.audit_candidate_eligibility(
+        eligible_without_release_date(
+            pdb_release_date="2026-12-24T00:00:00Z",
+            deposition_date="2026-12-01T00:00:00Z",
+        )
+    )
+    assert rejected["accepted"] is False
+    assert "timestamp_out_of_window" in rejected["failure_codes"]
+    assert (
+        rejected["normalized"]["timestamp_utc"] == "2026-12-24T00:00:00Z"
+    )
+    accepted = audit.audit_candidate_eligibility(
+        eligible_without_release_date(
+            pdb_release_date="2020-06-15T00:00:00Z",
+            deposition_date="2019-11-01T00:00:00Z",
+        )
+    )
+    assert accepted["accepted"] is True
+    assert accepted["normalized"]["timestamp_utc"] == "2020-06-15T00:00:00Z"
+
+
+@pytest.mark.parametrize(
+    "release_key",
+    [
+        "release_date_utc",
+        "released_at_utc",
+        "pdb_release_date",
+        "release_timestamp",
+        "date_utc",
+        "timestamp",
+        "date",
+    ],
+)
+def test_s296_all_release_aliases_precede_deposition_date(release_key):
+    rejected = audit.audit_candidate_eligibility(
+        eligible_without_release_date(
+            **{
+                release_key: "2026-12-24T00:00:00Z",
+                "deposition_date": "2026-12-01T00:00:00Z",
+            }
+        )
+    )
+    assert rejected["accepted"] is False
+    assert "timestamp_out_of_window" in rejected["failure_codes"]
+    assert (
+        rejected["normalized"]["timestamp_utc"] == "2026-12-24T00:00:00Z"
+    )
+    accepted = audit.audit_candidate_eligibility(
+        eligible_without_release_date(
+            **{
+                release_key: "2020-06-15T00:00:00Z",
+                "deposition_date_utc": "2019-11-01T00:00:00Z",
+            }
+        )
+    )
+    assert accepted["accepted"] is True
+    assert accepted["normalized"]["timestamp_utc"] == "2020-06-15T00:00:00Z"
+
+
+@pytest.mark.parametrize(
+    "release_timestamp,publication_timestamp,expected_accepted,expected_timestamp",
+    [
+        (
+            "2020-06-15T00:00:00Z",
+            "2026-12-24T00:00:00Z",
+            True,
+            "2020-06-15T00:00:00Z",
+        ),
+        (
+            "2026-12-24T00:00:00Z",
+            "2020-06-15T00:00:00Z",
+            False,
+            "2026-12-24T00:00:00Z",
+        ),
+        (
+            "2020-06-15T00:00:00Z",
+            "2019-11-01T00:00:00Z",
+            True,
+            "2020-06-15T00:00:00Z",
+        ),
+    ],
+)
+def test_s296_release_date_precedes_publication_date(
+    release_timestamp, publication_timestamp, expected_accepted, expected_timestamp
+):
+    res = audit.audit_candidate_eligibility(
+        eligible_without_release_date(
+            release_date_utc=release_timestamp,
+            publication_date=publication_timestamp,
+        )
+    )
+    assert res["accepted"] is expected_accepted
+    assert res["normalized"]["timestamp_utc"] == expected_timestamp
+
+
+@pytest.mark.parametrize(
+    "deposition_timestamp,publication_timestamp,expected_accepted,expected_timestamp",
+    [
+        (
+            "2020-06-15T00:00:00Z",
+            "2026-12-24T00:00:00Z",
+            True,
+            "2020-06-15T00:00:00Z",
+        ),
+        (
+            "2026-12-24T00:00:00Z",
+            "2020-06-15T00:00:00Z",
+            False,
+            "2026-12-24T00:00:00Z",
+        ),
+    ],
+)
+def test_s296_deposition_date_precedes_publication_date_when_no_release(
+    deposition_timestamp, publication_timestamp, expected_accepted, expected_timestamp
+):
+    res = audit.audit_candidate_eligibility(
+        eligible_without_release_date(
+            deposition_date=deposition_timestamp,
+            publication_date_utc=publication_timestamp,
+        )
+    )
+    assert res["accepted"] is expected_accepted
+    assert res["normalized"]["timestamp_utc"] == expected_timestamp
