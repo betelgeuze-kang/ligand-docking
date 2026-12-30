@@ -1087,6 +1087,9 @@ unsafe fn accumulate_slice_f32_avx2(
                         let b1 = _mm256_loadu_ps(v1.add(lt));
                         let d = _mm256_loadu_ps(dst.add(lt));
                         let delta = _mm256_sub_ps(b1, b0);
+                        #[cfg(target_feature = "fma")]
+                        let inc = _mm256_fmadd_ps(v_frac, delta, b0);
+                        #[cfg(not(target_feature = "fma"))]
                         let inc = _mm256_add_ps(_mm256_mul_ps(v_frac, delta), b0);
                         _mm256_storeu_ps(dst.add(lt), _mm256_add_ps(d, inc));
                         lt += 8;
@@ -1098,6 +1101,9 @@ unsafe fn accumulate_slice_f32_avx2(
                     let b1 = _mm_loadu_ps(v1.add(lt));
                     let d = _mm_loadu_ps(dst.add(lt));
                     let delta = _mm_sub_ps(b1, b0);
+                    #[cfg(target_feature = "fma")]
+                    let inc = _mm_fmadd_ps(v_frac, delta, b0);
+                    #[cfg(not(target_feature = "fma"))]
                     let inc = _mm_add_ps(_mm_mul_ps(v_frac, delta), b0);
                     _mm_storeu_ps(dst.add(lt), _mm_add_ps(d, inc));
                     lt += 4;
@@ -2727,7 +2733,7 @@ mod tests {
         let x_coords_f32: Vec<f32> = (0..nx)
             .map(|ix| origin[0] as f32 + (ix as f32) * spacing as f32)
             .collect();
-        for n_lt in [1usize, 2, 3, 4, 5, 7, 8, 9] {
+        for n_lt in [1usize, 2, 3, 4, 5, 6, 7, 8, 9] {
             let lig_types = test_lig_types(n_lt);
             assert_eq!(lig_types.len(), n_lt);
             let radial_elems =
