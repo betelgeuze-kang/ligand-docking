@@ -507,6 +507,25 @@ def test_inchi_stereo_layers_compatible_handles_unspecified_and_m_parity():
     pose_mirror = {"b": None, "t": "7+,8-,10-,12-,13+", "m": "1", "s": "1"}
     assert stereochemistry._inchi_stereo_layers_compatible(ref, pose_mirror) is False
 
+    # Disconnected salt components (PR #667 Codex P2): m='0.' vs m='1.' must be rejected.
+    salt_ref = {"b": None, "t": "2-;", "m": "0.", "s": "1"}
+    salt_inv = {"b": None, "t": "2-;", "m": "1.", "s": "1"}
+    salt_equiv = {"b": None, "t": "2+;", "m": "1.", "s": "1"}
+    assert stereochemistry._inchi_stereo_layers_compatible(salt_ref, salt_inv) is False
+    assert stereochemistry._inchi_stereo_layers_compatible(salt_ref, salt_equiv) is True
+
+    # Two chiral disconnected components: inverting only component 2 is caught.
+    two_ref = {"b": None, "t": "2-;3+", "m": "00", "s": "1"}
+    two_comp2_inv = {"b": None, "t": "2-;3+", "m": "01", "s": "1"}
+    two_comp2_equiv = {"b": None, "t": "2-;3-", "m": "01", "s": "1"}
+    assert stereochemistry._inchi_stereo_layers_compatible(two_ref, two_comp2_inv) is False
+    assert stereochemistry._inchi_stereo_layers_compatible(two_ref, two_comp2_equiv) is True
+
+    # Unparseable /m multiplicity syntax fails closed to exact block equality.
+    unparsed_ref = {"b": None, "t": "2*2-;", "m": "2*0.", "s": "1"}
+    unparsed_diff = {"b": None, "t": "2*2-;", "m": "2*1.", "s": "1"}
+    assert stereochemistry._inchi_stereo_layers_compatible(unparsed_ref, unparsed_diff) is False
+
 
 def test_pose_inchi_exception_fails_closed_and_restores_block_logs():
     from rdkit import Chem

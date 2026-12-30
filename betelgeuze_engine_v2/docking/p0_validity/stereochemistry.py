@@ -285,6 +285,34 @@ def _parse_stereo_tokens(block: str, *, invert_signs: bool = False) -> dict[str,
     return tokens
 
 
+def _component_inversion_flags(
+    m_block: str | None, component_count: int
+) -> list[bool] | None:
+    """Parse per-component InChI '/m' inversion flags ('1' => inverted).
+
+    Returns ``None`` if the '/m' block cannot be unambiguously mapped to each
+    component (e.g. unexpected multiplicity syntax), allowing callers to fail
+    closed to exact block comparison.
+    """
+    if component_count <= 0:
+        return []
+    if m_block is None or m_block == "":
+        return [False] * component_count
+    text = str(m_block).strip()
+    if ";" in text:
+        parts = text.split(";")
+        if len(parts) != component_count:
+            return None
+        if any(part not in {"0", "1", "."} for part in parts):
+            return None
+        return [part == "1" for part in parts]
+    if len(text) == component_count and all(ch in {"0", "1", "."} for ch in text):
+        return [ch == "1" for ch in text]
+    if component_count == 1 and text in {"0", "1", "."}:
+        return [text == "1"]
+    return None
+
+
 def _inchi_stereo_layers_compatible(
     reference_layers: dict[str, str | None],
     pose_layers: dict[str, str | None],
@@ -295,7 +323,7 @@ def _inchi_stereo_layers_compatible(
     is enforced. When the reference itself contains unspecified centers (e.g.
     heavy-atom-only inputs without explicit hydrogens), every center defined in
     the reference must preserve its exact effective absolute sign (accounting
-    for InChI's '/m' enantiomer inversion flag).
+    for per-component InChI '/m' enantiomer inversion flags).
     """
 
     if pose_layers == reference_layers:
@@ -307,16 +335,21 @@ def _inchi_stereo_layers_compatible(
         if len(pose_b_blocks) != len(ref_b_blocks):
             return False
         for ref_blk, pose_blk in zip(ref_b_blocks, pose_b_blocks):
-            ref_tok = _parse_stereo_tokens(ref_blk)
-            pose_tok = _parse_stereo_tokens(pose_blk)
-            has_unspec = any(s in {"?", "u"} for s in ref_tok.values())
-            if not has_unspec:
-                if pose_tok != ref_tok:
-                    return False
-            else:
-                for center, sign in ref_tok.items():
-                    if sign in {"+", "-"} and pose_tok.get(center) != sign:
+            ref_comps = ref_blk.split(";")
+            pose_comps = pose_blk.split(";")
+            if len(pose_comps) != len(ref_comps):
+                return False
+            for ref_c, pose_c in zip(ref_comps, pose_comps):
+                ref_tok = _parse_stereo_tokens(ref_c)
+                pose_tok = _parse_stereo_tokens(pose_c)
+                has_unspec = any(s in {"?", "u"} for s in ref_tok.values())
+                if not has_unspec:
+                    if pose_tok != ref_tok:
                         return False
+                else:
+                    for center, sign in ref_tok.items():
+                        if sign in {"+", "-"} and pose_tok.get(center) != sign:
+                            return False
 
     ref_t_blocks = _split_layer_blocks(reference_layers.get("t"))
     pose_t_blocks = _split_layer_blocks(pose_layers.get("t"))
@@ -326,18 +359,31 @@ def _inchi_stereo_layers_compatible(
         ref_m_blocks = _split_layer_blocks(reference_layers.get("m"))
         pose_m_blocks = _split_layer_blocks(pose_layers.get("m"))
         for idx, (ref_blk, pose_blk) in enumerate(zip(ref_t_blocks, pose_t_blocks)):
-            ref_inv = idx < len(ref_m_blocks) and ref_m_blocks[idx] == "1"
-            pose_inv = idx < len(pose_m_blocks) and pose_m_blocks[idx] == "1"
-            ref_tok = _parse_stereo_tokens(ref_blk, invert_signs=ref_inv)
-            pose_tok = _parse_stereo_tokens(pose_blk, invert_signs=pose_inv)
-            has_unspec = any(s in {"?", "u"} for s in ref_tok.values())
-            if not has_unspec:
-                if pose_tok != ref_tok:
+            ref_m = ref_m_blocks[idx] if idx < len(ref_m_blocks) else None
+            pose_m = pose_m_blocks[idx] if idx < len(pose_m_blocks) else None
+            ref_comps = ref_blk.split(";")
+            pose_comps = pose_blk.split(";")
+            if len(pose_comps) != len(ref_comps):
+                return False
+            ref_invs = _component_inversion_flags(ref_m, len(ref_comps))
+            pose_invs = _component_inversion_flags(pose_m, len(pose_comps))
+            if ref_invs is None or pose_invs is None:
+                if ref_blk != pose_blk or ref_m != pose_m:
                     return False
-            else:
-                for center, sign in ref_tok.items():
-                    if sign in {"+", "-"} and pose_tok.get(center) != sign:
+                continue
+            for ref_c, pose_c, ref_inv, pose_inv in zip(
+                ref_comps, pose_comps, ref_invs, pose_invs
+            ):
+                ref_tok = _parse_stereo_tokens(ref_c, invert_signs=ref_inv)
+                pose_tok = _parse_stereo_tokens(pose_c, invert_signs=pose_inv)
+                has_unspec = any(s in {"?", "u"} for s in ref_tok.values())
+                if not has_unspec:
+                    if pose_tok != ref_tok:
                         return False
+                else:
+                    for center, sign in ref_tok.items():
+                        if sign in {"+", "-"} and pose_tok.get(center) != sign:
+                            return False
     return True
 
 
