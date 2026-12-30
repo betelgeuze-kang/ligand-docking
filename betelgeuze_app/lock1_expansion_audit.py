@@ -32,7 +32,20 @@ FORBIDDEN_SOURCES: tuple[str, ...] = (
     "unknown",
 )
 TEMPORAL_WINDOW_START_UTC = "2015-01-01T00:00:00Z"
+TEMPORAL_WINDOW_START_UTC_V2_3_9_R2 = "1998-01-01T00:00:00Z"
 TEMPORAL_WINDOW_END_UTC = "2026-12-23T00:00:00Z"
+CONTRACT_VERSION_V2_3_8_STRICT = "v2.3.8"
+CONTRACT_VERSION_V2_3_9_R2 = "v2.3.9-r2"
+SUPPORTED_CONTRACT_VERSIONS: tuple[str, ...] = (
+    CONTRACT_VERSION_V2_3_8_STRICT,
+    CONTRACT_VERSION_V2_3_9_R2,
+)
+STRUCTURAL_STRATIFICATION_STATUSES: tuple[str, ...] = (
+    "MEASURED",
+    "NO_HIT",
+    "NOT_SEARCHED",
+    "SEARCH_FAILED",
+)
 _XRAY_METHODS = {"x-ray", "x-ray diffraction", "xray", "xray diffraction"}
 RESOLUTION_MAX_ANGSTROM = 2.5
 R_FREE_MAX = 0.28
@@ -269,12 +282,30 @@ def _explicit_exclusion_codes(candidate: Mapping[str, Any]) -> list[str]:
     return sorted(dict.fromkeys(codes))
 
 
+def _resolve_contract_version(contract_version: str | None) -> str:
+    """Resolve contract version; None defaults to frozen PR #664 strict mode."""
+    if contract_version is None:
+        return CONTRACT_VERSION_V2_3_8_STRICT
+    if not isinstance(contract_version, str) or contract_version not in SUPPORTED_CONTRACT_VERSIONS:
+        raise AuditInputError(
+            f"unsupported_contract_version_fail_closed: {contract_version!r}"
+        )
+    return contract_version
+
+
 def audit_candidate_eligibility(
     candidate: Mapping[str, Any],
     *,
     forbidden_tokens: Sequence[str] = FORBIDDEN_EXPOSURE_TOKENS,
+    contract_version: str | None = None,
 ) -> dict[str, Any]:
     """Audit license, UTC time window, X-ray quality and RDKit prefilter gates."""
+    resolved_contract = _resolve_contract_version(contract_version)
+    window_start_utc = (
+        TEMPORAL_WINDOW_START_UTC_V2_3_9_R2
+        if resolved_contract == CONTRACT_VERSION_V2_3_9_R2
+        else TEMPORAL_WINDOW_START_UTC
+    )
     failure_codes: list[str] = []
     reasons: list[str] = []
     normalized: dict[str, Any] = {}
@@ -354,7 +385,7 @@ def audit_candidate_eligibility(
         ),
     )
     parsed = _parse_utc_timestamp(timestamp)
-    start = _parse_utc_timestamp(TEMPORAL_WINDOW_START_UTC)
+    start = _parse_utc_timestamp(window_start_utc)
     end = _parse_utc_timestamp(TEMPORAL_WINDOW_END_UTC)
     normalized["timestamp_utc"] = (
         parsed.isoformat().replace("+00:00", "Z") if parsed is not None else None
@@ -414,7 +445,7 @@ def audit_candidate_eligibility(
             reasons.append(f"{field} must be boolean true")
     failure_codes = sorted(dict.fromkeys(failure_codes))
     accepted = len(failure_codes) == 0
-    return {
+    out = {
         "accepted": accepted,
         "eligible": accepted,
         "status": "ELIGIBLE" if accepted else "FAIL_CLOSED",
@@ -424,12 +455,15 @@ def audit_candidate_eligibility(
         "fail_closed_state": "ACCEPTED_VALIDATED" if accepted else "UNKNOWN",
         "normalized": normalized,
         "whitelist": dict(ALLOWED_SOURCES_AND_LICENSES),
-        "temporal_window": [TEMPORAL_WINDOW_START_UTC, TEMPORAL_WINDOW_END_UTC],
+        "temporal_window": [window_start_utc, TEMPORAL_WINDOW_END_UTC],
         "thresholds": {
             "resolution_angstrom_max": RESOLUTION_MAX_ANGSTROM,
             "r_free_max": R_FREE_MAX,
         },
     }
+    if resolved_contract == CONTRACT_VERSION_V2_3_9_R2:
+        out["contract_version"] = resolved_contract
+    return out
 
 
 def _nested(candidate: Mapping[str, Any], key: str) -> Mapping[str, Any]:
@@ -563,13 +597,28 @@ def audit_five_channel_leakage(
     known_pdb_ids: Iterable[str] | None = None,
     known_inchikeys: Iterable[str] | None = None,
     known_canonical_smiles: Iterable[str] | None = None,
+    contract_version: str | None = None,
 ) -> dict[str, Any]:
     """Audit all five mandatory leakage channels with fail-closed evidence checks.
 
     Every channel requires either its metric evidence or an explicit strict
     ``no_hit=True`` (bool exact) marker. Missing evidence fails closed with
     ``channel_<1..5>_evidence_missing_fail_closed``.
+
+    When ``contract_version="v2.3.9-r2"`` is explicitly requested, preserves all
+    five original v2.3.8 sequence+3D-binding-site hard gates while requiring
+    mandatory structural TM-score stratification (separating
+    ``primary_leakage_gate_passed``, ``structural_stratification_complete``, and
+    ``fold_novel_eligible``; never coercing NO_HIT/UNKNOWN to 0.0 or fold-novel).
     """
+    resolved_contract = _resolve_contract_version(contract_version)
+    if resolved_contract == CONTRACT_VERSION_V2_3_9_R2:
+        return _audit_five_channel_leakage_v239_r2(
+            candidate,
+            known_pdb_ids=known_pdb_ids,
+            known_inchikeys=known_inchikeys,
+            known_canonical_smiles=known_canonical_smiles,
+        )
     if not isinstance(candidate, Mapping):
         missing = list(CHANNEL_EVIDENCE_MISSING_CODES)
         return {
@@ -1438,6 +1487,242 @@ def audit_five_channel_leakage(
     }
 
 
+def _audit_five_channel_leakage_v239_r2(
+    candidate: Mapping[str, Any],
+    *,
+    known_pdb_ids: Iterable[str] | None = None,
+    known_inchikeys: Iterable[str] | None = None,
+    known_canonical_smiles: Iterable[str] | None = None,
+) -> dict[str, Any]:
+    """Explicit v2.3.9-r2 contract: v2.3.8 5 hard gates + mandatory TM-score stratification."""
+    if not isinstance(candidate, Mapping):
+        return {
+            "accepted": False,
+            "leakage_free": False,
+            "primary_leakage_gate_passed": False,
+            "structural_stratification_complete": False,
+            "fold_novel_eligible": False,
+            "structural_stratum": "UNKNOWN_INVALID_CANDIDATE",
+            "status": "FAIL_CLOSED",
+            "contract_version": CONTRACT_VERSION_V2_3_9_R2,
+            "failure_codes": ["invalid_candidate_record", "structural_stratification_evidence_missing_fail_closed"],
+            "rejection_codes": ["invalid_candidate_record", "structural_stratification_evidence_missing_fail_closed"],
+            "reasons": ["candidate record is not a mapping"],
+            "fail_closed_state": "UNKNOWN",
+        }
+
+    base = audit_five_channel_leakage(
+        candidate,
+        known_pdb_ids=known_pdb_ids,
+        known_inchikeys=known_inchikeys,
+        known_canonical_smiles=known_canonical_smiles,
+        contract_version=CONTRACT_VERSION_V2_3_8_STRICT,
+    )
+    hard_failures: list[str] = []
+    reasons: list[str] = []
+
+    tm_hard_only_codes = {
+        "channel_5_evidence_missing_fail_closed",
+        "structure_tm_score_leakage_ge_threshold",
+        "channel_5_invalid_metric_fail_closed",
+        "channel_5_no_hit_invalid_fail_closed",
+        "channel_5_no_hit_conflicts_with_hit_metric_fail_closed",
+        "channel_4_evidence_missing_fail_closed",
+    }
+    for code in base["failure_codes"]:
+        if code not in tm_hard_only_codes:
+            hard_failures.append(code)
+            reasons.append(f"v2.3.8 hard gate failure: {code}")
+
+    # Enforce v2.3.8 Channel 5 (3D binding-site gapped identity < 0.40) strictly
+    bs_nested = (
+        CHANNEL_5_BINDING_SITE_GAPPED,
+        "binding_site_gapped_identity",
+        "channel_5",
+    )
+    bs_nohit = _no_hit_state(candidate, 5, bs_nested)
+    bs_entries = _metric_values_in(
+        candidate,
+        bs_nested,
+        (
+            "binding_site_gapped_identity",
+            "binding_site_gapped",
+            "gapped_identity",
+            "identity",
+        ),
+    )
+    bs_metric_bad = False
+    for _, val in bs_entries:
+        if not _is_finite_number(val) or not (0.0 <= float(val) <= 1.0):
+            if "channel_5_binding_site_invalid_metric_fail_closed" not in hard_failures:
+                hard_failures.append("channel_5_binding_site_invalid_metric_fail_closed")
+                reasons.append("binding-site gapped identity is non-finite or out of [0,1]")
+            bs_metric_bad = True
+        elif float(val) >= BINDING_SITE_GAPPED_IDENTITY_MIN:
+            if "binding_site_gapped_identity_ge_threshold" not in hard_failures:
+                hard_failures.append("binding_site_gapped_identity_ge_threshold")
+                reasons.append("binding-site gapped identity >= 0.40")
+            bs_metric_bad = True
+    if bs_nohit["has_invalid"]:
+        hard_failures.append("channel_5_binding_site_no_hit_invalid_fail_closed")
+        reasons.append("binding-site no_hit must be strict bool")
+    if bs_nohit["valid_true"] and bs_metric_bad:
+        hard_failures.append("channel_5_binding_site_no_hit_conflict_fail_closed")
+        reasons.append("binding-site no_hit conflicts with violating metric")
+    if not bs_entries and not bs_nohit["valid_true"]:
+        hard_failures.append("channel_5_binding_site_evidence_missing_fail_closed")
+        reasons.append("binding-site gapped identity evidence missing (neither measured nor verified no_hit)")
+
+    # Mandatory structural stratification evaluation (Astra P0-05 strict hardening)
+    strat = candidate.get("structural_stratification")
+    strat_complete = False
+    raw_fold_novel = False
+    stratum = "UNKNOWN_MISSING"
+    strat_summary: dict[str, Any] = {}
+    _NUMERIC_STRAT_FIELDS = (
+        "max_q_t_tmscore",
+        "max_qtmscore",
+        "max_ttmscore",
+        "max_alntmscore_raw",
+        "max_fident_any_hit",
+    )
+
+    if not isinstance(strat, Mapping):
+        hard_failures.append("structural_stratification_evidence_missing_fail_closed")
+        reasons.append("v2.3.9-r2 requires structural_stratification mapping")
+    else:
+        st = strat.get("status")
+        if st not in STRUCTURAL_STRATIFICATION_STATUSES:
+            hard_failures.append("structural_stratification_status_invalid_fail_closed")
+            reasons.append(f"invalid structural_stratification status: {st!r}")
+        else:
+            ref_scope = strat.get("reference_scope")
+            flag_3d = strat.get("fullchain_3d_fident_ge_0_30")
+            scope_ok = _is_nonempty_str(ref_scope)
+            flag_ok = isinstance(flag_3d, bool)
+            if not scope_ok:
+                hard_failures.append("structural_stratification_reference_scope_missing_fail_closed")
+                reasons.append("structural_stratification.reference_scope must be non-empty string")
+            if not flag_ok:
+                hard_failures.append("structural_stratification_3d_fident_flag_missing_fail_closed")
+                reasons.append("structural_stratification.fullchain_3d_fident_ge_0_30 must be explicit bool")
+            elif flag_3d is True:
+                hard_failures.append("structural_3d_fullchain_fident_ge_0_30_rejected")
+                reasons.append("symmetric 3D-guided full-chain fident >= 0.30 rejected")
+
+            if st == "MEASURED":
+                metric_errors = False
+                if strat.get("search_executed") is False:
+                    hard_failures.append("structural_stratification_measured_search_not_executed_fail_closed")
+                    reasons.append("MEASURED structural_stratification cannot have search_executed=False")
+                    metric_errors = True
+                parsed_nums: dict[str, float] = {}
+                for field in _NUMERIC_STRAT_FIELDS:
+                    val = strat.get(field)
+                    if not _is_finite_number(val) or float(val) < 0.0:
+                        metric_errors = True
+                    else:
+                        fval = float(val)
+                        if field == "max_fident_any_hit" and fval > 1.0:
+                            metric_errors = True
+                        parsed_nums[field] = fval
+                if not metric_errors:
+                    # Mathematical consistency: max_h max(q_h, t_h) == max(max_h q_h, max_h t_h)
+                    # Reject BOTH >1e-4 divergence AND any boundary-crossing discrepancy across TM_SCORE_REJECT_GE (0.50).
+                    expected_mqt = max(parsed_nums["max_qtmscore"], parsed_nums["max_ttmscore"])
+                    submitted_mqt = parsed_nums["max_q_t_tmscore"]
+                    if (
+                        abs(submitted_mqt - expected_mqt) > 1e-4
+                        or (submitted_mqt < TM_SCORE_REJECT_GE) != (expected_mqt < TM_SCORE_REJECT_GE)
+                    ):
+                        hard_failures.append("structural_stratification_inconsistent_max_qt_fail_closed")
+                        reasons.append("max_q_t_tmscore inconsistent with max(max_qtmscore, max_ttmscore)")
+                        metric_errors = True
+                if metric_errors:
+                    if (
+                        "structural_stratification_inconsistent_max_qt_fail_closed" not in hard_failures
+                        and "structural_stratification_measured_search_not_executed_fail_closed" not in hard_failures
+                    ):
+                        hard_failures.append("structural_stratification_invalid_or_missing_metric_fail_closed")
+                        reasons.append("MEASURED structural_stratification requires all 5 finite non-negative independent metrics")
+                elif scope_ok and flag_ok:
+                    strat_complete = True
+                    # Classify strictly from independently reconstructed max(max_qtmscore, max_ttmscore)
+                    raw_fold_novel = expected_mqt < TM_SCORE_REJECT_GE
+                    stratum = (
+                        "STRICT_LOW_STRUCTURAL_SIMILARITY_LT_0_50"
+                        if raw_fold_novel
+                        else "STRUCTURALLY_RELATED_GE_0_50"
+                    )
+                    strat_summary = {
+                        "status": "MEASURED",
+                        **parsed_nums,
+                        "reconstructed_max_q_t_tmscore": expected_mqt,
+                        "reference_scope": ref_scope,
+                        "fullchain_3d_fident_ge_0_30": flag_3d,
+                        "fold_novel_threshold": TM_SCORE_REJECT_GE,
+                    }
+            elif st == "NO_HIT":
+                no_hit_err = False
+                if strat.get("search_executed") is not True:
+                    hard_failures.append("structural_stratification_no_hit_unverified_fail_closed")
+                    reasons.append("NO_HIT structural_stratification requires search_executed=True")
+                    no_hit_err = True
+                if any(field not in strat for field in _NUMERIC_STRAT_FIELDS):
+                    hard_failures.append("structural_stratification_no_hit_missing_metric_key_fail_closed")
+                    reasons.append("NO_HIT structural_stratification requires all 5 numeric metric keys explicitly present as None")
+                    no_hit_err = True
+                elif any(strat.get(field) is not None for field in _NUMERIC_STRAT_FIELDS):
+                    hard_failures.append("structural_stratification_no_hit_metric_conflict_fail_closed")
+                    reasons.append("NO_HIT structural_stratification must have all 5 numeric metrics as None")
+                    no_hit_err = True
+                if not no_hit_err and scope_ok and flag_ok:
+                    strat_complete = True
+                    raw_fold_novel = False
+                    stratum = "UNKNOWN_NO_HIT"
+                    strat_summary = {
+                        "status": "NO_HIT",
+                        "search_executed": True,
+                        **{field: None for field in _NUMERIC_STRAT_FIELDS},
+                        "reference_scope": ref_scope,
+                        "fullchain_3d_fident_ge_0_30": flag_3d,
+                        "fold_novel_threshold": TM_SCORE_REJECT_GE,
+                    }
+            else:
+                hard_failures.append("structural_stratification_incomplete_fail_closed")
+                reasons.append(f"structural stratification incomplete: {st}")
+                strat_complete = False
+                raw_fold_novel = False
+                stratum = f"UNKNOWN_{st}"
+                strat_summary = {"status": st, **{field: None for field in _NUMERIC_STRAT_FIELDS}}
+
+    hard_failures = sorted(dict.fromkeys(hard_failures))
+    primary_passed = len(hard_failures) == 0 and strat_complete
+    # Coupling invariant (Astra P0-05): fold_novel_eligible MUST be False if primary hard gate failed!
+    fold_novel_eligible = bool(primary_passed and raw_fold_novel)
+    return {
+        "accepted": primary_passed,
+        "leakage_free": primary_passed,
+        "primary_leakage_gate_passed": primary_passed,
+        "structural_stratification_complete": strat_complete,
+        "fold_novel_eligible": fold_novel_eligible,
+        "structural_stratum": stratum,
+        "structural_stratification": strat_summary,
+        "status": "LEAKAGE_FREE_PRIMARY_STRATIFIED" if primary_passed else "FAIL_CLOSED",
+        "contract_version": CONTRACT_VERSION_V2_3_9_R2,
+        "failure_codes": hard_failures,
+        "rejection_codes": list(hard_failures),
+        "reasons": reasons,
+        "fail_closed_state": "ACCEPTED_VALIDATED" if primary_passed else "UNKNOWN",
+        "channels": base["channels"],
+        "channel_results": base["channel_results"],
+        "five_stage_checklist": list(FIVE_STAGE_CHANNEL_NAMES),
+        "legacy_channel_names": list(FIVE_STAGE_CHANNEL_NAMES),
+        "channel_names": list(FIVE_STAGE_CHANNEL_NAMES),
+        "all_channels_have_evidence": primary_passed,
+    }
+
+
 def _normalize_node(item: Any) -> str | int:
     if isinstance(item, Mapping):
         for key in ("candidate_id", "cluster_id", "id", "node_id"):
@@ -2164,9 +2449,12 @@ pre_evaluation_non_exposure_recheck = run_pre_evaluation_non_exposure_recheck
 
 def evaluate_path_a_lock1_checklist(
     evidence: Mapping[str, Any] | None = None,
+    *,
+    contract_version: str | None = None,
     **keyword_conditions: Any,
 ) -> dict[str, Any]:
     """Evaluate the six frozen Path-A Lock-1 checklist conditions offline."""
+    resolved_contract = _resolve_contract_version(contract_version)
     if evidence is None:
         ev: Mapping[str, Any] = {}
     elif isinstance(evidence, Mapping):
@@ -2220,6 +2508,23 @@ def evaluate_path_a_lock1_checklist(
             return None
 
     def decide(cid: str) -> bool:
+        # Astra P0-05: Under explicit v2.3.9-r2, Condition 2 CANNOT be bypassed by direct
+        # boolean shortcut overrides; it MUST verify primary_leakage_gate_passed AND
+        # structural_stratification_complete AND leakage_reaudit_completed AND zero overlaps.
+        if (
+            resolved_contract == CONTRACT_VERSION_V2_3_9_R2
+            and cid == PATH_A_LOCK1_CHECKLIST_CONDITION_IDS[1]
+        ):
+            ov_count = ev.get("unresolved_leakage_overlap_count")
+            ov_alias = ev.get("unresolved_leakage_overlaps")
+            return (
+                ev.get("leakage_reaudit_completed") is True
+                and ev.get("primary_leakage_gate_passed") is True
+                and ev.get("structural_stratification_complete") is True
+                and _is_int(ov_count)
+                and ov_count == 0
+                and (ov_alias is None or (_is_int(ov_alias) and ov_alias == 0))
+            )
         for fn in (bool_cond, nested_satisfied, list_satisfied):
             value = fn(cid)
             if value is not None:
@@ -2264,7 +2569,7 @@ def evaluate_path_a_lock1_checklist(
         condition_results.append(item)
     satisfied_count = sum(1 for c in condition_results if c["satisfied"])
     missing = [c["id"] for c in condition_results if not c["satisfied"]]
-    return {
+    out = {
         "schema_id": SCHEMA_ID,
         "checklist_id": PATH_A_LOCK1_CHECKLIST_ID,
         "applies_to": PATH_A_LOCK1_CHECKLIST_APPLIES_TO,
@@ -2315,6 +2620,9 @@ def evaluate_path_a_lock1_checklist(
             v is False for v in PRESERVED_CLAIM_FLAGS.values()
         ),
     }
+    if resolved_contract == CONTRACT_VERSION_V2_3_9_R2:
+        out["contract_version"] = resolved_contract
+    return out
 
 
 __all__ = [
@@ -2324,7 +2632,12 @@ __all__ = [
     "ALLOWED_SOURCES_AND_LICENSES",
     "FORBIDDEN_SOURCES",
     "TEMPORAL_WINDOW_START_UTC",
+    "TEMPORAL_WINDOW_START_UTC_V2_3_9_R2",
     "TEMPORAL_WINDOW_END_UTC",
+    "CONTRACT_VERSION_V2_3_8_STRICT",
+    "CONTRACT_VERSION_V2_3_9_R2",
+    "SUPPORTED_CONTRACT_VERSIONS",
+    "STRUCTURAL_STRATIFICATION_STATUSES",
     "RESOLUTION_MAX_ANGSTROM",
     "R_FREE_MAX",
     "FORBIDDEN_EXPOSURE_TOKENS",
