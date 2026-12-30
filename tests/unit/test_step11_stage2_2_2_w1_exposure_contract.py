@@ -1164,7 +1164,7 @@ def _write_temp_tsv(tmp_path: Path, text: str) -> Path:
 # ---------------------------------------------------------------------------
 
 
-def test_local_caches_recompute_exposure_facts() -> None:
+def test_local_caches_recompute_exposure_facts(tmp_path: Path) -> None:
     if not _local_caches_available():
         pytest.skip("local caches absent in CI; committed evidence validated")
     protected_refs = json.loads(
@@ -1220,7 +1220,15 @@ def test_local_caches_recompute_exposure_facts() -> None:
     assert union & train_pdbs == EXPECTED_TRAIN_OVERLAPS
     assert union & eval_pdbs == EXPECTED_EVAL_OVERLAPS
     assert len(union & strict) == 68
-    assert not audit.LOCAL_LOCKED_V1.exists()
+    from tests.unit._vault_test_fixtures import (
+        make_isolated_pre_sealing_vault,
+        synthetic_readonly_post_sealing_vault,
+    )
+
+    isolated_vault = make_isolated_pre_sealing_vault(tmp_path)
+    assert not (isolated_vault / "locked_v1").exists()
+    with synthetic_readonly_post_sealing_vault(tmp_path) as (_post_vault, locked):
+        assert locked.is_dir()
 
     w3 = json.loads(
         (EVIDENCE_DIR / (

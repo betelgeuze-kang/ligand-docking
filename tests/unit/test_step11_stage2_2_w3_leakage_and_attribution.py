@@ -1312,7 +1312,10 @@ def test_module_constants_and_thresholds_locked(m):
     }
 
 
-def test_zero_torch_import_subprocess():
+def test_zero_torch_import_subprocess(tmp_path):
+    from tests.unit._vault_test_fixtures import make_isolated_pre_sealing_vault
+
+    isolated_vault = make_isolated_pre_sealing_vault(tmp_path)
     script = (
         "import sys, importlib.util\n"
         "sys.modules['torch'] = None\n"
@@ -1320,14 +1323,15 @@ def test_zero_torch_import_subprocess():
         "mod = importlib.util.module_from_spec(spec)\n"
         "sys.modules['w3'] = mod\n"
         "spec.loader.exec_module(mod)\n"
-        "guard = mod.verify_non_sealing_guard()\n"
+        "guard = mod.verify_non_sealing_guard(sys.argv[1])\n"
         "assert guard['zero_torch_runtime'] is True\n"
+        "assert guard['locked_v1_exists'] is False\n"
         "assert sys.modules.get('torch') is None\n"
         "assert mod.load_contract_module().classify_lock1_cluster_count_status(99)['status'] == 'BLOCKED_HARD_MIN_NOT_MET'\n"
         "print('ZERO_TORCH_OK')\n"
     )
     proc = subprocess.run(
-        [sys.executable, "-c", script],
+        [sys.executable, "-c", script, str(isolated_vault)],
         capture_output=True,
         text=True,
         check=False,

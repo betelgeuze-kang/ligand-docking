@@ -87,21 +87,49 @@ def test_stage1_4_diversity_non_sealing_guard_isolated_pre_and_post_sealing(tmp_
 
 
 def test_zero_unit_tests_assert_live_host_locked_v1_existence() -> None:
-    """Static regression gate: no Step 11/12 unit test may probe the live host locked_v1 path."""
-    forbidden_patterns = (
-        re.compile(r'assert\s+not\s+\(\s*(?:VAULT|VAULT_ROOT|m\.DEFAULT_VAULT_ROOT)\s*/\s*["\']locked_v1["\']\s*\)\.exists\(\)'),
-        re.compile(r'assert\s+\(\s*(?:vault|VAULT|VAULT_ROOT|m\.DEFAULT_VAULT_ROOT)\s*/\s*["\']locked_v1["\']\s*\)\.exists\(\)\s+is\s+False'),
-        re.compile(r'assert\s+not\s+LOCKED_V1\.exists\(\)'),
+    """Static regression gate: no Step 11/12 unit test may probe the live host locked_v1 path
+    directly, via module alias attributes (e.g. `audit.LOCAL_LOCKED_V1`), via zero-arg default
+    calls to `verify_non_sealing_guard()`, or inside subprocess code strings.
+    """
+    direct_forbidden_patterns = (
+        (
+            "HOST_VAULT_LOCKED_V1_PROBE",
+            re.compile(
+                r'\(\s*(?:[A-Za-z_][A-Za-z0-9_]*\.)?(?:vault|VAULT|VAULT_ROOT|DEFAULT_VAULT_ROOT|LOCAL_VAULT_ROOT)\s*/\s*["\']locked_v1["\']\s*\)\s*\.\s*(?:exists|is_dir|is_file|stat)\s*\('
+            ),
+        ),
+        (
+            "HOST_LOCKED_V1_CONST_PROBE",
+            re.compile(
+                r'(?:[A-Za-z_][A-Za-z0-9_]*\.)?(?:LOCAL_)?LOCKED_V1\s*\.\s*(?:exists|is_dir|is_file|stat)\s*\('
+            ),
+        ),
+        (
+            "HOST_VAULT_PASSED_TO_GUARD",
+            re.compile(
+                r'verify_non_sealing_guard\([^)]*(?:VAULT_ROOT|DEFAULT_VAULT_ROOT|LOCAL_VAULT_ROOT)\b'
+            ),
+        ),
     )
+    zero_arg_guard_re = re.compile(r'verify_non_sealing_guard\(\s*\)')
     violations: list[str] = []
     for tf in sorted(TESTS_UNIT_DIR.glob("test_step1[12]_*.py")):
         if tf.name == Path(__file__).name:
             continue
-        for ln_no, line in enumerate(tf.read_text(encoding="utf-8").splitlines(), 1):
+        lines = tf.read_text(encoding="utf-8").splitlines()
+        for ln_no, line in enumerate(lines, 1):
             stripped = line.strip()
             if stripped.startswith("#"):
                 continue
-            for pat in forbidden_patterns:
+            for tag, pat in direct_forbidden_patterns:
                 if pat.search(line):
-                    violations.append(f"{tf.name}:{ln_no}: {stripped}")
-    assert violations == [], f"Live host locked_v1 assertions found: {violations}"
+                    violations.append(f"{tf.name}:{ln_no} [{tag}]: {stripped}")
+            # Zero-arg verify_non_sealing_guard() is ONLY permitted when preceded within 5 lines
+            # by an explicit monkeypatch.setattr(..., "VAULT_ROOT", ...) redirecting to a tmp fixture
+            if zero_arg_guard_re.search(line):
+                window = "\n".join(lines[max(0, ln_no - 6) : ln_no])
+                if 'monkeypatch.setattr(' not in window or '"VAULT_ROOT"' not in window:
+                    violations.append(
+                        f"{tf.name}:{ln_no} [ZERO_ARG_GUARD_WITHOUT_MONKEYPATCH]: {stripped}"
+                    )
+    assert violations == [], f"Live host locked_v1 probes found: {violations}"
