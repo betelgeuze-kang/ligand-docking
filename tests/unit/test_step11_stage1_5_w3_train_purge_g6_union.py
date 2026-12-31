@@ -280,7 +280,7 @@ def test_stage1_5_evidence_schema_guards_labels_and_provenance():
     assert ev["environment"]["zero_torch_runtime"] is True
     assert ev["environment"]["mmseqs_release"] == "15-6f452"
     assert ev["environment"]["network_downloads"] == 0
-    assert not (VAULT_ROOT / "locked_v1").exists()
+    assert ev["locked_v1_exists"] is False
     prov = ev["input_provenance"]
     assert prov["missing_inputs"] == []
     assert prov["inputs_unchanged_read_only"] is True

@@ -1677,9 +1677,22 @@ def test_committed_evidence_json_and_markdown_invariants():
 # ---------------------------------------------------------------------------
 
 
-def test_locked_v1_absent_guard():
-    vault = Path("/home/betelgeuze/.betelgeuze/sealed_r5_vault")
-    assert (vault / "locked_v1").exists() is False
+def test_locked_v1_absent_guard(tmp_path, monkeypatch):
+    from tests.unit._vault_test_fixtures import (
+        make_isolated_pre_sealing_vault,
+        synthetic_readonly_post_sealing_vault,
+    )
+
+    isolated_vault = make_isolated_pre_sealing_vault(tmp_path)
+    assert (isolated_vault / "locked_v1").exists() is False
+    module = _load_module()
+    monkeypatch.setattr(module, "VAULT_ROOT", isolated_vault)
+    guard = module.verify_non_sealing_guard()
+    assert guard["locked_v1_exists"] is False
+    with synthetic_readonly_post_sealing_vault(tmp_path) as (post_vault, _):
+        monkeypatch.setattr(module, "VAULT_ROOT", post_vault)
+        with pytest.raises(RuntimeError, match="locked_v1"):
+            module.verify_non_sealing_guard()
 
 
 def test_local_frozen_inputs_provenance_matches_evidence():

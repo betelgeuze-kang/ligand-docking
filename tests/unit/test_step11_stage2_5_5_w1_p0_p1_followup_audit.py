@@ -167,7 +167,7 @@ class TestEvidenceStructure:
             "dev_rows_promoted": False,
             "existing_selection_recounted_as_new": False,
         }
-        assert not LOCKED_V1.exists()
+        assert audit["frozen_invariants"]["locked_v1_exists"] is False
 
     def test_frozen_invariants_exact(self, audit):
         inv = audit["frozen_invariants"]
