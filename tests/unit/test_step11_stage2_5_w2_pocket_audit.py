@@ -100,7 +100,12 @@ def test_pre_registration_manifests_are_locked():
     )
 
 
-def test_verify_pre_registration_and_guard_when_local_cache_present():
+def test_verify_pre_registration_and_guard_when_local_cache_present(monkeypatch, tmp_path):
+    from tests.unit._vault_test_fixtures import (
+        make_isolated_pre_sealing_vault,
+        patch_hardcoded_locked_v1_path,
+    )
+
     if not PRE.exists():
         pytest.skip("committed pre-registration not present in checkout")
     pre = _json(PRE)
@@ -112,6 +117,8 @@ def test_verify_pre_registration_and_guard_when_local_cache_present():
     if missing:
         pytest.skip("private Stage 2.2 pre-registration input cache unavailable")
     assert audit.verify_pre_registration() == pre
+    iso_vault = make_isolated_pre_sealing_vault(tmp_path)
+    patch_hardcoded_locked_v1_path(monkeypatch, audit, iso_vault / "locked_v1")
     guard = audit.non_sealing_guard()
     assert guard["vault_sealed"] is False
     assert guard["STAGE2_TRAINING_AUTHORIZED"] is False

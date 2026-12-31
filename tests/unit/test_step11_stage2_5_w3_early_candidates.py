@@ -137,9 +137,11 @@ def test_short_reference_fragment_matching_is_separate(mod):
     assert meta == {"short_ref_count_15_49": 1, "micro_ref_count_lt15": 1}
 
 
-def test_roster_293_and_4hp7_unknown_contract(mod):
+def test_roster_293_and_4hp7_unknown_contract(mod, tmp_path):
+    from tests.unit._vault_test_fixtures import make_isolated_pre_sealing_vault
+
     _require_cached_stage2_3()
-    paths = mod.EnginePaths()
+    paths = mod.EnginePaths(vault_root=make_isolated_pre_sealing_vault(tmp_path))
     mod.verify_inputs(paths)
     context = mod._load_candidate_universe(paths)
     assert len(context["roster"]) == 293

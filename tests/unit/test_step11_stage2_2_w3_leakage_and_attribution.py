@@ -2781,8 +2781,17 @@ def test_governing_full_chain_rejected_is_span_b_union_global_pairwise(m):
     ] == len(governing)
 
 
-def test_cli_missing_w2_returns_not_ready(m, tmp_path):
+def test_cli_missing_w2_returns_not_ready(m, tmp_path, monkeypatch):
     env = _build_synthetic_environment(tmp_path, m)
+    orig_engine_paths = m.EnginePaths
+    iso_vault = env["paths"].vault_root
+
+    def _isolated_engine_paths(*args, **kwargs):
+        kwargs.setdefault("vault_root", iso_vault)
+        return orig_engine_paths(*args, **kwargs)
+
+    monkeypatch.setattr(m, "DEFAULT_VAULT_ROOT", iso_vault)
+    monkeypatch.setattr(m, "EnginePaths", _isolated_engine_paths)
     missing = tmp_path / "missing_w2.json"
     rc = m.main(
         [

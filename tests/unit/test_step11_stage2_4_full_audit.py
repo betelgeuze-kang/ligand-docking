@@ -174,14 +174,16 @@ def test_ledger_reconstructs_every_decision():
         )
 
 
-def test_local_dense_matrix_replay():
+def test_local_dense_matrix_replay(monkeypatch, tmp_path):
     """Audit frozen rows when mounted. The portable receipts remain mandatory."""
     here = audit.CACHE
     if not (here / "matrix.json").exists():
         pytest.skip("private Stage 2.4 matrix not mounted")
     from Bio import Align
     import random
+    from tests.unit._vault_test_fixtures import make_isolated_pre_sealing_vault
 
+    monkeypatch.setattr(audit.w, "DEFAULT_VAULT_ROOT", make_isolated_pre_sealing_vault(tmp_path))
     d, q, t, _, m = audit.inputs()
     r = receipt()
     assert json.loads((here / "matrix.json").read_text()) == m

@@ -1268,9 +1268,15 @@ def test_local_caches_recompute_exposure_facts(tmp_path: Path) -> None:
 
 def test_local_rebuild_matches_committed_evidence(
     evidence: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     if not _local_caches_available():
         pytest.skip("local caches absent in CI; committed evidence validated")
+    from tests.unit._vault_test_fixtures import make_isolated_pre_sealing_vault
+
+    iso_vault = make_isolated_pre_sealing_vault(tmp_path)
+    monkeypatch.setattr(audit, "LOCAL_LOCKED_V1", iso_vault / "locked_v1")
     fresh = audit.build_audit_evidence(
         generated_at_utc="2000-01-01T00:00:00Z"
     )
@@ -1282,6 +1288,10 @@ def test_local_rebuild_matches_committed_evidence(
     prior = copy.deepcopy(evidence["exposure_history_audit"])
     scan = live["source_artifacts"].pop("repo_wide_json_scan")
     original = prior["source_artifacts"].pop("repo_wide_json_scan")
+    assert live["source_artifacts"]["sealed_r5_vault_locked_v1"]["exists"] is False
+    live["source_artifacts"]["sealed_r5_vault_locked_v1"]["path"] = (
+        prior["source_artifacts"]["sealed_r5_vault_locked_v1"]["path"]
+    )
     assert live == prior
     additions = {
         path.relative_to(ROOT).as_posix()
