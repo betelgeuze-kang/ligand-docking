@@ -18,6 +18,7 @@ import pytest
 
 from tests.unit._vault_test_fixtures import (
     make_isolated_pre_sealing_vault,
+    patch_hardcoded_locked_v1_path,
     synthetic_readonly_post_sealing_vault,
 )
 
@@ -86,6 +87,25 @@ def test_stage1_4_diversity_non_sealing_guard_isolated_pre_and_post_sealing(tmp_
             mod.verify_non_sealing_guard(post_vault, action_records=[])
 
 
+def test_stage2_5_pocket_audit_non_sealing_guard_isolated_pre_and_post_sealing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    mod = _load_benchmark_module(
+        "_p203_stage2_5_w2_pocket",
+        "benchmarks/docking_search_v2/step11_stage2_5_w2_pocket_audit.py",
+    )
+    pre_vault = make_isolated_pre_sealing_vault(tmp_path)
+    patch_hardcoded_locked_v1_path(monkeypatch, mod, pre_vault / "locked_v1")
+    guard = mod.non_sealing_guard()
+    assert guard["locked_v1_exists"] is False
+    assert guard["vault_sealed"] is False
+
+    with synthetic_readonly_post_sealing_vault(tmp_path) as (_, locked):
+        patch_hardcoded_locked_v1_path(monkeypatch, mod, locked)
+        with pytest.raises(mod.AuditError, match="locked_v1"):
+            mod.non_sealing_guard()
+
+
 def test_zero_unit_tests_assert_live_host_locked_v1_existence() -> None:
     """Static regression gate: no Step 11/12 unit test may probe the live host locked_v1 path
     directly, via module alias attributes (e.g. `audit.LOCAL_LOCKED_V1`), via zero-arg default
@@ -112,6 +132,7 @@ def test_zero_unit_tests_assert_live_host_locked_v1_existence() -> None:
         ),
     )
     zero_arg_guard_re = re.compile(r'verify_non_sealing_guard\(\s*\)')
+    bare_non_sealing_guard_re = re.compile(r'(?<!verify_)non_sealing_guard\(\s*\)')
     violations: list[str] = []
     for tf in sorted(TESTS_UNIT_DIR.glob("test_step1[12]_*.py")):
         if tf.name == Path(__file__).name:
@@ -131,5 +152,16 @@ def test_zero_unit_tests_assert_live_host_locked_v1_existence() -> None:
                 if 'monkeypatch.setattr(' not in window or '"VAULT_ROOT"' not in window:
                     violations.append(
                         f"{tf.name}:{ln_no} [ZERO_ARG_GUARD_WITHOUT_MONKEYPATCH]: {stripped}"
+                    )
+            # Bare non_sealing_guard() calls (Stage 2.5.x) must redirect hardcoded host locked_v1
+            if bare_non_sealing_guard_re.search(line) and not stripped.startswith("def "):
+                window = "\n".join(lines[max(0, ln_no - 10) : ln_no])
+                if (
+                    "patch_hardcoded_locked_v1_path" not in window
+                    and "subprocess_locked_v1_redirect_snippet" not in window
+                    and "{redirect}" not in window
+                ):
+                    violations.append(
+                        f"{tf.name}:{ln_no} [BARE_NON_SEALING_GUARD_WITHOUT_REDIRECT]: {stripped}"
                     )
     assert violations == [], f"Live host locked_v1 probes found: {violations}"

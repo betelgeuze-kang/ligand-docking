@@ -43,7 +43,12 @@ def _tsv(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(handle, delimiter="\t"))
 
 
-def test_pre_registration_and_non_sealing_guard_are_locked():
+def test_pre_registration_and_non_sealing_guard_are_locked(monkeypatch, tmp_path):
+    from tests.unit._vault_test_fixtures import (
+        make_isolated_pre_sealing_vault,
+        patch_hardcoded_locked_v1_path,
+    )
+
     assert _sha256(PRE) == audit.PRE_REG_SHA
     pre = _json(PRE)
     scope = pre["followup_scope"]
@@ -67,6 +72,8 @@ def test_pre_registration_and_non_sealing_guard_are_locked():
     assert pre["outputs"]["planned_committed_files"] == list(
         audit.PLANNED_OUTPUT_FILES
     )
+    iso_vault = make_isolated_pre_sealing_vault(tmp_path)
+    patch_hardcoded_locked_v1_path(monkeypatch, audit.old, iso_vault / "locked_v1")
     guard = audit.non_sealing_guard()
     assert guard["vault_sealed"] is False
     assert guard["STAGE2_TRAINING_AUTHORIZED"] is False

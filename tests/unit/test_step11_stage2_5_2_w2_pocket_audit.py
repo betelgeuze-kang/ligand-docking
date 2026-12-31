@@ -44,7 +44,12 @@ def _tsv(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(handle, delimiter="\t"))
 
 
-def test_pre_registration_locked_and_non_sealing_guard():
+def test_pre_registration_locked_and_non_sealing_guard(monkeypatch, tmp_path):
+    from tests.unit._vault_test_fixtures import (
+        make_isolated_pre_sealing_vault,
+        patch_hardcoded_locked_v1_path,
+    )
+
     assert _sha256(PRE) == audit.PRE_REG_SHA
     info = audit.verify_pre_registration()
     pre = info["payload"]
@@ -60,6 +65,8 @@ def test_pre_registration_locked_and_non_sealing_guard():
             "domain_matched_pocket_discordant_negative": 2,
         },
     }
+    iso_vault = make_isolated_pre_sealing_vault(tmp_path)
+    patch_hardcoded_locked_v1_path(monkeypatch, audit.old, iso_vault / "locked_v1")
     guard = audit.non_sealing_guard()
     assert guard["vault_sealed"] is False
     assert guard["STAGE2_TRAINING_AUTHORIZED"] is False
@@ -469,12 +476,20 @@ def test_report_documents_honest_failures_and_boundaries():
     assert "denominator" in spec.lower() or "분모" in spec
 
 
-def test_zero_torch_import_without_loading_models():
+def test_zero_torch_import_without_loading_models(tmp_path):
+    from tests.unit._vault_test_fixtures import (
+        make_isolated_pre_sealing_vault,
+        subprocess_locked_v1_redirect_snippet,
+    )
+
+    iso_vault = make_isolated_pre_sealing_vault(tmp_path)
+    redirect = subprocess_locked_v1_redirect_snippet("a.old", iso_vault / "locked_v1")
     code = (
         "import sys; "
         "sys.modules['torch'] = None; "
         f"sys.path.insert(0, {str(B)!r}); "
         "import step11_stage2_5_2_w2_pocket_audit as a; "
+        f"{redirect}"
         "assert a.non_sealing_guard()['vault_sealed'] is False; "
         "print('ZERO_TORCH_IMPORT_OK')"
     )

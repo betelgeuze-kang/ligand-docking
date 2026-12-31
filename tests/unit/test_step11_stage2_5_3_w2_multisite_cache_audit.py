@@ -153,11 +153,22 @@ def _cache_payload():
     return rules, inputs, results, payload
 
 
-def test_zero_torch_import_and_non_sealing_guard():
+def test_zero_torch_import_and_non_sealing_guard(monkeypatch, tmp_path):
+    import step11_stage2_5_w2_pocket_audit as old_pocket_audit
+    from tests.unit._vault_test_fixtures import (
+        make_isolated_pre_sealing_vault,
+        patch_hardcoded_locked_v1_path,
+        subprocess_locked_v1_redirect_snippet,
+    )
+
+    iso_vault = make_isolated_pre_sealing_vault(tmp_path)
+    redirect = subprocess_locked_v1_redirect_snippet("_old", iso_vault / "locked_v1")
     code = (
         "import sys; sys.modules['torch'] = None; "
         f"sys.path.insert(0, {str(B)!r}); "
+        "import step11_stage2_5_w2_pocket_audit as _old; "
         "import step11_stage2_5_3_w2_multisite_cache_audit as m; "
+        f"{redirect}"
         "g = m.non_sealing_guard(); "
         "assert g['stage253_w2_evidence_only'] is True; "
         "assert g['central_approval_artifact_issued'] is False; "
@@ -173,6 +184,7 @@ def test_zero_torch_import_and_non_sealing_guard():
     )
     assert proc.returncode == 0, proc.stderr
     assert "ZERO_TORCH_OK" in proc.stdout
+    patch_hardcoded_locked_v1_path(monkeypatch, old_pocket_audit, iso_vault / "locked_v1")
     guard = audit.non_sealing_guard()
     assert guard["locked_v1_exists"] is False
     assert guard["vault_sealed"] is False

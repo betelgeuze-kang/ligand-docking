@@ -1809,7 +1809,9 @@ def test_local_eval_manifest_and_cache_provenance_optional():
         assert rec["sha256"] == _sha256_file(path), cohort
 
 
-def test_local_audit_recompute_matches_committed_evidence(monkeypatch):
+def test_local_audit_recompute_matches_committed_evidence(monkeypatch, tmp_path):
+    from tests.unit._vault_test_fixtures import make_isolated_pre_sealing_vault
+
     required = [
         MODULE_PATH.parent / "step11_stage1_5_train_purge_and_g6_union.py",
         Path(
@@ -1899,6 +1901,7 @@ def test_local_audit_recompute_matches_committed_evidence(monkeypatch):
         assert meta["returncode"] == 0
         return {**meta, "cache_hit": True, "cache_reason": reason}
 
+    monkeypatch.setattr(module, "VAULT_ROOT", make_isolated_pre_sealing_vault(tmp_path))
     monkeypatch.setattr(module, "write_fasta", verify_fasta)
     monkeypatch.setattr(module, "ensure_provenance_bound_search", cached_search)
     evidence = module.build_audit_evidence(force_search=False)

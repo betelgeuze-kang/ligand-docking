@@ -10,7 +10,9 @@ from contextlib import contextmanager
 import hashlib
 import os
 from pathlib import Path
-from typing import Iterator
+from typing import Any, Iterator
+
+HOST_LIVE_LOCKED_V1 = Path("/home/betelgeuze/.betelgeuze/sealed_r5_vault/locked_v1")
 
 
 def make_isolated_pre_sealing_vault(tmp_path: Path, name: str = "isolated_pre_sealing_vault") -> Path:
@@ -19,6 +21,34 @@ def make_isolated_pre_sealing_vault(tmp_path: Path, name: str = "isolated_pre_se
     vault.mkdir(parents=True, exist_ok=True)
     assert not (vault / "locked_v1").exists()
     return vault
+
+
+def patch_hardcoded_locked_v1_path(
+    monkeypatch: Any,
+    module: Any,
+    isolated_locked_v1: Path,
+) -> Path:
+    """Redirect only hardcoded host ``locked_v1`` Path construction inside ``module``."""
+    orig_path_cls = Path
+
+    def _isolated_path(*args: Any, **kwargs: Any) -> Path:
+        p = orig_path_cls(*args, **kwargs)
+        if p == HOST_LIVE_LOCKED_V1:
+            return isolated_locked_v1
+        return p
+
+    monkeypatch.setattr(module, "Path", _isolated_path)
+    return isolated_locked_v1
+
+
+def subprocess_locked_v1_redirect_snippet(module_expr: str, isolated_locked_v1: Path) -> str:
+    """Build inline Python snippet redirecting hardcoded host ``locked_v1`` inside a subprocess."""
+    return (
+        "from pathlib import Path as _OrigPath; "
+        f"_host_lv1 = _OrigPath({str(HOST_LIVE_LOCKED_V1)!r}); "
+        f"_iso_lv1 = _OrigPath({str(isolated_locked_v1)!r}); "
+        f"{module_expr}.Path = (lambda *a, **kw: _iso_lv1 if _OrigPath(*a, **kw) == _host_lv1 else _OrigPath(*a, **kw)); "
+    )
 
 
 @contextmanager
