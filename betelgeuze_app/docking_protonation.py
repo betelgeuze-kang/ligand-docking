@@ -229,6 +229,7 @@ _PREP_ENV_VARS = (
     "BETELGEUZE_DISABLE_RUST_PREP",
     "BETELGEUZE_DISABLE_RUST",
 )
+_PAIRWISE_DISTANCE_NATIVE_MAX_ATOMS = 2048
 
 
 def _prep_native_module(*function_names: str) -> Any | None:
@@ -256,6 +257,10 @@ def _pairwise_distance_matrix(coordinates: Sequence[Any]) -> np.ndarray | None:
             np.asarray(coordinates, dtype=np.float64)
         )
         if values.ndim != 2 or values.shape[1] != 3:
+            return None
+        if int(values.shape[0]) > _PAIRWISE_DISTANCE_NATIVE_MAX_ATOMS:
+            # Avoid an all-atom N x N allocation for large receptors; callers
+            # fall back to their local distance paths when no matrix is given.
             return None
         return np.asarray(
             native.prep_pairwise_distance_matrix(values),

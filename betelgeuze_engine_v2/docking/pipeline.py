@@ -2815,13 +2815,23 @@ class _CanonicalPipelineEvidenceRecorder:
                 raise DockingPipelineError(
                     "candidate scorer term combination denominator mismatch"
                 )
-            for combined_total, expected_total in zip(
-                combined_totals.tolist(), term_totals, strict=True
+            for combined_total, term_row, expected_total in zip(
+                combined_totals.tolist(), term_rows, term_totals, strict=True
             ):
+                scorer_total = float(sum(term_row))
                 if not math.isclose(
-                    float(combined_total),
+                    scorer_total,
                     float(expected_total),
                     rel_tol=0.0,
+                    abs_tol=1.0e-12,
+                ):
+                    raise DockingPipelineError(
+                        "candidate scorer term combination is inconsistent"
+                    )
+                if not math.isclose(
+                    float(combined_total),
+                    scorer_total,
+                    rel_tol=1.0e-12,
                     abs_tol=1.0e-12,
                 ):
                     raise DockingPipelineError(

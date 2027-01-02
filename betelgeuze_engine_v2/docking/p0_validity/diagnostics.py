@@ -4314,6 +4314,8 @@ def diagnose_pose_batch(
             bond_pairs,
             active_config,
         )
+        if _cross_exemption_requires_python(base_context):
+            return _fallback()
         active_indices = np.asarray(
             base_context.ligand_original_indices, dtype=np.int64
         )

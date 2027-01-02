@@ -2447,6 +2447,9 @@ class InteractionAwareTorsionContactEnsembleRefinerV7:
         for index, proposal in enumerate(ordered):
             stats = dict(stats_list[index])
             v6_stats = dict(stats["v6_selected"])
+            final_coords_tensor = torch.from_numpy(
+                final_coordinates[index].copy()
+            ).to(dtype=proposal.coordinates.dtype)
             v6_receipt_payload = {
                 "schema_id": (
                     "betelgeuze.engine_v2_interaction_aware_rigid_hybrid_clearance_ensemble_receipt/6.0.0"
@@ -2485,6 +2488,12 @@ class InteractionAwareTorsionContactEnsembleRefinerV7:
                 "selection_reason": str(stats["selection_reason"]),
                 "native_batch": True,
                 "native_batch_kernel_id": "betelgeuze.engine_v2_native.torsion_contact_refinement.rust/1.0.0",
+                "pre_coordinates_sha256": coordinate_fingerprint(
+                    proposal.coordinates
+                ),
+                "post_coordinates_sha256": coordinate_fingerprint(
+                    final_coords_tensor
+                ),
                 "source_lane_retained": True,
                 "scientifically_validated": False,
                 "ranking_score_reused_as_physical_energy": False,
@@ -2573,9 +2582,6 @@ class InteractionAwareTorsionContactEnsembleRefinerV7:
             )
             receipt_sha256 = _sha256(receipt)
             receipt["receipt_sha256"] = receipt_sha256
-            final_coords_tensor = torch.from_numpy(
-                final_coordinates[index].copy()
-            ).to(dtype=proposal.coordinates.dtype)
             final_angles_tensor = torch.from_numpy(
                 final_angles[index].copy()
             ).to(dtype=proposal.torsion_angles.dtype)
