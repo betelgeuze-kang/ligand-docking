@@ -18,8 +18,12 @@ reference modules.
 from __future__ import annotations
 
 import hashlib
+import importlib
 import math
+import os
 import re
+
+import numpy as np
 from typing import Any
 
 
@@ -835,6 +839,41 @@ def _apply_tetrazole_rules(
     return mol
 
 
+
+_PREP_ENV_VARS = (
+    "BETELGEUZE_DISABLE_RUST_PREP_PROTONATION",
+    "BETELGEUZE_DISABLE_RUST_PREP",
+    "BETELGEUZE_DISABLE_RUST",
+)
+
+
+def _prep_native_module(*function_names: str) -> Any | None:
+    for env_name in _PREP_ENV_VARS:
+        value = str(os.environ.get(env_name, "")).strip().lower()
+        if value in {"1", "true", "yes", "on"}:
+            return None
+    try:
+        package = importlib.import_module("betelgeuze_engine_v2_native")
+    except Exception:
+        return None
+    module = getattr(package, "betelgeuze_engine_v2_native", package)
+    for candidate in (module, package):
+        if all(callable(getattr(candidate, name, None)) for name in function_names):
+            return candidate
+    return None
+
+
+def _mol_adjacency_matrix(mol: Any) -> np.ndarray:
+    count = int(mol.GetNumAtoms())
+    adjacency = np.zeros((count, count), dtype=np.uint8)
+    for bond in mol.GetBonds():
+        first = int(bond.GetBeginAtomIdx())
+        second = int(bond.GetEndAtomIdx())
+        adjacency[first, second] = 1
+        adjacency[second, first] = 1
+    return adjacency
+
+
 def _are_atoms_within_bonds(
     mol: Any, idx_a: int, idx_b: int, max_bonds: int = 3
 ) -> bool:
@@ -868,17 +907,34 @@ def _has_proximal_protonated_aliphatic_amine(
             mol.GetAtomWithIdx(int(idx)).GetIsAromatic() for idx in ring
         ):
             same_ring_atoms.update(int(idx) for idx in ring)
+    candidates: list[int] = []
     for other_index in all_amine_indices:
         if other_index == atom_index:
             continue
         other_atom = mol.GetAtomWithIdx(other_index)
         if int(other_atom.GetFormalCharge()) <= 0:
             continue
-        if other_index in same_ring_atoms or _are_atoms_within_bonds(
-            mol, atom_index, other_index, max_bonds=3
-        ):
+        if other_index in same_ring_atoms:
             return True
-    return False
+        candidates.append(int(other_index))
+    if not candidates:
+        return False
+    native = _prep_native_module("prep_graph_within_bonds_batch")
+    if native is not None:
+        try:
+            adjacency = _mol_adjacency_matrix(mol)
+            sources = np.full(len(candidates), int(atom_index), dtype=np.int64)
+            targets = np.asarray(candidates, dtype=np.int64)
+            flags = native.prep_graph_within_bonds_batch(
+                adjacency, sources, targets, 3
+            )
+            return bool(np.any(np.asarray(flags) != 0))
+        except Exception:
+            pass
+    return any(
+        _are_atoms_within_bonds(mol, atom_index, other_index, max_bonds=3)
+        for other_index in candidates
+    )
 
 
 def _apply_aliphatic_amine_rules(

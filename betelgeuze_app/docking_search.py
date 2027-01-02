@@ -26,11 +26,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from functools import lru_cache
 import hashlib
+import importlib
 import json
 import math
+import os
 import time
 from typing import Any, Callable, Mapping, Sequence
 
+import numpy as np
 import torch
 
 from betelgeuze_engine_v2.docking.contact_validity import (
@@ -105,6 +108,100 @@ _COARSE_ELEMENT_CHARGES = {
 }
 _DEFAULT_RADIUS_ANGSTROM = 1.70
 _TWO_PI = 2.0 * math.pi
+
+
+
+_SEARCH_PROPOSAL_ENV_VARS = (
+    "BETELGEUZE_DISABLE_RUST_SEARCH_PROPOSAL",
+    "BETELGEUZE_DISABLE_RUST_SEARCH",
+    "BETELGEUZE_DISABLE_RUST",
+)
+_RIGID_TRANSFORM_NATIVE_MIN_WORK = 2_000_000
+_RIGID_TRANSFORM_BMM_MAX_WORK = 131_072
+
+
+def _search_proposal_native_module(*function_names: str) -> Any | None:
+    for env_name in _SEARCH_PROPOSAL_ENV_VARS:
+        value = str(os.environ.get(env_name, "")).strip().lower()
+        if value in {"1", "true", "yes", "on"}:
+            return None
+    try:
+        package = importlib.import_module("betelgeuze_engine_v2_native")
+    except Exception:
+        return None
+    module = getattr(package, "betelgeuze_engine_v2_native", package)
+    for candidate in (module, package):
+        if all(callable(getattr(candidate, name, None)) for name in function_names):
+            return candidate
+    return None
+
+
+def _rigid_transform_batch(
+    centered_batch: torch.Tensor,
+    rotation_tensor: torch.Tensor,
+    translation_tensor: torch.Tensor,
+) -> torch.Tensor | None:
+    if centered_batch.ndim < 2:
+        return None
+    batch_elements = int(centered_batch.shape[0]) * int(centered_batch.shape[1])
+    if batch_elements < int(_RIGID_TRANSFORM_NATIVE_MIN_WORK):
+        return None
+    native = _search_proposal_native_module(
+        "search_proposal_rigid_transform_batch"
+    )
+    if native is None:
+        return None
+    try:
+        coords = np.ascontiguousarray(
+            centered_batch.detach().cpu().numpy(), dtype=np.float64
+        )
+        rotations = np.ascontiguousarray(
+            rotation_tensor.detach().cpu().numpy(), dtype=np.float64
+        )
+        translations = np.ascontiguousarray(
+            translation_tensor.detach().cpu().numpy(), dtype=np.float64
+        )
+        result = native.search_proposal_rigid_transform_batch(
+            coords, rotations, translations
+        )
+        return torch.from_numpy(
+            np.ascontiguousarray(np.asarray(result, dtype=np.float64))
+        )
+    except Exception:
+        return None
+
+
+def _rigid_transform_python_fallback(
+    centered_batch: torch.Tensor,
+    rotation_tensor: torch.Tensor,
+    translation_tensor: torch.Tensor,
+) -> torch.Tensor:
+    work_elements = int(centered_batch.shape[0]) * int(centered_batch.shape[1])
+    if work_elements <= int(_RIGID_TRANSFORM_BMM_MAX_WORK):
+        return (
+            torch.bmm(centered_batch, rotation_tensor.transpose(1, 2))
+            + translation_tensor.unsqueeze(1)
+        )
+    return (
+        torch.einsum("bij,bnj->bni", rotation_tensor, centered_batch)
+        + translation_tensor.unsqueeze(1)
+    )
+
+
+def _rank_top_k_indices(scores: torch.Tensor, top_k: int) -> list[int] | None:
+    native = _search_proposal_native_module("search_proposal_rank_top_k")
+    if native is None:
+        return None
+    try:
+        values = np.ascontiguousarray(
+            scores.detach().cpu().numpy(), dtype=np.float64
+        )
+        if bool(np.isnan(values).any()):
+            return None
+        result = native.search_proposal_rank_top_k(values, int(top_k))
+        return [int(value) for value in np.asarray(result).tolist()]
+    except Exception:
+        return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -780,6 +877,21 @@ def score_coarse_poses(
 def _heavy_rmsd_matrix(
     coordinates: torch.Tensor, heavy_indices: Sequence[int]
 ) -> torch.Tensor:
+    native = _search_proposal_native_module(
+        "search_proposal_heavy_rmsd_matrix"
+    )
+    if native is not None:
+        try:
+            coords = np.ascontiguousarray(
+                coordinates.detach().cpu().numpy(), dtype=np.float64
+            )
+            heavy = np.asarray([int(index) for index in heavy_indices], dtype=np.int64)
+            result = native.search_proposal_heavy_rmsd_matrix(coords, heavy)
+            return torch.from_numpy(
+                np.ascontiguousarray(np.asarray(result, dtype=np.float64))
+            )
+        except Exception:
+            pass
     heavy = coordinates[:, list(heavy_indices), :]
     return torch.sqrt(
         torch.mean(
@@ -797,6 +909,22 @@ def _greedy_diverse_selection(
     threshold: float,
     count: int,
 ) -> list[int]:
+    native = _search_proposal_native_module(
+        "search_proposal_greedy_diverse_selection"
+    )
+    if native is not None:
+        try:
+            order_values = np.asarray([int(value) for value in order], dtype=np.int64)
+            coords = np.ascontiguousarray(
+                coordinates.detach().cpu().numpy(), dtype=np.float64
+            )
+            heavy = np.asarray([int(index) for index in heavy_indices], dtype=np.int64)
+            result = native.search_proposal_greedy_diverse_selection(
+                order_values, coords, heavy, float(threshold), int(count)
+            )
+            return [int(value) for value in np.asarray(result).tolist()]
+        except Exception:
+            pass
     selected: list[int] = []
     selected_coordinates: list[torch.Tensor] = []
     for index in order:
@@ -1006,10 +1134,15 @@ def _generate_multi_conformer_search(
         )
     centered_stack = torch.stack(centered_conformers, dim=0)
     centered_batch = centered_stack[assignment_tensor]
-    rigid_coordinates = (
-        torch.einsum("bij,bnj->bni", rotation_tensor, centered_batch)
-        + translation_tensor.unsqueeze(1)
+    rigid_coordinates = _rigid_transform_batch(
+        centered_batch, rotation_tensor, translation_tensor
     )
+    if rigid_coordinates is None:
+        rigid_coordinates = _rigid_transform_python_fallback(
+            centered_batch,
+            rotation_tensor,
+            translation_tensor,
+        )
     generation_elapsed = time.perf_counter() - generation_start
 
     scoring_start = time.perf_counter()
@@ -1055,10 +1188,12 @@ def _generate_multi_conformer_search(
     ]
     if not heavy_indices:
         heavy_indices = list(range(len(ligand_elements_norm)))
-    order = sorted(
-        range(coarse_scored_count),
-        key=lambda index: (float(scores[index].item()), index),
-    )
+    order = _rank_top_k_indices(scores, coarse_scored_count)
+    if order is None:
+        order = sorted(
+            range(coarse_scored_count),
+            key=lambda index: (float(scores[index].item()), index),
+        )
     pool_limit = min(
         max(int(top_pool_size), int(fine_candidate_count)), coarse_scored_count
     )
@@ -1376,10 +1511,15 @@ def generate_coarse_to_fine_candidates(
     torsioned = _apply_torsions_batch(
         centered_ligand, ligand, rotor_tuple, torsion_tensor
     )
-    rigid_coordinates = (
-        torch.einsum("bij,bnj->bni", rotation_tensor, torsioned)
-        + translation_tensor.unsqueeze(1)
+    rigid_coordinates = _rigid_transform_batch(
+        torsioned, rotation_tensor, translation_tensor
     )
+    if rigid_coordinates is None:
+        rigid_coordinates = _rigid_transform_python_fallback(
+            torsioned,
+            rotation_tensor,
+            translation_tensor,
+        )
     generation_elapsed = time.perf_counter() - generation_start
 
     scoring_start = time.perf_counter()
@@ -1425,10 +1565,12 @@ def generate_coarse_to_fine_candidates(
     ]
     if not heavy_indices:
         heavy_indices = list(range(len(ligand_elements_norm)))
-    order = sorted(
-        range(coarse_scored_count),
-        key=lambda index: (float(scores[index].item()), index),
-    )
+    order = _rank_top_k_indices(scores, coarse_scored_count)
+    if order is None:
+        order = sorted(
+            range(coarse_scored_count),
+            key=lambda index: (float(scores[index].item()), index),
+        )
     pool_limit = min(max(int(top_pool_size), int(fine_candidate_count)), coarse_scored_count)
     pool_order = order[:pool_limit]
     target_count = min(int(fine_candidate_count), coarse_scored_count)

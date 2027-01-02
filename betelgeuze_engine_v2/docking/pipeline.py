@@ -12,14 +12,17 @@ from collections.abc import Mapping as MappingABC
 from dataclasses import InitVar, dataclass, field
 import hashlib
 import hmac
+import importlib
 from importlib import resources
 import json
 import math
+import os
 import secrets
 import threading
 from types import MappingProxyType
 from typing import Mapping, Protocol, runtime_checkable
 
+import numpy as np
 import torch
 
 from betelgeuze_engine_v2.molecular import (
@@ -257,6 +260,301 @@ def _digest(value: object, *, name: str) -> str:
     ):
         raise DockingPipelineError(f"{name} must be an exact lowercase SHA-256")
     return value
+
+
+_PIPELINE_RUST_ENV_VARS = (
+    "BETELGEUZE_DISABLE_RUST_PIPELINE",
+    "BETELGEUZE_DISABLE_RUST_PIPELINE_BATCH",
+    "BETELGEUZE_DISABLE_RUST",
+)
+
+
+def _native_pipeline_function(name: str):
+    """Return an installed native pipeline-batch kernel, or None for fallback."""
+    for env_name in _PIPELINE_RUST_ENV_VARS:
+        value = os.environ.get(env_name)
+        if value is not None and value.strip().lower() in {
+            "1",
+            "true",
+            "yes",
+            "on",
+        }:
+            return None
+    try:
+        package = importlib.import_module("betelgeuze_engine_v2_native")
+    except Exception:
+        return None
+    module = getattr(package, "betelgeuze_engine_v2_native", package)
+    for candidate in (module, package):
+        function = getattr(candidate, name, None)
+        if callable(function):
+            return function
+    return None
+
+
+def _pipeline_filter_eligible_python(
+    success_flags: object,
+    eligible_flags: object,
+) -> list[int]:
+    success = np.asarray(success_flags, dtype=np.uint8)
+    eligible = np.asarray(eligible_flags, dtype=np.uint8)
+    if success.ndim != 1 or eligible.ndim != 1 or success.size != eligible.size:
+        raise ValueError("pipeline filter array lengths mismatch")
+    return [
+        index
+        for index, (is_success, is_eligible) in enumerate(
+            zip(success.tolist(), eligible.tolist())
+        )
+        if int(is_success) != 0 and int(is_eligible) != 0
+    ]
+
+
+def _pipeline_combine_score_terms_python(terms: object) -> np.ndarray:
+    matrix = np.asarray(terms, dtype=np.float64)
+    if matrix.ndim != 2 or matrix.shape[1] == 0:
+        raise ValueError("score term matrix must have shape [N,C] with C>=1")
+    if not bool(np.isfinite(matrix).all()):
+        raise ValueError("score terms must be finite")
+    totals = np.zeros(matrix.shape[0], dtype=np.float64)
+    for column in range(matrix.shape[1]):
+        totals = totals + matrix[:, column]
+    return totals
+
+
+def _pipeline_rank_arrays(
+    success_flags: object,
+    eligible_flags: object,
+    scores: object,
+    proposal_indices: object,
+    candidate_ids: object,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, list[str]]:
+    success = np.ascontiguousarray(success_flags, dtype=np.uint8)
+    eligible = np.ascontiguousarray(eligible_flags, dtype=np.uint8)
+    score_values = np.ascontiguousarray(scores, dtype=np.float64)
+    indices = np.ascontiguousarray(proposal_indices, dtype=np.int64)
+    identifiers = list(candidate_ids)
+    if (
+        success.ndim != 1
+        or eligible.ndim != 1
+        or score_values.ndim != 1
+        or indices.ndim != 1
+        or not (
+            success.size
+            == eligible.size
+            == score_values.size
+            == indices.size
+            == len(identifiers)
+        )
+    ):
+        raise ValueError("pipeline rank array lengths mismatch")
+    if any(type(value) is not str for value in identifiers):
+        raise ValueError("pipeline candidate IDs must be strings")
+    if not bool(np.isfinite(score_values).all()):
+        raise ValueError("pipeline scores must be finite")
+    if bool((indices < 0).any()):
+        raise ValueError("pipeline proposal_indices must be non-negative")
+    return success, eligible, score_values, indices, identifiers
+
+
+def _pipeline_deduplicate_rank_python(
+    scores: object,
+    proposal_indices: object,
+    candidate_ids: object,
+    *,
+    lower_better: bool,
+    top_k: int,
+) -> tuple[list[int], list[int], list[int], int]:
+    score_values = np.asarray(scores, dtype=np.float64)
+    indices = np.asarray(proposal_indices, dtype=np.int64)
+    identifiers = list(candidate_ids)
+    if (
+        score_values.ndim != 1
+        or indices.ndim != 1
+        or score_values.size != indices.size
+        or score_values.size != len(identifiers)
+        or any(type(value) is not str for value in identifiers)
+    ):
+        raise ValueError("pipeline rank array lengths mismatch")
+    if not bool(np.isfinite(score_values).all()):
+        raise ValueError("pipeline scores must be finite")
+    if bool((indices < 0).any()):
+        raise ValueError("pipeline proposal_indices must be non-negative")
+    keys = [
+        (
+            float(score_values[index])
+            if lower_better
+            else -float(score_values[index]),
+            int(indices[index]),
+            identifiers[index],
+            index,
+        )
+        for index in range(score_values.size)
+    ]
+    winners: dict[str, int] = {}
+    duplicates: list[int] = []
+    for index, identifier in enumerate(identifiers):
+        existing = winners.get(identifier)
+        if existing is None:
+            winners[identifier] = index
+        elif keys[index] < keys[existing]:
+            duplicates.append(existing)
+            winners[identifier] = index
+        else:
+            duplicates.append(index)
+    ranked = sorted(winners.values(), key=lambda index: keys[index])
+    duplicates.sort()
+    top_limit = max(0, min(int(top_k), len(ranked)))
+    return ranked, ranked[:top_limit], duplicates, len(duplicates)
+
+
+def _pipeline_rank_eligible_python(
+    success_flags: object,
+    eligible_flags: object,
+    scores: object,
+    proposal_indices: object,
+    candidate_ids: object,
+    *,
+    lower_better: bool,
+    top_k: int,
+) -> tuple[list[int], list[int], int]:
+    success, eligible, score_values, indices, identifiers = _pipeline_rank_arrays(
+        success_flags,
+        eligible_flags,
+        scores,
+        proposal_indices,
+        candidate_ids,
+    )
+    ranked = [
+        index
+        for index in range(score_values.size)
+        if int(success[index]) != 0 and int(eligible[index]) != 0
+    ]
+    ranked.sort(
+        key=lambda index: (
+            float(score_values[index])
+            if lower_better
+            else -float(score_values[index]),
+            int(indices[index]),
+            identifiers[index],
+            index,
+        )
+    )
+    top_limit = max(0, min(int(top_k), len(ranked)))
+    return ranked, ranked[:top_limit], len(ranked)
+
+
+def _pipeline_batch_filter_eligible(
+    success_flags: object,
+    eligible_flags: object,
+) -> list[int]:
+    success = np.ascontiguousarray(success_flags, dtype=np.uint8)
+    eligible = np.ascontiguousarray(eligible_flags, dtype=np.uint8)
+    native = _native_pipeline_function("pipeline_batch_filter_eligible")
+    if native is not None:
+        try:
+            result = native(success, eligible)
+            return [int(value) for value in np.asarray(result).tolist()]
+        except Exception:
+            pass
+    return _pipeline_filter_eligible_python(success, eligible)
+
+
+def _pipeline_batch_combine_score_terms(terms: object) -> np.ndarray:
+    matrix = np.ascontiguousarray(terms, dtype=np.float64)
+    native = _native_pipeline_function("pipeline_batch_combine_score_terms")
+    if native is not None:
+        try:
+            return np.asarray(native(matrix), dtype=np.float64)
+        except Exception:
+            pass
+    return _pipeline_combine_score_terms_python(matrix)
+
+
+def _pipeline_batch_deduplicate_rank(
+    scores: object,
+    proposal_indices: object,
+    candidate_ids: object,
+    *,
+    lower_better: bool,
+    top_k: int,
+) -> tuple[list[int], list[int], list[int], int]:
+    score_values = np.ascontiguousarray(scores, dtype=np.float64)
+    indices = np.ascontiguousarray(proposal_indices, dtype=np.int64)
+    identifiers = list(candidate_ids)
+    native = _native_pipeline_function("pipeline_batch_deduplicate_rank")
+    if native is not None:
+        try:
+            if any(type(value) is not str for value in identifiers):
+                raise ValueError("pipeline candidate IDs must be strings")
+            result = native(
+                score_values,
+                indices,
+                identifiers,
+                bool(lower_better),
+                int(top_k),
+            )
+            return (
+                [int(value) for value in np.asarray(result[0]).tolist()],
+                [int(value) for value in np.asarray(result[1]).tolist()],
+                [int(value) for value in np.asarray(result[2]).tolist()],
+                int(result[3]),
+            )
+        except Exception:
+            pass
+    return _pipeline_deduplicate_rank_python(
+        score_values,
+        indices,
+        identifiers,
+        lower_better=lower_better,
+        top_k=top_k,
+    )
+
+
+def _pipeline_batch_rank_eligible(
+    success_flags: object,
+    eligible_flags: object,
+    scores: object,
+    proposal_indices: object,
+    candidate_ids: object,
+    *,
+    lower_better: bool,
+    top_k: int,
+) -> tuple[list[int], list[int], int]:
+    success, eligible, score_values, indices, identifiers = _pipeline_rank_arrays(
+        success_flags,
+        eligible_flags,
+        scores,
+        proposal_indices,
+        candidate_ids,
+    )
+    native = _native_pipeline_function("pipeline_batch_rank_eligible")
+    if native is not None:
+        try:
+            result = native(
+                success,
+                eligible,
+                score_values,
+                indices,
+                identifiers,
+                bool(lower_better),
+                int(top_k),
+            )
+            return (
+                [int(value) for value in np.asarray(result[0]).tolist()],
+                [int(value) for value in np.asarray(result[1]).tolist()],
+                int(result[2]),
+            )
+        except Exception:
+            pass
+    return _pipeline_rank_eligible_python(
+        success,
+        eligible,
+        score_values,
+        indices,
+        identifiers,
+        lower_better=lower_better,
+        top_k=top_k,
+    )
 
 
 def _reject_duplicate_json_pairs(
@@ -1316,6 +1614,37 @@ class EmbeddedStableScoreRanker:
             raise DockingPipelineError("pipeline Top-K evidence is invalid")
         if any(not row.selection_eligible for row in search.top_rows):
             raise DockingPipelineError("pipeline Top-K contains an ineligible pose")
+        rows = result.rows
+        _ranked, expected_local_indices, _eligible_count = (
+            _pipeline_batch_rank_eligible(
+                np.asarray(
+                    [1 if row.search_status == "success" else 0 for row in rows],
+                    dtype=np.uint8,
+                ),
+                np.asarray(
+                    [1 if row.selection_eligible else 0 for row in rows],
+                    dtype=np.uint8,
+                ),
+                np.asarray(
+                    [0.0 if row.score is None else float(row.score) for row in rows],
+                    dtype=np.float64,
+                ),
+                np.asarray(
+                    [row.proposal_index for row in rows],
+                    dtype=np.int64,
+                ),
+                [row.candidate_id for row in rows],
+                lower_better=True,
+                top_k=profile.top_k,
+            )
+        )
+        expected_indices = tuple(
+            rows[index].proposal_index for index in expected_local_indices
+        )
+        if indices != expected_indices:
+            raise DockingPipelineError(
+                "pipeline Top-K is not the exact stable eligible ranking"
+            )
         return indices
 
 
@@ -1742,7 +2071,30 @@ class DockingPipelineResultV1:
             range(len(candidates))
         ):
             raise DockingPipelineError("pipeline candidate order is not index-stable")
-        if len({row.candidate_id for row in candidates}) != len(candidates):
+        candidate_scores = np.asarray(
+            [
+                0.0
+                if row.score_binary64_hex is None
+                else float.fromhex(str(row.score_binary64_hex))
+                for row in candidates
+            ],
+            dtype=np.float64,
+        )
+        candidate_indices = np.asarray(
+            [row.proposal_index for row in candidates],
+            dtype=np.int64,
+        )
+        candidate_identifiers = [row.candidate_id for row in candidates]
+        _dedup_ranked, _dedup_top, _duplicates, duplicate_count = (
+            _pipeline_batch_deduplicate_rank(
+                candidate_scores,
+                candidate_indices,
+                candidate_identifiers,
+                lower_better=True,
+                top_k=0,
+            )
+        )
+        if duplicate_count:
             raise DockingPipelineError("pipeline candidate IDs are not unique")
         for row in candidates:
             row.receipt_sha256
@@ -1764,21 +2116,25 @@ class DockingPipelineResultV1:
             raise DockingPipelineError(
                 "pipeline Top-K must reference successful eligible candidates"
             )
-        eligible = sorted(
-            (
-                row
-                for row in candidates
-                if row.status == "success" and row.selection_eligible
-            ),
-            key=lambda row: (
-                float.fromhex(str(row.score_binary64_hex)),
-                row.proposal_index,
-                row.candidate_id,
-            ),
+        _ranked_eligible, top_eligible_local, _eligible_count = (
+            _pipeline_batch_rank_eligible(
+                np.asarray(
+                    [1 if row.status == "success" else 0 for row in candidates],
+                    dtype=np.uint8,
+                ),
+                np.asarray(
+                    [1 if row.selection_eligible else 0 for row in candidates],
+                    dtype=np.uint8,
+                ),
+                candidate_scores,
+                candidate_indices,
+                candidate_identifiers,
+                lower_better=True,
+                top_k=self.request.profile.top_k,
+            )
         )
         expected_top_indices = tuple(
-            row.proposal_index
-            for row in eligible[: min(self.request.profile.top_k, len(eligible))]
+            candidates[index].proposal_index for index in top_eligible_local
         )
         if top_indices != expected_top_indices:
             raise DockingPipelineError(
@@ -2439,6 +2795,48 @@ class _CanonicalPipelineEvidenceRecorder:
                 "recorder search budget or proposal plan is cross-wired"
             )
         terms_by_index = {row.proposal_index: row.terms for row in result.rows}
+        term_rows: list[list[float]] = []
+        term_totals: list[float] = []
+        for scored_row in result.rows:
+            scored_terms = scored_row.terms
+            if scored_row.search_status == "success" and isinstance(
+                scored_terms, ScorerV1Terms
+            ):
+                term_rows.append(
+                    [
+                        float(getattr(scored_terms, name))
+                        for name in _SCORER_V1_FLOAT_TERM_NAMES[:8]
+                    ]
+                )
+                term_totals.append(float(scored_terms.total_score))
+        if term_rows:
+            combined_totals = _pipeline_batch_combine_score_terms(term_rows)
+            if combined_totals.shape != (len(term_totals),):
+                raise DockingPipelineError(
+                    "candidate scorer term combination denominator mismatch"
+                )
+            for combined_total, term_row, expected_total in zip(
+                combined_totals.tolist(), term_rows, term_totals, strict=True
+            ):
+                scorer_total = float(sum(term_row))
+                if not math.isclose(
+                    scorer_total,
+                    float(expected_total),
+                    rel_tol=0.0,
+                    abs_tol=1.0e-12,
+                ):
+                    raise DockingPipelineError(
+                        "candidate scorer term combination is inconsistent"
+                    )
+                if not math.isclose(
+                    float(combined_total),
+                    scorer_total,
+                    rel_tol=1.0e-12,
+                    abs_tol=1.0e-12,
+                ):
+                    raise DockingPipelineError(
+                        "candidate scorer term combination is inconsistent"
+                    )
         receipts = refiner.receipts
         candidates: list[CandidateEvidenceV1] = []
         for row, admission in zip(search.rows, admission_statuses, strict=True):

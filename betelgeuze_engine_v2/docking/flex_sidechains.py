@@ -34,7 +34,9 @@ from __future__ import annotations
 
 from collections import deque
 from dataclasses import replace
+import importlib
 import math
+import os
 import re
 import time
 from typing import Any, Mapping, Sequence
@@ -93,6 +95,34 @@ CHI_DEFINITIONS: dict[str, tuple[tuple[str, str, str, str], ...]] = {
     "VAL": (("N", "CA", "CB", "CG1"),),
 }
 SUPPORTED_RESIDUE_NAMES = frozenset(CHI_DEFINITIONS)
+_SCORING_SIDECHAIN_ENV_VARS = (
+    "BETELGEUZE_DISABLE_RUST_SCORING_SIDECHAIN",
+    "BETELGEUZE_DISABLE_RUST_SCORING",
+    "BETELGEUZE_DISABLE_RUST",
+)
+
+
+def _native_scoring_sidechain_function(name: str):
+    """Return an installed native scoring/sidechain kernel, or None."""
+    for env_name in _SCORING_SIDECHAIN_ENV_VARS:
+        value = os.environ.get(env_name)
+        if value is not None and value.strip().lower() in {
+            "1",
+            "true",
+            "yes",
+            "on",
+        }:
+            return None
+    try:
+        package = importlib.import_module("betelgeuze_engine_v2_native")
+    except Exception:
+        return None
+    module = getattr(package, "betelgeuze_engine_v2_native", package)
+    for candidate in (module, package):
+        function = getattr(candidate, name, None)
+        if callable(function):
+            return function
+    return None
 
 
 def _invalid(detail: str) -> ValueError:
@@ -546,6 +576,86 @@ def _geometry_deviation_metrics(
             max_chirality
         ),
     }
+
+
+def _geometry_deviation_metrics_batch(
+    receptor: Any,
+    summary: Mapping[str, Any],
+    flex_atom_indices: Sequence[int],
+    initial_coords: np.ndarray,
+    final_coords_batch: np.ndarray,
+) -> list[dict[str, float]]:
+    """Batch geometry/chirality deviation metrics with native Rayon fallback."""
+    final_batch = np.ascontiguousarray(final_coords_batch, dtype=np.float64)
+    if final_batch.ndim != 3 or final_batch.shape[2] != 3:
+        raise ValueError("final_coords_batch must have shape [P,F,3]")
+    if final_batch.shape[0] == 0:
+        return []
+    initial = np.ascontiguousarray(initial_coords, dtype=np.float64)
+    if initial.shape != final_batch.shape[1:]:
+        raise ValueError("initial and final flex coordinate shapes differ")
+    function = _native_scoring_sidechain_function("flex_geometry_deviation_batch")
+    if function is not None:
+        try:
+            flex_indices = [int(value) for value in flex_atom_indices]
+            flex_map = set(flex_indices)
+            bonds: list[tuple[int, int]] = []
+            triples: list[tuple[int, int, int]] = []
+            quads: list[tuple[int, int, int, int]] = []
+            for residue in summary["residues"]:
+                for ia, ib in residue["heavy_bond_pairs"]:
+                    if int(ia) in flex_map or int(ib) in flex_map:
+                        bonds.append((int(ia), int(ib)))
+                for ia, ib, ic in residue["heavy_angle_triples"]:
+                    if (
+                        int(ia) in flex_map
+                        or int(ib) in flex_map
+                        or int(ic) in flex_map
+                    ):
+                        triples.append((int(ia), int(ib), int(ic)))
+                for a, b, c, d in residue["chirality_quads"]:
+                    quads.append((int(a), int(b), int(c), int(d)))
+            receptor_coords = np.ascontiguousarray(
+                np.asarray(receptor.coordinates_np[0], dtype=np.float64)
+            )
+            result = function(
+                final_batch,
+                initial,
+                np.asarray(flex_indices, dtype=np.int64),
+                receptor_coords,
+                np.asarray(bonds, dtype=np.int64).reshape(-1, 2),
+                np.asarray(triples, dtype=np.int64).reshape(-1, 3),
+                np.asarray(quads, dtype=np.int64).reshape(-1, 4),
+            )
+            bond_values = np.asarray(result[0], dtype=np.float64)
+            angle_values = np.asarray(result[1], dtype=np.float64)
+            chirality_values = np.asarray(result[2], dtype=np.float64)
+            return [
+                {
+                    "max_bond_length_deviation_angstrom": float(
+                        bond_values[index]
+                    ),
+                    "max_bond_angle_deviation_degrees": float(
+                        angle_values[index]
+                    ),
+                    "max_chirality_signed_volume_deviation_angstrom3": float(
+                        chirality_values[index]
+                    ),
+                }
+                for index in range(final_batch.shape[0])
+            ]
+        except Exception:
+            pass
+    return [
+        _geometry_deviation_metrics(
+            receptor,
+            summary,
+            flex_atom_indices,
+            initial,
+            final_batch[index],
+        )
+        for index in range(final_batch.shape[0])
+    ]
 
 
 def _collect_flex_layout(
@@ -1017,6 +1127,7 @@ def joint_refine_poses(
     aggregate_angle = 0.0
     aggregate_chirality = 0.0
     max_chi_delta = 0.0
+    final_flex_coords_list: list[np.ndarray] = []
     for pose_index, pose in enumerate(poses):
         if not isinstance(pose, Mapping):
             raise ValueError("each pose must be a mapping with coordinates")
@@ -1128,23 +1239,6 @@ def joint_refine_poses(
             if not accepted:
                 break
         final_chi = _current_chi_degrees(current_flex, layout)
-        geometry = _geometry_deviation_metrics(
-            receptor,
-            summary,
-            flex_atom_indices,
-            initial_flex_coords,
-            current_flex,
-        )
-        aggregate_bond = max(
-            aggregate_bond, geometry["max_bond_length_deviation_angstrom"]
-        )
-        aggregate_angle = max(
-            aggregate_angle, geometry["max_bond_angle_deviation_degrees"]
-        )
-        aggregate_chirality = max(
-            aggregate_chirality,
-            geometry["max_chirality_signed_volume_deviation_angstrom3"],
-        )
         pose_chi_delta: dict[str, list[float]] = {}
         for key, final_values in final_chi.items():
             initial_values = initial_chi.get(key, [])
@@ -1172,8 +1266,30 @@ def joint_refine_poses(
         refined["flex_coordinates"] = [
             [float(v) for v in row] for row in current_flex.tolist()
         ]
-        refined["geometry_validation"] = geometry
         refined_poses.append(refined)
+        final_flex_coords_list.append(current_flex)
+    if refined_poses:
+        geometries = _geometry_deviation_metrics_batch(
+            receptor,
+            summary,
+            flex_atom_indices,
+            initial_flex_coords,
+            np.asarray(final_flex_coords_list, dtype=np.float64),
+        )
+        for refined, geometry in zip(refined_poses, geometries, strict=True):
+            refined["geometry_validation"] = geometry
+            aggregate_bond = max(
+                aggregate_bond,
+                geometry["max_bond_length_deviation_angstrom"],
+            )
+            aggregate_angle = max(
+                aggregate_angle,
+                geometry["max_bond_angle_deviation_degrees"],
+            )
+            aggregate_chirality = max(
+                aggregate_chirality,
+                geometry["max_chirality_signed_volume_deviation_angstrom3"],
+            )
     elapsed = time.perf_counter() - started
     return {
         "schema_id": FLEX_SIDECHAINS_SCHEMA_ID,
@@ -1465,6 +1581,161 @@ def _ligand_protein_clearance(
     ratio = d / (lr[:, None] + rr[None, :])
     return float(np.min(ratio))
 
+
+def _flex_rotamer_batch_clash_energy_python(
+    ligand_coordinates_batch: np.ndarray,
+    flex_coordinates_batch: np.ndarray,
+    fixed_receptor_coordinates: np.ndarray,
+    flex_atom_indices: Sequence[int],
+    ligand_radii: np.ndarray,
+    flex_radii: np.ndarray,
+    fixed_radii: np.ndarray,
+    *,
+    clash_ratio: float,
+    contact_cutoff: float,
+    repulsive_scale: float,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    ligands = np.asarray(ligand_coordinates_batch, dtype=np.float64)
+    flex_batch = np.asarray(flex_coordinates_batch, dtype=np.float64)
+    fixed = np.asarray(fixed_receptor_coordinates, dtype=np.float64)
+    l_radii = np.asarray(ligand_radii, dtype=np.float64)
+    f_radii = np.asarray(flex_radii, dtype=np.float64)
+    r_radii = np.asarray(fixed_radii, dtype=np.float64)
+    if (
+        ligands.ndim != 3
+        or flex_batch.ndim != 3
+        or fixed.ndim != 2
+        or fixed.shape[1] != 3
+        or ligands.shape[0] != flex_batch.shape[0]
+        or ligands.shape[2] != 3
+        or flex_batch.shape[2] != 3
+        or ligands.shape[1] != l_radii.size
+        or flex_batch.shape[1] != f_radii.size
+        or fixed.shape[0] != r_radii.size
+        or len(flex_atom_indices) != f_radii.size
+    ):
+        raise ValueError("flex rotamer batch shape mismatch")
+    if not (
+        np.isfinite(ligands).all()
+        and np.isfinite(flex_batch).all()
+        and np.isfinite(fixed).all()
+        and np.isfinite(l_radii).all()
+        and np.isfinite(f_radii).all()
+        and np.isfinite(r_radii).all()
+    ):
+        raise ValueError("flex rotamer batch arrays must be finite")
+    min_out: list[float] = []
+    clash_out: list[int] = []
+    energy_out: list[float] = []
+    contact_out: list[int] = []
+    for pose_index in range(ligands.shape[0]):
+        minimum = float("inf")
+        clashes = 0
+        contacts = 0
+        energy = 0.0
+        for fi in range(flex_batch.shape[1]):
+            flex_atom = flex_batch[pose_index, fi]
+            flex_radius = float(f_radii[fi])
+            for li in range(ligands.shape[1]):
+                delta = flex_atom - ligands[pose_index, li]
+                distance = float(np.sqrt(np.dot(delta, delta)))
+                if distance < minimum:
+                    minimum = distance
+                sigma = flex_radius + float(l_radii[li])
+                if distance < clash_ratio * sigma:
+                    clashes += 1
+                if distance < contact_cutoff:
+                    contacts += 1
+                    energy += repulsive_scale * (
+                        sigma / max(distance, 1.0e-8)
+                    ) ** 6
+            for ri in range(fixed.shape[0]):
+                delta = flex_atom - fixed[ri]
+                distance = float(np.sqrt(np.dot(delta, delta)))
+                if distance < minimum:
+                    minimum = distance
+                sigma = flex_radius + float(r_radii[ri])
+                if distance < clash_ratio * sigma:
+                    clashes += 1
+                if distance < contact_cutoff:
+                    contacts += 1
+                    energy += repulsive_scale * (
+                        sigma / max(distance, 1.0e-8)
+                    ) ** 6
+        if not math.isfinite(minimum):
+            minimum = 1.0e9
+        min_out.append(minimum)
+        clash_out.append(clashes)
+        energy_out.append(energy)
+        contact_out.append(contacts)
+    return (
+        np.asarray(min_out, dtype=np.float64),
+        np.asarray(clash_out, dtype=np.int64),
+        np.asarray(energy_out, dtype=np.float64),
+        np.asarray(contact_out, dtype=np.int64),
+    )
+
+
+def flex_rotamer_batch_clash_energy(
+    ligand_coordinates_batch: np.ndarray,
+    flex_coordinates_batch: np.ndarray,
+    fixed_receptor_coordinates: np.ndarray,
+    flex_atom_indices: Sequence[int],
+    ligand_radii: np.ndarray,
+    flex_radii: np.ndarray,
+    fixed_radii: np.ndarray,
+    *,
+    clash_ratio: float = 0.8,
+    contact_cutoff: float = 4.5,
+    repulsive_scale: float = 1.0,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Evaluate rotamer batch minimum distance/clashes/contacts/repulsion."""
+    ligands = np.ascontiguousarray(ligand_coordinates_batch, dtype=np.float64)
+    flex_batch = np.ascontiguousarray(flex_coordinates_batch, dtype=np.float64)
+    fixed = np.ascontiguousarray(fixed_receptor_coordinates, dtype=np.float64)
+    indices = np.ascontiguousarray(flex_atom_indices, dtype=np.int64)
+    l_radii = np.ascontiguousarray(ligand_radii, dtype=np.float64)
+    f_radii = np.ascontiguousarray(flex_radii, dtype=np.float64)
+    r_radii = np.ascontiguousarray(fixed_radii, dtype=np.float64)
+    function = _native_scoring_sidechain_function(
+        "flex_rotamer_batch_clash_energy"
+    )
+    if function is not None:
+        try:
+            result = function(
+                ligands,
+                flex_batch,
+                fixed,
+                indices,
+                l_radii,
+                f_radii,
+                r_radii,
+                float(clash_ratio),
+                float(contact_cutoff),
+                float(repulsive_scale),
+            )
+            return (
+                np.asarray(result[0], dtype=np.float64),
+                np.asarray(result[1], dtype=np.int64),
+                np.asarray(result[2], dtype=np.float64),
+                np.asarray(result[3], dtype=np.int64),
+            )
+        except Exception:
+            pass
+    return _flex_rotamer_batch_clash_energy_python(
+        ligands,
+        flex_batch,
+        fixed,
+        [int(value) for value in indices],
+        l_radii,
+        f_radii,
+        r_radii,
+        clash_ratio=float(clash_ratio),
+        contact_cutoff=float(contact_cutoff),
+        repulsive_scale=float(repulsive_scale),
+    )
+
+
 def flex_ils_dock(
     receptor: Any,
     ligand: Any,
@@ -1651,6 +1922,7 @@ def flex_ils_dock(
     aggregate_bond = 0.0
     aggregate_angle = 0.0
     aggregate_chirality = 0.0
+    final_flex_list: list[np.ndarray] = []
     for pose in raw_poses:
         coords_raw = np.asarray(pose["coordinates"], dtype=np.float64)
         flex_coords = np.asarray(pose["flex_coordinates"], dtype=np.float64)
@@ -1729,19 +2001,6 @@ def flex_ils_dock(
                 terms_new["flex"] = flex_e_new
                 pose["score_terms"] = terms_new
         pose["chemistry_cleanup"] = cleanup_meta
-        geometry = _geometry_deviation_metrics(
-            receptor,
-            summary,
-            flex_atom_indices,
-            initial_flex,
-            flex_coords,
-        )
-        aggregate_bond = max(aggregate_bond, geometry["max_bond_length_deviation_angstrom"])
-        aggregate_angle = max(aggregate_angle, geometry["max_bond_angle_deviation_degrees"])
-        aggregate_chirality = max(
-            aggregate_chirality,
-            geometry["max_chirality_signed_volume_deviation_angstrom3"],
-        )
         full_coords = fixed_coords.copy()
         if flex_atom_indices:
             full_coords[np.asarray(flex_atom_indices, dtype=np.intp)] = flex_coords
@@ -1749,7 +2008,6 @@ def flex_ils_dock(
         pdict["coordinates"] = np.asarray(coords_raw, dtype=np.float64)
         pdict["flex_coordinates"] = flex_coords
         pdict["refined_receptor_coordinates"] = full_coords
-        pdict["geometry_validation"] = geometry
         final_chi = [float(v) for v in pose.get("chi_deg", [])]
         pdict["chi_deg"] = final_chi
         pdict["chi_delta_deg"] = [
@@ -1757,6 +2015,29 @@ def flex_ils_dock(
             for f, i in zip(final_chi, chi_initial_deg)
         ]
         poses.append(pdict)
+        final_flex_list.append(flex_coords)
+    if poses:
+        geometries = _geometry_deviation_metrics_batch(
+            receptor,
+            summary,
+            flex_atom_indices,
+            initial_flex,
+            np.asarray(final_flex_list, dtype=np.float64),
+        )
+        for pdict, geometry in zip(poses, geometries, strict=True):
+            pdict["geometry_validation"] = geometry
+            aggregate_bond = max(
+                aggregate_bond,
+                geometry["max_bond_length_deviation_angstrom"],
+            )
+            aggregate_angle = max(
+                aggregate_angle,
+                geometry["max_bond_angle_deviation_degrees"],
+            )
+            aggregate_chirality = max(
+                aggregate_chirality,
+                geometry["max_chirality_signed_volume_deviation_angstrom3"],
+            )
     poses.sort(key=lambda item: (float(item["total_score"]), int(item.get("index", 0))))
     elapsed = time.perf_counter() - started
     lib_info = native.flex_rotamer_library_info()
@@ -1802,6 +2083,7 @@ __all__ = [
     "SUPPORTED_RESIDUE_NAMES",
     "build_flex_sidechain_model",
     "flex_residue_summary",
+    "flex_rotamer_batch_clash_energy",
     "flex_ils_dock",
     "flex_rotamer_library_info",
     "joint_refine_poses",

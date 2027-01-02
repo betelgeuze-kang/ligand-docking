@@ -54,6 +54,52 @@ PUBLIC_BENCHMARK_POSE_VALIDITY_POLICY_ID = (
     "betelgeuze.engine_v2_pose_validity_policy/public-redocking/1.0.0"
 )
 _LEGACY_STATE: dict[str, object] = {}
+_APP_PIPELINE_ENV_VARS = (
+    "BETELGEUZE_DISABLE_RUST_APP_PIPELINE",
+    "BETELGEUZE_DISABLE_RUST_APP",
+    "BETELGEUZE_DISABLE_RUST",
+)
+_SCORING_SIDECHAIN_ENV_VARS = (
+    "BETELGEUZE_DISABLE_RUST_SCORING_SIDECHAIN",
+    "BETELGEUZE_DISABLE_RUST_SCORING",
+    "BETELGEUZE_DISABLE_RUST",
+)
+
+
+def _rust_app_pipeline_module(*function_names: str) -> Any | None:
+    for env_name in _APP_PIPELINE_ENV_VARS:
+        value = str(os.environ.get(env_name, "")).strip().lower()
+        if value in {"1", "true", "yes", "on"}:
+            return None
+    try:
+        package = importlib.import_module("betelgeuze_engine_v2_native")
+    except Exception:
+        return None
+    module = getattr(package, "betelgeuze_engine_v2_native", package)
+    for candidate in (module, package):
+        if all(
+            callable(getattr(candidate, name, None))
+            for name in function_names
+        ):
+            return candidate
+    return None
+
+
+def _native_scoring_sidechain_function(name: str) -> Any | None:
+    for env_name in _SCORING_SIDECHAIN_ENV_VARS:
+        value = str(os.environ.get(env_name, "")).strip().lower()
+        if value in {"1", "true", "yes", "on"}:
+            return None
+    try:
+        package = importlib.import_module("betelgeuze_engine_v2_native")
+    except Exception:
+        return None
+    module = getattr(package, "betelgeuze_engine_v2_native", package)
+    for candidate in (module, package):
+        function = getattr(candidate, name, None)
+        if callable(function):
+            return function
+    return None
 
 
 def _ensure_legacy_loaded() -> None:
@@ -1022,16 +1068,65 @@ def crop_receptor_to_pocket(
     distances = np.linalg.norm(relative, axis=-1)
     selected_residue_indices: list[int] = []
     residue_distances: list[tuple[float, int]] = []
-    for residue in receptor.residues:
-        members = residue_atom_indices[int(residue.index)]
-        if not members:
-            continue
-        minimum_distance = float(
-            np.min(distances[np.asarray(members, dtype=np.int64)])
-        )
-        residue_distances.append((minimum_distance, int(residue.index)))
-        if minimum_distance <= crop_radius + 1.0e-12:
-            selected_residue_indices.append(int(residue.index))
+    native_used = False
+    native = _rust_app_pipeline_module(
+        "app_residue_distance_filter"
+    )
+    if native is not None:
+        try:
+            flat_indices: list[int] = []
+            offsets: list[int] = [0]
+            residue_ids: list[int] = []
+            for residue in receptor.residues:
+                members = residue_atom_indices[int(residue.index)]
+                if not members:
+                    continue
+                flat_indices.extend(int(value) for value in members)
+                offsets.append(len(flat_indices))
+                residue_ids.append(int(residue.index))
+            if not residue_ids:
+                raise ValueError(
+                    "receptor has no non-empty residues to crop"
+                )
+            selected_ids, minimum_distances = (
+                native.app_residue_distance_filter(
+                    np.asarray(coords_np, dtype=np.float64),
+                    center_np,
+                    np.asarray(flat_indices, dtype=np.int64),
+                    np.asarray(offsets, dtype=np.int64),
+                    np.asarray(residue_ids, dtype=np.int64),
+                    float(crop_radius),
+                )
+            )
+            selected_residue_indices = [
+                int(value)
+                for value in np.asarray(selected_ids).tolist()
+            ]
+            residue_distances = [
+                (float(distance), int(residue_id))
+                for distance, residue_id in zip(
+                    np.asarray(minimum_distances).tolist(),
+                    residue_ids,
+                )
+            ]
+            native_used = True
+        except Exception:
+            selected_residue_indices = []
+            residue_distances = []
+            native_used = False
+    if not native_used:
+        for residue in receptor.residues:
+            members = residue_atom_indices[int(residue.index)]
+            if not members:
+                continue
+            minimum_distance = float(
+                np.min(distances[np.asarray(members, dtype=np.int64)])
+            )
+            residue_distances.append(
+                (minimum_distance, int(residue.index))
+            )
+            if minimum_distance <= crop_radius + 1.0e-12:
+                selected_residue_indices.append(int(residue.index))
     if not selected_residue_indices:
         # Fallback: keep the residue closest to the pocket center so the
         # cropped system is always non-empty (authority may still reject a
@@ -2339,6 +2434,110 @@ def scorer_terms_to_dict(terms: ScorerV1Terms) -> dict[str, Any]:
     return result
 
 
+_SCORE_COUNT_NAMES = (
+    "hbond_count",
+    "hydrophobic_contact_count",
+    "buried_polar_count",
+    "receptor_candidate_pair_count",
+    "ligand_pair_count",
+)
+
+
+def _scorer_terms_batch_to_dicts(
+    terms_rows: Sequence[ScorerV1Terms],
+) -> list[dict[str, Any]]:
+    _ensure_legacy_loaded()
+    rows = tuple(terms_rows)
+    if not rows:
+        return []
+    function = _native_scoring_sidechain_function(
+        "scoring_batch_normalize_terms"
+    )
+    if function is not None:
+        try:
+            if any(not isinstance(terms, ScorerV1Terms) for terms in rows):
+                raise TypeError("terms must be ScorerV1Terms")
+            core_matrix = np.asarray(
+                [
+                    [float(getattr(terms, name)) for name in _CORE_TERM_NAMES]
+                    for terms in rows
+                ],
+                dtype=np.float64,
+            )
+            totals = np.asarray(
+                [float(terms.total_score) for terms in rows],
+                dtype=np.float64,
+            )
+            counts = np.asarray(
+                [
+                    [int(getattr(terms, name)) for name in _SCORE_COUNT_NAMES]
+                    for terms in rows
+                ],
+                dtype=np.int64,
+            )
+            core_out, totals_out, counts_out = function(
+                core_matrix, totals, counts, 1.0e-8
+            )
+            core_out = np.asarray(core_out, dtype=np.float64).reshape(
+                len(rows), len(_CORE_TERM_NAMES)
+            )
+            totals_out = np.asarray(totals_out, dtype=np.float64)
+            counts_out = np.asarray(counts_out, dtype=np.int64).reshape(
+                len(rows), len(_SCORE_COUNT_NAMES)
+            )
+            results: list[dict[str, Any]] = []
+            for index in range(len(rows)):
+                core = {
+                    name: float(core_out[index, column])
+                    for column, name in enumerate(_CORE_TERM_NAMES)
+                }
+                result: dict[str, Any] = dict(core)
+                result["total_score"] = float(totals_out[index])
+                for alias, target in _SCORE_TERM_ALIASES.items():
+                    result[alias] = core[target]
+                for column, name in enumerate(_SCORE_COUNT_NAMES):
+                    result[name] = int(counts_out[index, column])
+                results.append(result)
+            return results
+        except Exception:
+            pass
+    return [scorer_terms_to_dict(terms) for terms in rows]
+
+
+def aggregate_weighted_score_batch(
+    values: Any,
+    weights: Any,
+    *,
+    bias: float = 0.0,
+) -> np.ndarray:
+    """Batch weighted score aggregation with native Rayon/NumPy fallback."""
+    matrix = np.ascontiguousarray(values, dtype=np.float64)
+    weight_array = np.ascontiguousarray(weights, dtype=np.float64)
+    if matrix.ndim != 2 or weight_array.ndim != 1:
+        raise ValueError("weighted score batch shapes are invalid")
+    if matrix.shape[1] != weight_array.size:
+        raise ValueError("weighted score batch dimension mismatch")
+    if not bool(np.isfinite(matrix).all()) or not bool(
+        np.isfinite(weight_array).all()
+    ):
+        raise ValueError("weighted score batch values must be finite")
+    if not math.isfinite(float(bias)):
+        raise ValueError("bias must be finite")
+    function = _native_scoring_sidechain_function("scoring_batch_weighted_sum")
+    if function is not None:
+        try:
+            return np.asarray(
+                function(matrix, weight_array, float(bias)),
+                dtype=np.float64,
+            )
+        except Exception:
+            pass
+    totals = np.full(matrix.shape[0], float(bias), dtype=np.float64)
+    for column in range(weight_array.size):
+        totals = totals + matrix[:, column] * weight_array[column]
+    return totals
+
+
 def score_pose_terms(
     session: DockingScoringSession,
     coordinates: torch.Tensor,
@@ -2522,21 +2721,36 @@ def score_pose_batch(
         except Exception as exc:
             batch_error_text = _scorer_exception_text(exc)
         if batch_terms is not None:
-            for entry, terms in zip(chunk, batch_terms, strict=True):
-                position, candidate_id, proposal_index, _proposal = entry
-                try:
-                    results[position] = scorer_terms_to_dict(terms)
-                except Exception as exc:
-                    failures.append(
-                        _batch_failure(
-                            index=position,
-                            candidate_id=candidate_id,
-                            proposal_index=proposal_index,
-                            exc=exc,
-                            stage="batch_term_conversion",
-                            batch_error=batch_error_text,
-                        )
+            try:
+                batch_dicts = _scorer_terms_batch_to_dicts(batch_terms)
+                if len(batch_dicts) != len(chunk):
+                    raise ValueError(
+                        "batch term conversion returned a mismatched row count"
                     )
+            except Exception as batch_conversion_exc:
+                batch_dicts = [None] * len(chunk)
+                batch_conversion_error = _scorer_exception_text(
+                    batch_conversion_exc
+                )
+                for entry, terms in zip(chunk, batch_terms, strict=True):
+                    position, candidate_id, proposal_index, _proposal = entry
+                    try:
+                        results[position] = scorer_terms_to_dict(terms)
+                    except Exception as exc:
+                        failures.append(
+                            _batch_failure(
+                                index=position,
+                                candidate_id=candidate_id,
+                                proposal_index=proposal_index,
+                                exc=exc,
+                                stage="batch_term_conversion",
+                                batch_error=batch_conversion_error,
+                            )
+                        )
+                continue
+            for entry, term_dict in zip(chunk, batch_dicts, strict=True):
+                position, candidate_id, proposal_index, _proposal = entry
+                results[position] = term_dict
             continue
         # Isolate candidate-local failures in this chunk through score_batch.
         for entry in chunk:
@@ -2700,11 +2914,33 @@ def build_chemistry_objective(
         tuple(sorted((int(first), int(second))))
         for first, second in validity.excluded_nonbonded_pairs
     }
-    nonbonded_mask = torch.zeros((ligand_count, ligand_count), dtype=torch.float64)
-    for first in range(ligand_count):
-        for second in range(first + 1, ligand_count):
-            if (first, second) not in excluded_pairs:
-                nonbonded_mask[first, second] = 1.0
+    nonbonded_mask = None
+    native_mask = _rust_app_pipeline_module("app_nonbonded_mask")
+    if native_mask is not None:
+        try:
+            sorted_pairs = sorted(excluded_pairs)
+            excluded_i = np.asarray(
+                [pair[0] for pair in sorted_pairs], dtype=np.int64
+            )
+            excluded_j = np.asarray(
+                [pair[1] for pair in sorted_pairs], dtype=np.int64
+            )
+            mask_array = native_mask.app_nonbonded_mask(
+                int(ligand_count), excluded_i, excluded_j
+            )
+            nonbonded_mask = torch.from_numpy(
+                np.asarray(mask_array, dtype=np.float64)
+            )
+        except Exception:
+            nonbonded_mask = None
+    if nonbonded_mask is None:
+        nonbonded_mask = torch.zeros(
+            (ligand_count, ligand_count), dtype=torch.float64
+        )
+        for first in range(ligand_count):
+            for second in range(first + 1, ligand_count):
+                if (first, second) not in excluded_pairs:
+                    nonbonded_mask[first, second] = 1.0
     ligand_sigma = ligand_radii[:, None] + ligand_radii[None, :]
     ligand_eps_mix = torch.sqrt(ligand_eps[:, None] * ligand_eps[None, :])
 
@@ -2944,6 +3180,7 @@ def build_chemistry_objective(
 
 
 __all__ = [
+    "aggregate_weighted_score_batch",
     "CHARGE_METHOD_ID",
     "DEFAULT_DIRECTIONAL_HBOND_WEIGHT",
     "DEFAULT_ELECTROSTATICS_WEIGHT",

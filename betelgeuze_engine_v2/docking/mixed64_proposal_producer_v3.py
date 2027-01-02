@@ -13,12 +13,16 @@ from __future__ import annotations
 
 from dataclasses import InitVar, dataclass, field
 import hashlib
+import importlib
 import json
 import math
+import os
 from pathlib import Path
 import re
 import stat
 from typing import TYPE_CHECKING, Final, Iterable, Mapping, Sequence
+
+import numpy as np
 
 from .mixed64_allocation import (
     FIXED_MIXED64_CANDIDATE_COUNT,
@@ -1590,6 +1594,47 @@ def _success_record(
     )
 
 
+
+_SEARCH_PROPOSAL_ENV_VARS = (
+    "BETELGEUZE_DISABLE_RUST_SEARCH_PROPOSAL",
+    "BETELGEUZE_DISABLE_RUST_SEARCH",
+    "BETELGEUZE_DISABLE_RUST",
+)
+
+
+def _search_proposal_native_module(*function_names: str) -> object | None:
+    for env_name in _SEARCH_PROPOSAL_ENV_VARS:
+        value = str(os.environ.get(env_name, "")).strip().lower()
+        if value in {"1", "true", "yes", "on"}:
+            return None
+    try:
+        package = importlib.import_module("betelgeuze_engine_v2_native")
+    except Exception:
+        return None
+    module = getattr(package, "betelgeuze_engine_v2_native", package)
+    for candidate in (module, package):
+        if all(callable(getattr(candidate, name, None)) for name in function_names):
+            return candidate
+    return None
+
+
+def _slot_order(allocation: "FixedMixed64Allocation") -> list[int]:
+    slots = allocation.slots
+    native = _search_proposal_native_module("search_proposal_rank_top_k")
+    if native is not None:
+        try:
+            scores = np.asarray(
+                [float(slot.slot_index) for slot in slots], dtype=np.float64
+            )
+            result = native.search_proposal_rank_top_k(scores, len(slots))
+            order = [int(value) for value in np.asarray(result).tolist()]
+            if sorted(order) == list(range(len(slots))):
+                return order
+        except Exception:
+            pass
+    return list(range(len(slots)))
+
+
 def produce_fixed_mixed64_proposals(
     allocation: FixedMixed64Allocation,
     *,
@@ -1610,7 +1655,8 @@ def produce_fixed_mixed64_proposals(
     geometry_source_sha256 = _stable_source_sha256(geometry_path)
     source_bundle_receipt_sha256 = source_bundle.receipt_sha256
     records: list[Mixed64ProposalGenerationRecordV1] = []
-    for slot in allocation.slots:
+    for slot_position in _slot_order(allocation):
+        slot = allocation.slots[slot_position]
         if not slot.generation_eligible:
             records.append(
                 _failure_record(

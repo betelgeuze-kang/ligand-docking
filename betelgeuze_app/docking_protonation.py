@@ -19,8 +19,10 @@ from __future__ import annotations
 
 from dataclasses import replace
 import hashlib
+import importlib
 import json
 import math
+import os
 from typing import Any, Mapping, Sequence
 
 import numpy as np
@@ -221,6 +223,53 @@ def _coordinates_with_appended(
     return array_like(np.concatenate((old, expanded), axis=1), system.coordinates)
 
 
+
+_PREP_ENV_VARS = (
+    "BETELGEUZE_DISABLE_RUST_PREP_PROTONATION",
+    "BETELGEUZE_DISABLE_RUST_PREP",
+    "BETELGEUZE_DISABLE_RUST",
+)
+_PAIRWISE_DISTANCE_NATIVE_MAX_ATOMS = 2048
+
+
+def _prep_native_module(*function_names: str) -> Any | None:
+    for env_name in _PREP_ENV_VARS:
+        value = str(os.environ.get(env_name, "")).strip().lower()
+        if value in {"1", "true", "yes", "on"}:
+            return None
+    try:
+        package = importlib.import_module("betelgeuze_engine_v2_native")
+    except Exception:
+        return None
+    module = getattr(package, "betelgeuze_engine_v2_native", package)
+    for candidate in (module, package):
+        if all(callable(getattr(candidate, name, None)) for name in function_names):
+            return candidate
+    return None
+
+
+def _pairwise_distance_matrix(coordinates: Sequence[Any]) -> np.ndarray | None:
+    native = _prep_native_module("prep_pairwise_distance_matrix")
+    if native is None:
+        return None
+    try:
+        values = np.ascontiguousarray(
+            np.asarray(coordinates, dtype=np.float64)
+        )
+        if values.ndim != 2 or values.shape[1] != 3:
+            return None
+        if int(values.shape[0]) > _PAIRWISE_DISTANCE_NATIVE_MAX_ATOMS:
+            # Avoid an all-atom N x N allocation for large receptors; callers
+            # fall back to their local distance paths when no matrix is given.
+            return None
+        return np.asarray(
+            native.prep_pairwise_distance_matrix(values),
+            dtype=np.float64,
+        )
+    except Exception:
+        return None
+
+
 def _sub(
     first: tuple[float, float, float],
     second: tuple[float, float, float],
@@ -404,6 +453,7 @@ def _collect_donor_h_pairs(
     system: AllAtomSystem,
     coordinates: Sequence[tuple[float, float, float]],
     extra_pairs: Sequence[tuple[int, int]] = (),
+    distance_matrix: np.ndarray | None = None,
 ) -> list[list[int]]:
     """Collect (polar heavy, H) pairs from bonds plus short-distance fallback."""
 
@@ -433,6 +483,8 @@ def _collect_donor_h_pairs(
 
     # Existing explicit-H structures sometimes have no CONECT records.  Use
     # a local nearest-heavy distance rule in the same residue to recover them.
+    if distance_matrix is None:
+        distance_matrix = _pairwise_distance_matrix(coordinates)
     for index, atom in enumerate(system.atoms):
         if atom.element not in _HYDROGEN_ELEMENTS or index in bonded_hydrogens:
             continue
@@ -445,7 +497,13 @@ def _collect_donor_h_pairs(
             other_atom = system.atoms[other_index]
             if other_atom.element in _HYDROGEN_ELEMENTS:
                 continue
-            distance = _distance(coordinates[index], coordinates[other_index])
+            distance = (
+                float(distance_matrix[index, other_index])
+                if distance_matrix is not None
+                else _distance(
+                    coordinates[index], coordinates[other_index]
+                )
+            )
             if distance <= 1.45 and (best is None or distance < best[0]):
                 best = (distance, other_index)
         if best is not None and system.atoms[best[1]].element in _POLAR_DONOR_ELEMENTS:
@@ -604,8 +662,11 @@ def _receptor_heavy_neighbors(
     adjacency: Sequence[set[int]],
     residue: Residue,
     atom_index: int,
+    distance_matrix: np.ndarray | None = None,
 ) -> list[int]:
     donor_atom = system.atoms[atom_index]
+    if distance_matrix is None:
+        distance_matrix = _pairwise_distance_matrix(coordinates)
     neighbors: set[int] = set()
     for neighbor in adjacency[atom_index]:
         if system.atoms[neighbor].element not in _HYDROGEN_ELEMENTS:
@@ -617,7 +678,13 @@ def _receptor_heavy_neighbors(
         other_atom = system.atoms[other_index]
         if other_atom.element in _HYDROGEN_ELEMENTS:
             continue
-        distance = _distance(coordinates[atom_index], coordinates[other_index])
+        distance = (
+            float(distance_matrix[atom_index, other_index])
+            if distance_matrix is not None
+            else _distance(
+                coordinates[atom_index], coordinates[other_index]
+            )
+        )
         if distance <= _covalent_threshold(
             donor_atom.element, other_atom.element
         ):
@@ -631,6 +698,7 @@ def _find_previous_peptide_carbon(
     residue: Residue,
     name_maps: Sequence[Mapping[str, int]],
     chain_positions: Mapping[int, tuple[Sequence[int], int]],
+    distance_matrix: np.ndarray | None = None,
 ) -> int | None:
     chain_info = chain_positions.get(int(residue.index))
     if chain_info is None:
@@ -645,7 +713,11 @@ def _find_previous_peptide_carbon(
         carbon = name_maps[previous_index].get("C")
         if carbon is None:
             continue
-        distance = _distance(nitrogen_position, coordinates[carbon])
+        distance = (
+            float(distance_matrix[nitrogen, carbon])
+            if distance_matrix is not None
+            else _distance(nitrogen_position, coordinates[carbon])
+        )
         if distance <= 2.0:
             return carbon
     return None
@@ -672,6 +744,7 @@ def add_receptor_polar_hydrogens(
     if not math.isfinite(radius) or radius <= 0.0:
         raise ValueError("pocket_radius_angstrom must be finite and positive")
     coordinates = _coordinates_array(receptor)
+    distance_matrix = _pairwise_distance_matrix(coordinates)
     original_atom_count = receptor.atom_count
     existing_h = sum(
         1 for atom in receptor.atoms if atom.element in _HYDROGEN_ELEMENTS
@@ -684,7 +757,7 @@ def add_receptor_polar_hydrogens(
         **_NON_VALIDATION_FLAGS,
     }
     if existing_h > 0:
-        pairs = _collect_donor_h_pairs(receptor, coordinates)
+        pairs = _collect_donor_h_pairs(receptor, coordinates, distance_matrix=distance_matrix)
         method_id = EXISTING_H_METHOD_ID
         metadata = {
             **metadata,
@@ -794,6 +867,7 @@ def add_receptor_polar_hydrogens(
                 residue,
                 name_maps,
                 chain_positions,
+                distance_matrix=distance_matrix,
             )
             if previous_carbon is not None:
                 nitrogen_position = coordinates[nitrogen_index]
@@ -867,6 +941,7 @@ def add_receptor_polar_hydrogens(
                 adjacency,
                 residue,
                 donor_index,
+                distance_matrix=distance_matrix,
             )
             neighbor_positions = [
                 coordinates[neighbor] for neighbor in neighbors

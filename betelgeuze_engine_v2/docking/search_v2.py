@@ -15,6 +15,7 @@ from importlib import import_module, machinery, metadata
 import json
 import math
 import numbers
+import os
 from pathlib import Path
 import re
 import struct
@@ -75,6 +76,11 @@ _ORIENTATION_DUPLICATE_TOLERANCE_RADIANS = 1.0e-10
 _ORIENTATION_SEMANTIC_TOLERANCE_RADIANS = 1.0e-12
 
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_SEARCH_PROPOSAL_ENV_VARS = (
+    "BETELGEUZE_DISABLE_RUST_SEARCH_PROPOSAL",
+    "BETELGEUZE_DISABLE_RUST_SEARCH",
+    "BETELGEUZE_DISABLE_RUST",
+)
 _CORE_STATUS_VALUES = frozenset(
     {
         "coarse_pruned",
@@ -104,6 +110,28 @@ _CORE_REASON_VALUES = frozenset(
 
 class DockingSearchV2Error(RuntimeError):
     """The bounded native docking-search contract could not be satisfied."""
+
+
+def _native_search_proposal_function(name: str):
+    for env_name in _SEARCH_PROPOSAL_ENV_VARS:
+        value = os.environ.get(env_name)
+        if value is not None and value.strip().lower() in {
+            "1",
+            "true",
+            "yes",
+            "on",
+        }:
+            return None
+    try:
+        package = import_module("betelgeuze_engine_v2_native")
+    except Exception:
+        return None
+    module = getattr(package, "betelgeuze_engine_v2_native", package)
+    for candidate in (module, package):
+        function = getattr(candidate, name, None)
+        if callable(function):
+            return function
+    return None
 
 
 class DockingAnchorKind(str, Enum):
@@ -1980,14 +2008,7 @@ def _validate_search_receipt(
             "native used anchor-combination count is inconsistent"
         )
 
-    status_count = {
-        status: sum(row.status == status for row in candidate_rows)
-        for status in _CORE_STATUS_VALUES
-    }
-    reason_count = {
-        reason: sum(row.reason == reason for row in candidate_rows)
-        for reason in _CORE_REASON_VALUES
-    }
+    status_count, reason_count = _ledger_category_counts(candidate_rows)
     derived_coarse_kept = len(candidate_rows) - status_count["coarse_pruned"]
     derived_refinement_selected = derived_coarse_kept - status_count["detailed_pruned"]
     derived_refinement_succeeded = (
@@ -2186,7 +2207,20 @@ def _result_from_native(
     }
     if len(top_k_by_rank) != sum(row.status == "top_k" for row in candidate_rows):
         raise DockingSearchV2Error("native Top-K candidate ranks are not unique")
-    for pose in poses:
+    pose_cluster_ids = [
+        (
+            top_k_by_rank.get(pose.rank).cluster_id
+            if top_k_by_rank.get(pose.rank) is not None
+            else None
+        )
+        for pose in poses
+    ]
+    expected_cluster_sizes = _cluster_sizes_for_ids(
+        candidate_rows, pose_cluster_ids
+    )
+    for pose, expected_cluster_size in zip(
+        poses, expected_cluster_sizes, strict=True
+    ):
         candidate = top_k_by_rank.get(pose.rank)
         if candidate is None or (
             _key_identity(candidate.key) != _key_identity(pose.key)
@@ -2196,9 +2230,7 @@ def _result_from_native(
             != pose.minimum_receptor_gap_angstrom
         ):
             raise DockingSearchV2Error("native Top-K pose is not ledger-bound")
-        if candidate.cluster_id is None or pose.cluster_size != sum(
-            row.cluster_id == candidate.cluster_id for row in candidate_rows
-        ):
+        if candidate.cluster_id is None or pose.cluster_size != expected_cluster_size:
             raise DockingSearchV2Error("native Top-K cluster size is not ledger-bound")
     receipt = _validate_search_receipt(
         raw_receipt,
@@ -2248,6 +2280,120 @@ def _distance3(
     )
 
 
+def _dual_anchor_count_fallback(
+    singles: Sequence[tuple[int, int]],
+    ligand_positions: Sequence[tuple[float, float, float]],
+    surface_targets: Sequence[tuple[float, float, float]],
+    tolerance: float,
+) -> int:
+    dual_count = 0
+    for left_index, (left_ligand, left_surface) in enumerate(singles):
+        for right_ligand, right_surface in singles[left_index + 1 :]:
+            if left_ligand == right_ligand or left_surface == right_surface:
+                continue
+            source_distance = _distance3(
+                ligand_positions[left_ligand], ligand_positions[right_ligand]
+            )
+            target_distance = _distance3(
+                surface_targets[left_surface], surface_targets[right_surface]
+            )
+            if (
+                source_distance <= 1.0e-12
+                or target_distance <= 1.0e-12
+                or abs(source_distance - target_distance) > tolerance
+            ):
+                continue
+            dual_count += 1
+            if dual_count > MAX_DOCKING_SEARCH_V2_ANCHOR_COMBINATIONS:
+                raise DockingSearchV2Error(
+                    "compatible dual-anchor combinations exceed the composite hard cap"
+                )
+    return dual_count
+
+
+def _cluster_sizes_for_ids(
+    candidate_rows: Sequence["DockingSearchV2CandidateRow"],
+    top_cluster_ids: Sequence[int | None],
+) -> list[int]:
+    native = _native_search_proposal_function(
+        "search_proposal_cluster_size_aggregate"
+    )
+    if native is not None:
+        try:
+            cluster_ids = np.asarray(
+                [
+                    -1 if row.cluster_id is None else int(row.cluster_id)
+                    for row in candidate_rows
+                ],
+                dtype=np.int64,
+            )
+            top_ids = np.asarray(
+                [
+                    -1 if value is None else int(value)
+                    for value in top_cluster_ids
+                ],
+                dtype=np.int64,
+            )
+            result = native(cluster_ids, top_ids)
+            return [int(value) for value in np.asarray(result).tolist()]
+        except Exception:
+            pass
+    counts: dict[int, int] = {}
+    for row in candidate_rows:
+        if row.cluster_id is not None:
+            counts[int(row.cluster_id)] = counts.get(int(row.cluster_id), 0) + 1
+    return [
+        0 if value is None else int(counts.get(int(value), 0))
+        for value in top_cluster_ids
+    ]
+
+
+def _ledger_category_counts(
+    candidate_rows: Sequence["DockingSearchV2CandidateRow"],
+) -> tuple[dict[str, int], dict[str, int]]:
+    status_values = tuple(sorted(_CORE_STATUS_VALUES))
+    reason_values = tuple(sorted(_CORE_REASON_VALUES))
+    status_map = {value: index for index, value in enumerate(status_values)}
+    reason_map = {value: index for index, value in enumerate(reason_values)}
+    native = _native_search_proposal_function(
+        "search_proposal_ledger_category_counts"
+    )
+    if native is not None:
+        try:
+            status_codes = np.asarray(
+                [status_map[str(row.status)] for row in candidate_rows],
+                dtype=np.uint8,
+            )
+            reason_codes = np.asarray(
+                [reason_map[str(row.reason)] for row in candidate_rows],
+                dtype=np.uint8,
+            )
+            status_counts, reason_counts = native(
+                status_codes,
+                reason_codes,
+                len(status_values),
+                len(reason_values),
+            )
+            status_list = [int(value) for value in np.asarray(status_counts).tolist()]
+            reason_list = [int(value) for value in np.asarray(reason_counts).tolist()]
+            return (
+                {value: status_list[index] for index, value in enumerate(status_values)},
+                {value: reason_list[index] for index, value in enumerate(reason_values)},
+            )
+        except Exception:
+            pass
+    return (
+        {
+            status: sum(row.status == status for row in candidate_rows)
+            for status in _CORE_STATUS_VALUES
+        },
+        {
+            reason: sum(row.reason == reason for row in candidate_rows)
+            for reason in _CORE_REASON_VALUES
+        },
+    )
+
+
 def _exact_anchor_combination_count(
     search_input: DockingSearchV2Input,
     config: DockingSearchV2Config,
@@ -2291,29 +2437,47 @@ def _exact_anchor_combination_count(
             )
         )
 
-    dual_count = 0
     tolerance = config.dual_anchor_distance_tolerance_angstrom
-    for left_index, (left_ligand, left_surface) in enumerate(singles):
-        for right_ligand, right_surface in singles[left_index + 1 :]:
-            if left_ligand == right_ligand or left_surface == right_surface:
-                continue
-            source_distance = _distance3(
-                ligand_positions[left_ligand], ligand_positions[right_ligand]
+    dual_count = None
+    native = _native_search_proposal_function(
+        "search_proposal_dual_anchor_count"
+    )
+    if native is not None:
+        try:
+            ligand_arrays = np.asarray(
+                ligand_positions, dtype=np.float64
+            ).reshape(-1, 3)
+            surface_arrays = np.asarray(
+                surface_targets, dtype=np.float64
+            ).reshape(-1, 3)
+            ligand_indices = np.asarray(
+                [pair[0] for pair in singles], dtype=np.int64
             )
-            target_distance = _distance3(
-                surface_targets[left_surface], surface_targets[right_surface]
+            surface_indices = np.asarray(
+                [pair[1] for pair in singles], dtype=np.int64
             )
-            if (
-                source_distance <= 1.0e-12
-                or target_distance <= 1.0e-12
-                or abs(source_distance - target_distance) > tolerance
-            ):
-                continue
-            dual_count += 1
-            if dual_count > MAX_DOCKING_SEARCH_V2_ANCHOR_COMBINATIONS:
+            _single_count, native_dual = native(
+                ligand_arrays,
+                surface_arrays,
+                ligand_indices,
+                surface_indices,
+                float(tolerance),
+                int(MAX_DOCKING_SEARCH_V2_ANCHOR_COMBINATIONS),
+            )
+            dual_count = int(native_dual)
+        except Exception as exc:
+            if "exceed the composite hard cap" in str(exc):
                 raise DockingSearchV2Error(
                     "compatible dual-anchor combinations exceed the composite hard cap"
-                )
+                ) from exc
+            dual_count = None
+    if dual_count is None:
+        dual_count = _dual_anchor_count_fallback(
+            singles,
+            ligand_positions,
+            surface_targets,
+            tolerance,
+        )
     return compatible_single_count, dual_count or compatible_single_count
 
 

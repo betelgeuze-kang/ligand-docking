@@ -43,6 +43,7 @@ from .diagnostics import (
     coordinate_identity_sha256,
     diagnose_coordinate_identity,
     diagnose_pose,
+    diagnose_pose_batch,
     verify_sparse_against_bruteforce,
 )
 from .stereochemistry import (
@@ -111,6 +112,7 @@ __all__ = [
     "check_stereochemistry_3d",
     "diagnose_coordinate_identity",
     "diagnose_pose",
+    "diagnose_pose_batch",
     "reconcile_historical_cohort",
     "summarize_cohort",
     "verify_sparse_against_bruteforce",

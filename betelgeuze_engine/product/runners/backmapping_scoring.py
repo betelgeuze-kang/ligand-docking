@@ -8,6 +8,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 import datetime as dt
 import glob
 import hashlib
+import importlib
 import json
 import math
 import os
@@ -73,6 +74,24 @@ GPCR_BASIC_AMINE_SMARTS = (
 _GPCR_BASIC_AMINE_PATTERNS = (
     tuple(Chem.MolFromSmarts(s) for s in GPCR_BASIC_AMINE_SMARTS) if Chem is not None else tuple()
 )
+_RUST_BACKMAPPING_ENV_VARS = (
+    "BETELGEUZE_DISABLE_RUST_BACKMAPPING",
+    "BETELGEUZE_DISABLE_RUST_BACKMAPPING_SCORING",
+)
+
+
+def _native_backmapping_function(name: str) -> Any | None:
+    """Return an installed native backmapping kernel, or None for fallback."""
+    for env_name in _RUST_BACKMAPPING_ENV_VARS:
+        value = os.environ.get(env_name)
+        if value is not None and value.strip().lower() in {"1", "true", "yes", "on"}:
+            return None
+    try:
+        native = importlib.import_module("betelgeuze_engine_v2_native")
+    except Exception:
+        return None
+    function = getattr(native, name, None)
+    return function if callable(function) else None
 
 
 def run_tier_beta_vertical_slice_compat(payload: dict[str, Any]) -> Any:
@@ -2690,6 +2709,11 @@ def _prepare_ligand_frames_for_batch(
         return np.zeros((0, 0, 3), dtype=np.float32), {"batch_ready": False}
     model = str(ligand_model).strip().lower()
     meta: dict[str, Any] = {"batch_ready": True, "ligand_model": model}
+    if frames.shape[0] == 0:
+        return np.zeros((0, 0, 3), dtype=np.float32), {
+            "batch_ready": False,
+            "ligand_model": model,
+        }
     if model == "3bead_implicit_hbond":
         return np.stack([_virtual_third_bead(frame) for frame in frames], axis=0), meta
     if model == "4bead_onsps_hbond":
@@ -2747,6 +2771,46 @@ def _frame_mmpbsa_proxy_batch(
         return empty
 
     model = str(ligand_model).strip().lower()
+    if model == "2bead":
+        native = _native_backmapping_function(
+            "backmapping_frame_proxy_batch"
+        )
+        if native is not None:
+            try:
+                prop_array = np.asarray(
+                    [
+                        float(props.get("affinity_hint", 0.5)),
+                        float(props.get("polar_norm", 0.0)),
+                        float(props.get("logp_norm", 0.0)),
+                        float(props.get("onsps_norm", 0.0)),
+                    ],
+                    dtype=np.float64,
+                )
+                native_result = native(
+                    np.ascontiguousarray(prot, dtype=np.float32),
+                    np.ascontiguousarray(frames, dtype=np.float32),
+                    prop_array,
+                    float(contact_cutoff_A),
+                    float(hbond_onsps_weight),
+                )
+                keys = (
+                    "min_distance_A",
+                    "contact_fraction",
+                    "contact_count",
+                    "close_contact_count",
+                    "clash_count",
+                    "deltaG_mmpbsa_proxy_kcal_mol",
+                    "e_vdw",
+                    "e_polar",
+                    "e_nonpolar",
+                    "e_solvation",
+                )
+                return {
+                    key: np.asarray(value, dtype=np.float64)
+                    for key, value in zip(keys, native_result)
+                }
+            except Exception:
+                pass
     if model in {REFINE_LIGAND_MODEL, "refine_gb_sa"}:
         ligand_elements, ligand_element_meta = _ligand_elements_for_model_coords(
             smiles,
@@ -2787,6 +2851,19 @@ def _frame_mmpbsa_proxy_batch(
                 out[key] = per_frame[0].get(key)
         out.update(ligand_element_meta)
         return out
+
+    if model in {"3bead_implicit_hbond", "4bead_onsps_hbond"}:
+        return _frame_proxy_batch_general(
+            prot,
+            frames,
+            props,
+            float(contact_cutoff_A),
+            float(hbond_onsps_weight),
+            model_code=1 if model == "3bead_implicit_hbond" else 2,
+            site_count_mean=float(
+                prep_meta.get("onsps_site_count_mean", 0.0) or 0.0
+            ),
+        )
 
     cutoff = float(contact_cutoff_A)
     d = np.linalg.norm(prot[:, None, None, :] - frames[None, :, :, :], axis=-1)  # P,F,L
@@ -2866,6 +2943,433 @@ def _model_ligand_xyz(ligand_xyz: np.ndarray, ligand_model: str, smiles: str = "
     return lig
 
 
+def _closest_pair_python_f32(
+    protein: np.ndarray,
+    ligand: np.ndarray,
+) -> tuple[float, np.ndarray, np.ndarray]:
+    prot = np.asarray(protein, dtype=np.float32)
+    lig = np.asarray(ligand, dtype=np.float32)
+    if prot.size == 0 or lig.size == 0:
+        zero = np.zeros(3, dtype=np.float32)
+        return 999.0, zero, zero
+    delta = (lig[None, :, :] - prot[:, None, :]).astype(np.float32)
+    squared = np.sum(delta * delta, axis=2, dtype=np.float32)
+    distances = np.sqrt(squared.astype(np.float32)).astype(np.float32)
+    flat_index = int(np.argmin(distances))
+    prot_index, lig_index = np.unravel_index(flat_index, distances.shape)
+    return (
+        float(distances[prot_index, lig_index]),
+        prot[prot_index].astype(np.float32),
+        lig[lig_index].astype(np.float32),
+    )
+
+
+def _relieve_ligand_clashes_batch_python(
+    protein_frames: np.ndarray,
+    ligand_frames: np.ndarray,
+    model_frames: np.ndarray,
+    *,
+    target_min_distance_A: float,
+    max_translation_A: float,
+    max_steps: int,
+) -> tuple[np.ndarray, np.ndarray, list[dict[str, Any]]]:
+    proteins = np.asarray(protein_frames, dtype=np.float32)
+    ligands = np.asarray(ligand_frames, dtype=np.float32)
+    models = np.asarray(model_frames, dtype=np.float32)
+    if proteins.ndim != 3 or ligands.ndim != 3 or models.ndim != 3:
+        raise ValueError("clash relief batch inputs must be 3-D")
+    if proteins.shape[2] != 3 or ligands.shape[2] != 3 or models.shape[2] != 3:
+        raise ValueError("clash relief batch coordinates must have width 3")
+    if not (proteins.shape[0] == ligands.shape[0] == models.shape[0]):
+        raise ValueError("clash relief batch frame count mismatch")
+    target = float(max(0.0, target_min_distance_A))
+    max_translation = float(max(0.0, max_translation_A))
+    steps_limit = int(max(0, max_steps))
+    repaired_ligands = np.zeros_like(ligands, dtype=np.float32)
+    repaired_models = np.zeros_like(models, dtype=np.float32)
+    metadata: list[dict[str, Any]] = []
+    for frame_index in range(proteins.shape[0]):
+        protein = proteins[frame_index]
+        base = ligands[frame_index].copy()
+        model = models[frame_index].copy()
+        if protein.size == 0 or base.size == 0 or model.size == 0:
+            initial_min = repaired_min = 999.0
+            translation_norm = 0.0
+            step_count = 0
+        else:
+            initial_min, _, _ = _closest_pair_python_f32(protein, model)
+            total_shift = np.zeros(3, dtype=np.float32)
+            step_count = 0
+            for _ in range(steps_limit):
+                min_d, prot_atom, lig_atom = _closest_pair_python_f32(
+                    protein, model
+                )
+                if min_d >= target or max_translation <= 0.0:
+                    break
+                direction = (lig_atom - prot_atom).astype(np.float32)
+                norm = float(
+                    np.sqrt(
+                        np.float32(
+                            np.sum(direction * direction, dtype=np.float32)
+                        )
+                    )
+                )
+                if norm <= 1.0e-6:
+                    direction = (
+                        np.asarray(base, dtype=np.float64)
+                        .mean(axis=0)
+                        .astype(np.float32)
+                        - np.asarray(protein, dtype=np.float64)
+                        .mean(axis=0)
+                        .astype(np.float32)
+                    ).astype(np.float32)
+                    norm = float(
+                        np.sqrt(
+                            np.float32(
+                                np.sum(direction * direction, dtype=np.float32)
+                            )
+                        )
+                    )
+                if norm <= 1.0e-6:
+                    direction = np.asarray([1.0, 0.0, 0.0], dtype=np.float32)
+                    norm = 1.0
+                direction = (direction / np.float32(norm)).astype(np.float32)
+                total_norm = float(
+                    np.sqrt(
+                        np.float32(
+                            np.sum(total_shift * total_shift, dtype=np.float32)
+                        )
+                    )
+                )
+                remaining = max(0.0, max_translation - total_norm)
+                if remaining <= 1.0e-6:
+                    break
+                step = min(max(target - min_d, 0.0), remaining, 0.35)
+                if step <= 1.0e-6:
+                    break
+                shift = (
+                    direction * np.float32(step)
+                ).astype(np.float32)
+                base = (base + shift).astype(np.float32)
+                model = (model + shift).astype(np.float32)
+                total_shift = (total_shift + shift).astype(np.float32)
+                step_count += 1
+            repaired_min, _, _ = _closest_pair_python_f32(protein, model)
+            translation_norm = float(
+                np.sqrt(
+                    np.float32(
+                        np.sum(total_shift * total_shift, dtype=np.float32)
+                    )
+                )
+            )
+        repaired_ligands[frame_index] = base
+        repaired_models[frame_index] = model
+        metadata.append(
+            {
+                "applied": bool(step_count > 0),
+                "initial_min_distance_A": float(initial_min),
+                "repaired_min_distance_A": float(repaired_min),
+                "translation_norm_A": float(translation_norm),
+                "step_count": int(step_count),
+            }
+        )
+    return repaired_ligands, repaired_models, metadata
+
+
+def _relieve_ligand_clashes_batch(
+    protein_frames: np.ndarray,
+    ligand_frames: np.ndarray,
+    model_frames: np.ndarray,
+    *,
+    target_min_distance_A: float,
+    max_translation_A: float,
+    max_steps: int,
+) -> tuple[np.ndarray, np.ndarray, list[dict[str, Any]]]:
+    proteins = np.ascontiguousarray(protein_frames, dtype=np.float32)
+    ligands = np.ascontiguousarray(ligand_frames, dtype=np.float32)
+    models = np.ascontiguousarray(model_frames, dtype=np.float32)
+    if (
+        proteins.ndim != 3
+        or ligands.ndim != 3
+        or models.ndim != 3
+        or proteins.shape[2] != 3
+        or ligands.shape[2] != 3
+        or models.shape[2] != 3
+        or not (
+            proteins.shape[0] == ligands.shape[0] == models.shape[0]
+        )
+    ):
+        raise ValueError("clash relief batch shape mismatch")
+    target = float(max(0.0, target_min_distance_A))
+    max_translation = float(max(0.0, max_translation_A))
+    steps_limit = int(max(0, max_steps))
+    native = _native_backmapping_function("backmapping_clash_relief_batch")
+    if native is not None:
+        try:
+            result = native(
+                proteins,
+                ligands,
+                models,
+                target,
+                max_translation,
+                steps_limit,
+            )
+            frame_count = int(ligands.shape[0])
+            ligand_atoms = int(ligands.shape[1])
+            model_atoms = int(models.shape[1])
+            repaired_ligands = np.asarray(result[0], dtype=np.float32).reshape(
+                frame_count, ligand_atoms, 3
+            )
+            repaired_models = np.asarray(result[1], dtype=np.float32).reshape(
+                frame_count, model_atoms, 3
+            )
+            initial_mins = np.asarray(result[2], dtype=np.float64)
+            repaired_mins = np.asarray(result[3], dtype=np.float64)
+            translation_norms = np.asarray(result[4], dtype=np.float64)
+            step_counts = np.asarray(result[5], dtype=np.int64)
+            applied_flags = np.asarray(result[6], dtype=np.uint8)
+            metadata = [
+                {
+                    "applied": bool(applied_flags[index]),
+                    "initial_min_distance_A": float(initial_mins[index]),
+                    "repaired_min_distance_A": float(repaired_mins[index]),
+                    "translation_norm_A": float(translation_norms[index]),
+                    "step_count": int(step_counts[index]),
+                }
+                for index in range(frame_count)
+            ]
+            return repaired_ligands, repaired_models, metadata
+        except Exception:
+            pass
+    return _relieve_ligand_clashes_batch_python(
+        proteins,
+        ligands,
+        models,
+        target_min_distance_A=target,
+        max_translation_A=max_translation,
+        max_steps=steps_limit,
+    )
+
+
+def _frame_proxy_batch_general_python(
+    protein_frames: np.ndarray,
+    ligand_frames: np.ndarray,
+    props: Dict[str, float],
+    contact_cutoff_A: float,
+    hbond_onsps_weight: float,
+    *,
+    model_code: int,
+    site_count_mean: float = 0.0,
+) -> Dict[str, np.ndarray]:
+    proteins = np.asarray(protein_frames, dtype=np.float64)
+    ligands = np.asarray(ligand_frames, dtype=np.float64)
+    frame_count = int(ligands.shape[0])
+    keys = (
+        "min_distance_A",
+        "contact_fraction",
+        "contact_count",
+        "close_contact_count",
+        "clash_count",
+        "deltaG_mmpbsa_proxy_kcal_mol",
+        "e_vdw",
+        "e_polar",
+        "e_nonpolar",
+        "e_solvation",
+    )
+    data: Dict[str, list[float]] = {key: [] for key in keys}
+    affinity = float(props.get("affinity_hint", 0.5))
+    polar_n = float(props.get("polar_norm", 0.0))
+    logp_n = float(props.get("logp_norm", 0.0))
+    onsps_n = float(props.get("onsps_norm", 0.0))
+    for frame_index in range(frame_count):
+        protein = proteins[frame_index]
+        ligand = ligands[frame_index]
+        minimum = float("inf")
+        contacts = 0.0
+        close_contacts = 0.0
+        clashes = 0.0
+        hb_contacts = 0.0
+        for protein_atom in protein:
+            for ligand_atom in ligand:
+                dx = float(protein_atom[0] - ligand_atom[0])
+                dy = float(protein_atom[1] - ligand_atom[1])
+                dz = float(protein_atom[2] - ligand_atom[2])
+                distance = math.sqrt(dx * dx + dy * dy + dz * dz)
+                if distance < minimum:
+                    minimum = distance
+                if distance < contact_cutoff_A:
+                    contacts += 1.0
+                if distance < 4.5:
+                    close_contacts += 1.0
+                if distance < 2.1:
+                    clashes += 1.0
+                if model_code == 0:
+                    if distance < 3.6:
+                        hb_contacts += 1.0
+                elif model_code == 1:
+                    z = (distance - 2.9) / 0.45
+                    hb_contacts += math.exp(-(z * z))
+        if model_code == 2:
+            for bead in ligand:
+                bead_norm = math.sqrt(
+                    float(bead[0]) ** 2
+                    + float(bead[1]) ** 2
+                    + float(bead[2]) ** 2
+                )
+                if bead_norm <= 1.0e-8:
+                    continue
+                for protein_atom in protein:
+                    dx = float(protein_atom[0] - bead[0])
+                    dy = float(protein_atom[1] - bead[1])
+                    dz = float(protein_atom[2] - bead[2])
+                    distance = math.sqrt(dx * dx + dy * dy + dz * dz)
+                    z = (distance - 2.8) / 0.40
+                    hb_contacts += math.exp(-(z * z))
+        min_distance = minimum if math.isfinite(minimum) else 999.0
+        denominator = float(max(len(protein) * len(ligand), 1))
+        contact_fraction = contacts / denominator
+        e_vdw = (
+            -(0.015 + 0.05 * affinity) * contacts
+            - (0.03 + 0.07 * affinity) * close_contacts
+            + (0.22 + 0.05 * (1.0 - affinity)) * clashes
+        )
+        if model_code == 2:
+            element_weight = 1.0 + 0.08 * site_count_mean
+            e_polar = -(
+                0.03
+                + 0.06 * polar_n
+                + hbond_onsps_weight * 0.06 * onsps_n * element_weight
+            ) * hb_contacts
+        elif model_code == 1:
+            e_polar = -(
+                0.02
+                + 0.05 * polar_n
+                + hbond_onsps_weight * 0.05 * onsps_n
+            ) * hb_contacts
+        else:
+            e_polar = -(0.02 + 0.04 * polar_n) * hb_contacts
+        e_nonpolar = -(0.01 + 0.06 * logp_n) * contacts
+        e_solv = 0.12 * max(0.0, min_distance - 4.0) + 0.35 * max(
+            0.0, 0.20 - contact_fraction
+        )
+        if model_code in (1, 2):
+            unsat = max(0.0, (0.25 + 0.35 * polar_n) - contact_fraction)
+            e_solv += 0.25 * (1.0 + hbond_onsps_weight * onsps_n) * unsat
+        delta_g = e_vdw + e_polar + e_nonpolar + e_solv
+        values = (
+            min_distance,
+            contact_fraction,
+            contacts,
+            close_contacts,
+            clashes,
+            delta_g,
+            e_vdw,
+            e_polar,
+            e_nonpolar,
+            e_solv,
+        )
+        for key, value in zip(keys, values, strict=True):
+            data[key].append(float(value))
+    return {
+        key: np.asarray(data[key], dtype=np.float64) for key in keys
+    }
+
+
+def _frame_proxy_batch_general(
+    protein_xyz: np.ndarray,
+    ligand_frames_xyz: np.ndarray,
+    props: Dict[str, float],
+    contact_cutoff_A: float,
+    hbond_onsps_weight: float,
+    *,
+    model_code: int,
+    site_count_mean: float = 0.0,
+) -> Dict[str, np.ndarray]:
+    protein = np.asarray(protein_xyz, dtype=np.float32)
+    frames = np.asarray(ligand_frames_xyz, dtype=np.float32)
+    if frames.ndim != 3 or frames.shape[2] != 3 or protein.ndim != 2 or protein.shape[1] != 3:
+        raise ValueError("frame proxy general input shape mismatch")
+    frame_count = int(frames.shape[0])
+    empty = {
+        key: np.asarray([], dtype=np.float64)
+        for key in (
+            "min_distance_A",
+            "contact_fraction",
+            "contact_count",
+            "close_contact_count",
+            "clash_count",
+            "deltaG_mmpbsa_proxy_kcal_mol",
+            "e_vdw",
+            "e_polar",
+            "e_nonpolar",
+            "e_solvation",
+        )
+    }
+    if frame_count <= 0 or protein.size == 0 or frames.size == 0:
+        return empty
+    native = _native_backmapping_function(
+        "backmapping_frame_proxy_batch_general"
+    )
+    if native is not None:
+        try:
+            prop_array = np.asarray(
+                [
+                    float(props.get("affinity_hint", 0.5)),
+                    float(props.get("polar_norm", 0.0)),
+                    float(props.get("logp_norm", 0.0)),
+                    float(props.get("onsps_norm", 0.0)),
+                ],
+                dtype=np.float64,
+            )
+            protein_frames = np.ascontiguousarray(
+                np.broadcast_to(
+                    protein,
+                    (frame_count, protein.shape[0], 3),
+                ),
+                dtype=np.float32,
+            )
+            result = native(
+                protein_frames,
+                np.ascontiguousarray(frames, dtype=np.float32),
+                prop_array,
+                float(contact_cutoff_A),
+                float(hbond_onsps_weight),
+                int(model_code),
+                float(site_count_mean),
+            )
+            keys = (
+                "min_distance_A",
+                "contact_fraction",
+                "contact_count",
+                "close_contact_count",
+                "clash_count",
+                "deltaG_mmpbsa_proxy_kcal_mol",
+                "e_vdw",
+                "e_polar",
+                "e_nonpolar",
+                "e_solvation",
+            )
+            return {
+                key: np.asarray(value, dtype=np.float64)
+                for key, value in zip(keys, result)
+            }
+        except Exception:
+            pass
+    protein_frames = np.broadcast_to(
+        protein,
+        (frame_count, protein.shape[0], 3),
+    )
+    return _frame_proxy_batch_general_python(
+        protein_frames,
+        frames,
+        props,
+        float(contact_cutoff_A),
+        float(hbond_onsps_weight),
+        model_code=int(model_code),
+        site_count_mean=float(site_count_mean),
+    )
+
+
 def _closest_distance_pair(
     protein_xyz: np.ndarray,
     ligand_xyz: np.ndarray,
@@ -2875,6 +3379,22 @@ def _closest_distance_pair(
     if prot.size == 0 or lig.size == 0:
         zero = np.zeros(3, dtype=np.float32)
         return 999.0, zero, zero
+    native = _native_backmapping_function(
+        "backmapping_closest_distance_pair"
+    )
+    if native is not None:
+        try:
+            distance, protein_atom, ligand_atom = native(
+                np.ascontiguousarray(prot, dtype=np.float32),
+                np.ascontiguousarray(lig, dtype=np.float32),
+            )
+            return (
+                float(distance),
+                np.asarray(protein_atom, dtype=np.float32),
+                np.asarray(ligand_atom, dtype=np.float32),
+            )
+        except Exception:
+            pass
     delta = lig[None, :, :] - prot[:, None, :]
     d = np.linalg.norm(delta, axis=2)
     flat_idx = int(np.argmin(d))
@@ -2903,49 +3423,18 @@ def _relieve_ligand_clashes(
             "step_count": 0,
         }
 
-    target = float(max(0.0, target_min_distance_A))
-    max_translation = float(max(0.0, max_translation_A))
-    steps = int(max(0, max_steps))
     model_lig = _model_ligand_xyz(lig, ligand_model, smiles=smiles)
-    initial_min, _, _ = _closest_distance_pair(prot, model_lig)
-    total_shift = np.zeros(3, dtype=np.float32)
-    step_count = 0
-
-    for _ in range(steps):
-        model_lig = _model_ligand_xyz(lig, ligand_model, smiles=smiles)
-        min_d, prot_atom, lig_atom = _closest_distance_pair(prot, model_lig)
-        if min_d >= target or max_translation <= 0.0:
-            break
-        direction = lig_atom - prot_atom
-        norm = float(np.linalg.norm(direction))
-        if norm <= 1e-6:
-            direction = np.mean(lig, axis=0) - np.mean(prot, axis=0)
-            norm = float(np.linalg.norm(direction))
-        if norm <= 1e-6:
-            direction = np.asarray([1.0, 0.0, 0.0], dtype=np.float32)
-            norm = 1.0
-        direction = direction / norm
-        remaining = max(0.0, max_translation - float(np.linalg.norm(total_shift)))
-        if remaining <= 1e-6:
-            break
-        # Move the entire ligand gently; this preserves internal geometry while
-        # removing impossible close contacts before the same proxy is recomputed.
-        step = min(max(target - min_d, 0.0), remaining, 0.35)
-        if step <= 1e-6:
-            break
-        shift = (direction * float(step)).astype(np.float32)
-        lig = lig + shift
-        total_shift = total_shift + shift
-        step_count += 1
-
-    repaired_min, _, _ = _closest_distance_pair(prot, _model_ligand_xyz(lig, ligand_model, smiles=smiles))
-    return lig, {
-        "applied": bool(step_count > 0),
-        "initial_min_distance_A": float(initial_min),
-        "repaired_min_distance_A": float(repaired_min),
-        "translation_norm_A": float(np.linalg.norm(total_shift)),
-        "step_count": int(step_count),
-    }
+    repaired_ligands, _repaired_models, metadata = _relieve_ligand_clashes_batch(
+        prot.reshape(1, prot.shape[0], 3),
+        lig.reshape(1, lig.shape[0], 3),
+        np.asarray(model_lig, dtype=np.float32).reshape(
+            1, np.asarray(model_lig).shape[0], 3
+        ),
+        target_min_distance_A=target_min_distance_A,
+        max_translation_A=max_translation_A,
+        max_steps=max_steps,
+    )
+    return repaired_ligands[0], metadata[0]
 
 
 def _residue_name(i: int) -> str:

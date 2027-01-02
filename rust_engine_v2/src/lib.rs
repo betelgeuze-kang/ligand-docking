@@ -7,10 +7,21 @@ mod rescorer_r2_features;
 mod rescorer_r3_pair_nn;
 mod rescorer_r4;
 mod docking_v2;
+mod evidence_corpus_batch_kernels;
 mod fixed64_pipeline;
 mod ils_search;
 mod scorer_v2;
+mod search_proposal_batch_kernels;
 mod torsion_tree;
+mod validity_diagnostics;
+mod post_relax_interaction;
+mod prep_protonation_kernels;
+mod guided_conformer_kernels;
+mod torsion_contact_refinement;
+mod app_pipeline_kernels;
+mod backmapping_batch_kernels;
+mod pipeline_batch_kernels;
+mod scoring_sidechain_batch_kernels;
 
 use betelgeuze_docking_search::{
     NativeScorerV1Atom, NativeScorerV1Backend, NativeScorerV1Config, NativeScorerV1Context,
@@ -1013,6 +1024,17 @@ fn betelgeuze_engine_v2_native(_py: Python<'_>, module: &PyModule) -> PyResult<(
     rescorer_r2_features::register(module)?;
     rescorer_r3_pair_nn::register(module)?;
     rescorer_r4::register(module)?;
+    validity_diagnostics::register(module)?;
+    post_relax_interaction::register(module)?;
+    guided_conformer_kernels::register(module)?;
+    torsion_contact_refinement::register(module)?;
+    app_pipeline_kernels::register(module)?;
+    prep_protonation_kernels::register(module)?;
+    search_proposal_batch_kernels::register(module)?;
+    evidence_corpus_batch_kernels::register(module)?;
+    backmapping_batch_kernels::register(module)?;
+    pipeline_batch_kernels::register(module)?;
+    scoring_sidechain_batch_kernels::register(module)?;
     Ok(())
 }
 

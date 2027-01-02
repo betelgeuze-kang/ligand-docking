@@ -10,11 +10,13 @@ labels; no element, topology, protonation, or water inference is performed.
 from __future__ import annotations
 
 from collections import OrderedDict
-from dataclasses import dataclass, field
+from collections.abc import Mapping as _ABCMapping
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 import hashlib
 import json
 import math
+import os
 from threading import RLock
 from types import MappingProxyType
 from typing import Any, Mapping, Sequence
@@ -255,7 +257,7 @@ def _canonical_sha256(value: object) -> str:
 
 
 def _jsonable(value: object) -> object:
-    if isinstance(value, Mapping):
+    if isinstance(value, _ABCMapping):
         return {str(key): _jsonable(item) for key, item in value.items()}
     if isinstance(value, (list, tuple)):
         return [_jsonable(item) for item in value]
@@ -263,7 +265,13 @@ def _jsonable(value: object) -> object:
 
 
 def _freeze(value: object) -> object:
-    if isinstance(value, Mapping):
+    if isinstance(value, MappingProxyType):
+        return value
+    if isinstance(value, dict):
+        return MappingProxyType(
+            {str(key): _freeze(item) for key, item in value.items()}
+        )
+    if isinstance(value, _ABCMapping):
         return MappingProxyType(
             {str(key): _freeze(item) for key, item in value.items()}
         )
@@ -605,15 +613,20 @@ def _coordinate_identity_tensor(
         if digest is not None:
             _COORDINATE_DIGEST_CACHE.move_to_end(cache_key)
     if digest is None:
-        digest = _canonical_sha256(
-            {
-                "schema_id": str(schema_id),
-                "shape": [int(size) for size in normalized.shape],
-                "values_hex": [
-                    float(item).hex() for item in normalized.reshape(-1).tolist()
-                ],
-            }
+        values_hex = [
+            float(item).hex() for item in normalized.reshape(-1).tolist()
+        ]
+        shape_json = "[" + ",".join(str(int(size)) for size in normalized.shape) + "]"
+        payload = (
+            "{\"schema_id\":"
+            + json.dumps(str(schema_id), ensure_ascii=True)
+            + ",\"shape\":"
+            + shape_json
+            + ",\"values_hex\":["
+            + ",".join('"' + item + '"' for item in values_hex)
+            + "]}"
         )
+        digest = hashlib.sha256(payload.encode("ascii")).hexdigest()
         with _DIAGNOSTIC_CACHE_LOCK:
             _COORDINATE_DIGEST_CACHE[cache_key] = digest
             while len(_COORDINATE_DIGEST_CACHE) > _COORDINATE_DIGEST_CACHE_MAX:
@@ -1694,6 +1707,120 @@ class _MetricAccumulator:
         }
 
 
+_RUST_VALIDITY_TOGGLE_ENVS = (
+    "BETELGEUZE_DISABLE_RUST_P0_VALIDITY",
+    "BETELGEUZE_DISABLE_RUST_VALIDITY_DIAGNOSTICS",
+)
+_RUST_VALIDITY_BATCH_TOGGLE_ENVS = (
+    "BETELGEUZE_DISABLE_RUST_P0_VALIDITY_BATCH",
+    "BETELGEUZE_DISABLE_RUST_VALIDITY_BATCH",
+    "BETELGEUZE_DISABLE_RUST_P0_VALIDITY_OUTER_BATCH",
+)
+
+
+def _native_validity_batch_function(name: str) -> Any | None:
+    for env_name in _RUST_VALIDITY_BATCH_TOGGLE_ENVS:
+        value = os.environ.get(env_name)
+        if value is not None and value.strip().lower() in {"1", "true", "yes", "on"}:
+            return None
+    return _native_validity_function(name)
+
+
+def _native_validity_function(name: str) -> Any | None:
+    """Return an installed native validity kernel, or None for lossless fallback."""
+    for env_name in _RUST_VALIDITY_TOGGLE_ENVS:
+        value = os.environ.get(env_name)
+        if value is not None and value.strip().lower() in {"1", "true", "yes", "on"}:
+            return None
+    try:
+        import importlib
+
+        native = importlib.import_module("betelgeuze_engine_v2_native")
+    except Exception:
+        return None
+    function = getattr(native, name, None)
+    return function if callable(function) else None
+
+
+def _native_scope_result(
+    raw: Mapping[str, Any],
+    context: _PreparedContext,
+    scope: str,
+) -> dict[str, object]:
+    if scope == "ligand_ligand":
+        first_indices = context.ligand_original_indices
+        second_indices = context.ligand_original_indices
+        first_elements = context.ligand_elements
+        second_elements = context.ligand_elements
+        first_roles = context.ligand_roles
+        second_roles = context.ligand_roles
+        role_labels_a = context.ligand_role_labels
+        role_labels_b = context.ligand_role_labels
+        unordered = True
+    else:
+        first_indices = context.ligand_original_indices
+        second_indices = context.receptor_original_indices
+        first_elements = context.ligand_elements
+        second_elements = context.receptor_elements
+        first_roles = context.ligand_roles
+        second_roles = context.receptor_roles
+        role_labels_a = context.ligand_role_labels
+        role_labels_b = context.receptor_role_labels
+        unordered = False
+    reported: list[ClashPair] = []
+    for item in raw.get("reported_pairs", ()):
+        first_pos_raw, second_pos_raw, distance, ratio, overlap = item
+        first_pos = int(first_pos_raw)
+        second_pos = int(second_pos_raw)
+        ratio_f = float(ratio)
+        reported.append(
+            ClashPair(
+                scope=scope,
+                first_index=int(first_indices[first_pos]),
+                second_index=int(second_indices[second_pos]),
+                first_element=first_elements[first_pos],
+                second_element=second_elements[second_pos],
+                first_role=first_roles[first_pos],
+                second_role=second_roles[second_pos],
+                distance_angstrom=float(distance),
+                vdw_distance_ratio=ratio_f,
+                overlap_angstrom=float(overlap),
+                severity=float(max(0.0, 1.0 - ratio_f)),
+            )
+        )
+    role_failures: dict[str, dict[str, int]] = {}
+    size_b = len(role_labels_b)
+    if size_b:
+        for code_raw, count_raw in sorted(
+            (int(code), int(count)) for code, count in raw.get("role_counts", ())
+        ):
+            first = code_raw // size_b
+            second = code_raw % size_b
+            if unordered and first > second:
+                first, second = second, first
+            first_label = role_labels_a[first]
+            second_label = role_labels_b[second]
+            role_failures.setdefault(first_label, {})[second_label] = (
+                role_failures.setdefault(first_label, {}).get(second_label, 0)
+                + int(count_raw)
+            )
+    def _opt_float(value: Any) -> float | None:
+        return None if value is None else float(value)
+
+    return {
+        "evaluated_pair_count": int(raw["evaluated_pair_count"]),
+        "clash_pair_count": int(raw["clash_pair_count"]),
+        "contact_count": int(raw["contact_count"]),
+        "min_distance_angstrom": _opt_float(raw.get("min_distance_angstrom")),
+        "min_surface_gap_angstrom": _opt_float(raw.get("min_surface_gap_angstrom")),
+        "min_vdw_distance_ratio": _opt_float(raw.get("min_vdw_distance_ratio")),
+        "max_overlap_angstrom": float(raw.get("max_overlap_angstrom", 0.0)),
+        "max_clash_severity": float(raw.get("max_clash_severity", 0.0)),
+        "role_failure_counts": role_failures,
+        "reported_clash_pairs": tuple(reported),
+    }
+
+
 def _internal_accumulator(
     context: _PreparedContext,
     config: ValidityDiagnosticConfig,
@@ -1776,6 +1903,24 @@ def _evaluate_internal_bruteforce(
             config.max_ligand_pair_checks,
             context.ligand_ligand_full_pair_count,
         )
+    native = _native_validity_function("p0_validity_internal_bruteforce")
+    if native is not None:
+        raw = native(
+            np.ascontiguousarray(context.ligand_coordinates, dtype=np.float64),
+            np.ascontiguousarray(context.ligand_radii, dtype=np.float64),
+            np.ascontiguousarray(context.ligand_role_ids, dtype=np.int64),
+            len(context.ligand_role_labels),
+            np.ascontiguousarray(context.ligand_excluded_matrix, dtype=bool).view(np.uint8),
+            float(config.severe_overlap_scale),
+            float(config.contact_cutoff_angstrom),
+            int(config.max_reported_pairs),
+            np.asarray(context.ligand_original_indices, dtype=np.int64),
+        )
+        result = _native_scope_result(raw, context, "ligand_ligand")
+        result["evaluated"] = context.ligand_ligand_full_pair_count > 0
+        result["conclusive"] = True
+        result["method"] = "bruteforce"
+        return result
     accumulator = _internal_accumulator(context, config)
     if context.ligand_ligand_full_pair_count > 0:
         atom_count = int(context.ligand_coordinates.shape[0])
@@ -1812,6 +1957,21 @@ def _evaluate_internal_bruteforce(
     return result
 
 
+def _cross_exemption_requires_python(context: _PreparedContext) -> bool:
+    """Preserve origin/main H-H and ligand-H-to-metal exemption semantics.
+
+    The native cross kernels predate PR #667/#669 and do not carry the
+    hydrogen/metal clash exemption rules.  Such contexts use the Python
+    reference path, which implements the origin/main exemptions exactly.
+    """
+    exempt = HYDROGEN_ELEMENTS | METAL_ELEMENTS
+    if any(str(element).strip().upper() in exempt for element in context.ligand_elements):
+        return True
+    if any(str(element).strip().upper() in exempt for element in context.receptor_elements):
+        return True
+    return False
+
+
 def _evaluate_cross_bruteforce(
     context: _PreparedContext,
     config: ValidityDiagnosticConfig,
@@ -1825,6 +1985,32 @@ def _evaluate_cross_bruteforce(
             config.max_receptor_candidate_pairs,
             full_pairs,
         )
+    native = _native_validity_function("p0_validity_cross_bruteforce")
+    if native is not None and not _cross_exemption_requires_python(context):
+        assert context.receptor_coordinates is not None
+        assert context.receptor_radii is not None
+        assert context.receptor_role_ids is not None
+        raw = native(
+            np.ascontiguousarray(context.ligand_coordinates, dtype=np.float64),
+            np.ascontiguousarray(context.ligand_radii, dtype=np.float64),
+            np.ascontiguousarray(context.ligand_role_ids, dtype=np.int64),
+            np.ascontiguousarray(context.receptor_coordinates, dtype=np.float64),
+            np.ascontiguousarray(context.receptor_radii, dtype=np.float64),
+            np.ascontiguousarray(context.receptor_role_ids, dtype=np.int64),
+            len(context.receptor_role_labels),
+            np.asarray(context.ligand_original_indices, dtype=np.int64),
+            np.asarray(context.receptor_original_indices, dtype=np.int64),
+            float(config.severe_overlap_scale),
+            float(config.contact_cutoff_angstrom),
+            int(config.max_reported_pairs),
+        )
+        result = _native_scope_result(raw, context, "receptor_ligand")
+        result["evaluated"] = full_pairs > 0
+        result["conclusive"] = True
+        result["method"] = "bruteforce"
+        result["occupied_receptor_cell_count"] = None
+        result["full_cartesian_pair_count"] = full_pairs
+        return result
     accumulator = _cross_accumulator(context, config)
     receptor_count = int(context.receptor_coordinates.shape[0])
     all_receptor = np.arange(receptor_count, dtype=np.int64)
@@ -1890,6 +2076,36 @@ def _evaluate_internal_sparse(
         result = accumulator.finalize()
         result["evaluated"] = False
         result["conclusive"] = False
+        result["method"] = "sparse"
+        return result
+    native = _native_validity_function("p0_validity_internal_sparse")
+    if native is not None:
+        raw = native(
+            np.ascontiguousarray(context.ligand_coordinates, dtype=np.float64),
+            np.ascontiguousarray(context.ligand_radii, dtype=np.float64),
+            np.ascontiguousarray(context.ligand_role_ids, dtype=np.int64),
+            len(context.ligand_role_labels),
+            np.ascontiguousarray(context.ligand_excluded_matrix, dtype=bool).view(np.uint8),
+            float(config.cell_size_angstrom),
+            int(config.neighbor_cell_radius),
+            int(config.max_ligand_pair_checks),
+            float(config.severe_overlap_scale),
+            float(config.contact_cutoff_angstrom),
+            int(config.max_reported_pairs),
+            np.asarray(context.ligand_original_indices, dtype=np.int64),
+        )
+        if raw.get("cap_exceeded") is not None:
+            raise ValidityCapError(
+                "max_ligand_pair_checks",
+                config.max_ligand_pair_checks,
+                int(raw["cap_exceeded"]),
+            )
+        result = _native_scope_result(raw, context, "ligand_ligand")
+        result["evaluated"] = True
+        result["conclusive"] = (
+            result["min_surface_gap_angstrom"] is not None
+            and float(result["min_surface_gap_angstrom"]) <= 0.0
+        )
         result["method"] = "sparse"
         return result
     cell_size = config.cell_size_angstrom
@@ -1999,6 +2215,46 @@ def _evaluate_cross_sparse(
     ligand_count = int(context.ligand_coordinates.shape[0])
     if rec_cell_keys is None:
         rec_cell_keys = np.zeros((receptor_count, 3), dtype=np.int64)
+    native = _native_validity_function("p0_validity_cross_sparse")
+    if native is not None and not _cross_exemption_requires_python(context):
+        assert context.receptor_coordinates is not None
+        assert context.receptor_radii is not None
+        assert context.receptor_role_ids is not None
+        raw = native(
+            np.ascontiguousarray(context.ligand_coordinates, dtype=np.float64),
+            np.ascontiguousarray(context.ligand_radii, dtype=np.float64),
+            np.ascontiguousarray(context.ligand_role_ids, dtype=np.int64),
+            np.ascontiguousarray(context.receptor_coordinates, dtype=np.float64),
+            np.ascontiguousarray(context.receptor_radii, dtype=np.float64),
+            np.ascontiguousarray(context.receptor_role_ids, dtype=np.int64),
+            len(context.receptor_role_labels),
+            np.asarray(context.ligand_original_indices, dtype=np.int64),
+            np.asarray(context.receptor_original_indices, dtype=np.int64),
+            float(cell_size),
+            int(config.neighbor_cell_radius),
+            int(config.max_receptor_candidate_pairs),
+            float(config.severe_overlap_scale),
+            float(config.contact_cutoff_angstrom),
+            int(config.max_reported_pairs),
+        )
+        if raw.get("cap_exceeded") is not None:
+            raise ValidityCapError(
+                "max_receptor_candidate_pairs",
+                config.max_receptor_candidate_pairs,
+                int(raw["cap_exceeded"]),
+            )
+        result = _native_scope_result(raw, context, "receptor_ligand")
+        result["evaluated"] = True
+        result["conclusive"] = (
+            result["min_surface_gap_angstrom"] is not None
+            and float(result["min_surface_gap_angstrom"]) <= 0.0
+        )
+        result["method"] = "sparse"
+        result["occupied_receptor_cell_count"] = len(cells)
+        result["full_cartesian_pair_count"] = (
+            context.receptor_ligand_full_pair_count
+        )
+        return result
     reach = int(config.neighbor_cell_radius)
     # Vectorized Chebyshev cell-neighborhood candidate selection (identical
     # pair set to the sparse cell lookup loop).
@@ -2237,47 +2493,56 @@ class PoseValidityDiagnostic:
     flatness_error: str | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(
-            self,
-            "radius_policy",
-            _freeze(dict(self.radius_policy)),
-        )
-        object.__setattr__(
-            self,
-            "skipped_atom_counts",
-            _freeze(dict(self.skipped_atom_counts)),
-        )
-        object.__setattr__(
-            self,
-            "role_failure_counts",
-            _freeze(dict(self.role_failure_counts)),
-        )
-        object.__setattr__(
-            self,
-            "checks",
-            MappingProxyType(dict(self.checks)),
-        )
-        object.__setattr__(
-            self,
-            "evaluated_checks",
-            MappingProxyType(dict(self.evaluated_checks)),
-        )
-        object.__setattr__(
-            self,
-            "not_evaluated_reasons",
-            MappingProxyType(dict(self.not_evaluated_reasons)),
-        )
-        object.__setattr__(self, "blockers", tuple(self.blockers))
-        object.__setattr__(
-            self,
-            "observability_limits",
-            tuple(self.observability_limits),
-        )
-        object.__setattr__(
-            self,
-            "reported_clash_pairs",
-            tuple(self.reported_clash_pairs),
-        )
+        if not isinstance(self.radius_policy, MappingProxyType):
+            object.__setattr__(
+                self,
+                "radius_policy",
+                _freeze(self.radius_policy if isinstance(self.radius_policy, dict) else dict(self.radius_policy)),
+            )
+        if not isinstance(self.skipped_atom_counts, MappingProxyType):
+            object.__setattr__(
+                self,
+                "skipped_atom_counts",
+                _freeze(self.skipped_atom_counts if isinstance(self.skipped_atom_counts, dict) else dict(self.skipped_atom_counts)),
+            )
+        if not isinstance(self.role_failure_counts, MappingProxyType):
+            object.__setattr__(
+                self,
+                "role_failure_counts",
+                _freeze(self.role_failure_counts if isinstance(self.role_failure_counts, dict) else dict(self.role_failure_counts)),
+            )
+        if not isinstance(self.checks, MappingProxyType):
+            object.__setattr__(
+                self,
+                "checks",
+                MappingProxyType(self.checks if isinstance(self.checks, dict) else dict(self.checks)),
+            )
+        if not isinstance(self.evaluated_checks, MappingProxyType):
+            object.__setattr__(
+                self,
+                "evaluated_checks",
+                MappingProxyType(self.evaluated_checks if isinstance(self.evaluated_checks, dict) else dict(self.evaluated_checks)),
+            )
+        if not isinstance(self.not_evaluated_reasons, MappingProxyType):
+            object.__setattr__(
+                self,
+                "not_evaluated_reasons",
+                MappingProxyType(self.not_evaluated_reasons if isinstance(self.not_evaluated_reasons, dict) else dict(self.not_evaluated_reasons)),
+            )
+        if not isinstance(self.blockers, tuple):
+            object.__setattr__(self, "blockers", tuple(self.blockers))
+        if not isinstance(self.observability_limits, tuple):
+            object.__setattr__(
+                self,
+                "observability_limits",
+                tuple(self.observability_limits),
+            )
+        if not isinstance(self.reported_clash_pairs, tuple):
+            object.__setattr__(
+                self,
+                "reported_clash_pairs",
+                tuple(self.reported_clash_pairs),
+            )
 
     @property
     def valid(self) -> bool:
@@ -2432,7 +2697,7 @@ class PoseValidityDiagnostic:
 
     def to_dict(self) -> dict[str, object]:
         body = self._body()
-        body["fingerprint_sha256"] = self.fingerprint_sha256
+        body["fingerprint_sha256"] = _canonical_sha256(body)
         return body
 
 
@@ -2564,6 +2829,28 @@ def _posebusters_minimum_distance_check(
         [_pb_vdw_radius(ligand_elements[i]) for i in lig_keep],
         dtype=np.float64,
     )
+    native = _native_validity_function("p0_validity_posebusters_minimum_distance")
+    if native is not None:
+        raw = native(
+            np.ascontiguousarray(lig_coords, dtype=np.float64),
+            np.ascontiguousarray(lig_radii, dtype=np.float64),
+            np.ascontiguousarray(rec_coords_np, dtype=np.float64),
+            np.ascontiguousarray(rec_radii_np, dtype=np.float64),
+            float(POSEBUSTERS_CLASH_CUTOFF),
+        )
+        min_distance = float(raw["min_distance_angstrom"])
+        min_ratio = float(raw["min_ratio"])
+        clash_pair_count = int(raw["clash_pair_count"])
+        return {
+            "checked": True,
+            "passed": bool(min_ratio >= POSEBUSTERS_CLASH_CUTOFF - 1.0e-12),
+            "min_distance_angstrom": float(min_distance),
+            "min_ratio": float(min_ratio),
+            "clash_pair_count": int(clash_pair_count),
+            "ligand_atom_count": len(lig_keep),
+            "receptor_atom_count": int(rec_coords_np.shape[0]),
+            "rule": "posebusters_redock_vdw_ratio_ge_0.75",
+        }
     min_distance = float("inf")
     min_ratio = float("inf")
     clash_pair_count = 0
@@ -2718,6 +3005,26 @@ def _build_internal_dg_topology(
          max(int(b.GetBeginAtomIdx()), int(b.GetEndAtomIdx())))
         for b in mol.GetBonds()
     )
+    bounds = np.asarray(
+        GetMoleculeBoundsMatrix(mol, **_INTERNAL_DG_BOUND_MATRIX_PARAMS),
+        dtype=np.float64,
+    )
+    native = _native_validity_function("p0_validity_dg_topology")
+    if native is not None:
+        atomic_numbers = np.asarray(
+            [int(atom.GetAtomicNum()) for atom in mol.GetAtoms()],
+            dtype=np.int64,
+        )
+        bond_array = (
+            np.asarray(bond_set, dtype=np.int64).reshape((-1, 2))
+            if bond_set
+            else np.zeros((0, 2), dtype=np.int64)
+        )
+        return native(
+            np.ascontiguousarray(bounds, dtype=np.float64),
+            np.ascontiguousarray(atomic_numbers, dtype=np.int64),
+            np.ascontiguousarray(bond_array, dtype=np.int64),
+        )
     adjacency: dict[int, list[int]] = {}
     for first, second in bond_set:
         adjacency.setdefault(first, []).append(second)
@@ -2730,10 +3037,6 @@ def _build_internal_dg_topology(
                 a, b = ordered[i], ordered[j]
                 angle_pairs.add((min(a, b), max(a, b)))
     bond_lookup = set(bond_set)
-    bounds = np.asarray(
-        GetMoleculeBoundsMatrix(mol, **_INTERNAL_DG_BOUND_MATRIX_PARAMS),
-        dtype=np.float64,
-    )
     heavy = [
         int(atom.GetIdx())
         for atom in mol.GetAtoms()
@@ -2764,6 +3067,34 @@ def _build_internal_dg_topology(
         "bond_count": len(bond_set),
         "angle_pair_count": len(angle_pairs),
     }
+
+
+def _get_internal_dg_topology(
+    ligand_elements: Sequence[str],
+    bond_pairs: Sequence[tuple[int, int]],
+    reference_ligand_system: Any | None,
+) -> tuple[tuple[object, ...] | None, dict[str, object] | None]:
+    key = _internal_dg_topology_key(
+        ligand_elements, bond_pairs, reference_ligand_system
+    )
+    if key is None:
+        return None, None
+    with _DIAGNOSTIC_CACHE_LOCK:
+        topology = _INTERNAL_DG_TOPOLOGY_CACHE.get(key)
+        if topology is not None:
+            _INTERNAL_DG_TOPOLOGY_CACHE.move_to_end(key)
+    if topology is None:
+        topology = _build_internal_dg_topology(
+            key, ligand_elements, bond_pairs, reference_ligand_system
+        )
+        with _DIAGNOSTIC_CACHE_LOCK:
+            _INTERNAL_DG_TOPOLOGY_CACHE[key] = topology
+            while (
+                len(_INTERNAL_DG_TOPOLOGY_CACHE)
+                > _INTERNAL_DG_TOPOLOGY_CACHE_MAX
+            ):
+                _INTERNAL_DG_TOPOLOGY_CACHE.popitem(last=False)
+    return key, topology
 
 
 def _evaluate_internal_dg_steric_clash(
@@ -2830,6 +3161,31 @@ def _evaluate_internal_dg_steric_clash(
             "heavy_atom_count": int(topology.get("heavy_atom_count", 0)),
             "evaluated_pair_count": 0,
         }
+    native = _native_validity_function("p0_validity_dg_steric_clash")
+    if native is not None:
+        raw = native(
+            np.ascontiguousarray(
+                to_numpy(ligand_coordinates, dtype=np.float64),
+                dtype=np.float64,
+            ),
+            np.ascontiguousarray(pair_first, dtype=np.int64),
+            np.ascontiguousarray(pair_second, dtype=np.int64),
+            np.ascontiguousarray(lower_bounds, dtype=np.float64),
+            float(INTERNAL_DG_CLASH_THRESHOLD),
+        )
+        return {
+            "checked": True,
+            "passed": bool(raw["passed"]),
+            "clash_pair_count": int(raw["clash_pair_count"]),
+            "min_bound_percent_error": (
+                None
+                if raw.get("min_bound_percent_error") is None
+                else float(raw["min_bound_percent_error"])
+            ),
+            "topology_sha256": str(key[-1]),
+            "heavy_atom_count": int(topology.get("heavy_atom_count", 0)),
+            "evaluated_pair_count": int(pair_first.size),
+        }
     coords = to_numpy(ligand_coordinates, dtype=np.float64)
     delta = coords[pair_first] - coords[pair_second]
     distances = np.sqrt(np.einsum("ij,ij->i", delta, delta))
@@ -2867,6 +3223,17 @@ def diagnose_pose(
     reference_ligand_system: Any | None = None,
     reference_ligand_coordinates: object | None = None,
     reference_stereochemistry_profile: Mapping[str, Any] | None = None,
+    _precomputed_context: _PreparedContext | None = None,
+    _precomputed_internal: Mapping[str, Any] | None = None,
+    _precomputed_cross: Mapping[str, Any] | None = None,
+    _precomputed_posebusters: Mapping[str, Any] | None = None,
+    _precomputed_dg_internal: Mapping[str, Any] | None = None,
+    _precomputed_ligand_input: np.ndarray | None = None,
+    _precomputed_receptor_input: np.ndarray | None = None,
+    _precomputed_receptor_identity: str | None = None,
+    _precomputed_ligand_identity: str | None = None,
+    _precomputed_config_fingerprint: str | None = None,
+    _precomputed_radius_policy: Mapping[str, object] | None = None,
 ) -> PoseValidityDiagnostic:
     """Compute bounded P0 pose-validity diagnostics on caller-supplied data.
 
@@ -2886,33 +3253,49 @@ def diagnose_pose(
             "algorithm must be 'sparse' or 'brute_force'",
         )
     active_config = config or ValidityDiagnosticConfig()
-    ligand_input = _coords(
-        ligand_coordinates,
-        name="ligand_coordinates",
-        require_nonempty=True,
-    )
-    receptor_input = (
-        None
-        if receptor_coordinates is None
+    ligand_input = (
+        _precomputed_ligand_input
+        if _precomputed_ligand_input is not None
         else _coords(
+            ligand_coordinates,
+            name="ligand_coordinates",
+            require_nonempty=True,
+        )
+    )
+    if _precomputed_receptor_input is not None:
+        receptor_input = _precomputed_receptor_input
+    elif receptor_coordinates is None:
+        receptor_input = None
+    else:
+        receptor_input = _coords(
             receptor_coordinates,
             name="receptor_coordinates",
             require_nonempty=True,
         )
-    )
-    context = _prepare_context(
-        ligand_coordinates,
-        ligand_elements,
-        ligand_roles,
-        receptor_coordinates,
-        receptor_elements,
-        receptor_roles,
-        excluded_nonbonded_pairs,
-        bond_pairs,
-        active_config,
+    context = (
+        _precomputed_context
+        if _precomputed_context is not None
+        else _prepare_context(
+            ligand_coordinates,
+            ligand_elements,
+            ligand_roles,
+            receptor_coordinates,
+            receptor_elements,
+            receptor_roles,
+            excluded_nonbonded_pairs,
+            bond_pairs,
+            active_config,
+        )
     )
     brute_force = algorithm == "brute_force"
-    if brute_force:
+    if _precomputed_internal is not None:
+        internal = dict(_precomputed_internal)
+        cross = (
+            None
+            if _precomputed_cross is None
+            else dict(_precomputed_cross)
+        )
+    elif brute_force:
         internal = _evaluate_internal_bruteforce(context, active_config)
         cross = _evaluate_cross_bruteforce(context, active_config)
     else:
@@ -3005,12 +3388,16 @@ def diagnose_pose(
     cross_evaluated = bool(
         cross is not None and cross.get("evaluated")
     )
-    posebusters_check = _posebusters_minimum_distance_check(
-        ligand_input,
-        ligand_elements or (),
-        receptor_input,
-        receptor_elements,
-        receptor_roles,
+    posebusters_check = (
+        dict(_precomputed_posebusters)
+        if _precomputed_posebusters is not None
+        else _posebusters_minimum_distance_check(
+            ligand_input,
+            ligand_elements or (),
+            receptor_input,
+            receptor_elements,
+            receptor_roles,
+        )
     )
     posebusters_checked = bool(posebusters_check.get("checked"))
     posebusters_passed = (
@@ -3018,11 +3405,15 @@ def diagnose_pose(
         if posebusters_check.get("passed") is None
         else bool(posebusters_check.get("passed"))
     )
-    dg_internal = _evaluate_internal_dg_steric_clash(
-        ligand_input,
-        ligand_elements or (),
-        bond_pairs,
-        reference_ligand_system,
+    dg_internal = (
+        dict(_precomputed_dg_internal)
+        if _precomputed_dg_internal is not None
+        else _evaluate_internal_dg_steric_clash(
+            ligand_input,
+            ligand_elements or (),
+            bond_pairs,
+            reference_ligand_system,
+        )
     )
     dg_clash_checked = bool(dg_internal.get("checked"))
     dg_clash_passed = (
@@ -3254,18 +3645,34 @@ def diagnose_pose(
     sparse_neighbor_radius = (
         None if brute_force else active_config.neighbor_cell_radius
     )
-    ligand_identity = coordinate_identity_sha256(ligand_input)
+    ligand_identity = (
+        _precomputed_ligand_identity
+        if _precomputed_ligand_identity is not None
+        else coordinate_identity_sha256(ligand_input)
+    )
     receptor_identity = (
-        None
-        if receptor_input is None
-        else coordinate_identity_sha256(receptor_input)
+        _precomputed_receptor_identity
+        if _precomputed_receptor_identity is not None
+        else (
+            None
+            if receptor_input is None
+            else coordinate_identity_sha256(receptor_input)
+        )
     )
 
     return PoseValidityDiagnostic(
         schema_id=P0_VALIDITY_SCHEMA_ID,
         algorithm=algorithm,
-        config_fingerprint_sha256=active_config.fingerprint_sha256,
-        radius_policy=active_config.radius_policy.to_dict(),
+        config_fingerprint_sha256=(
+            _precomputed_config_fingerprint
+            if _precomputed_config_fingerprint is not None
+            else active_config.fingerprint_sha256
+        ),
+        radius_policy=(
+            _precomputed_radius_policy
+            if _precomputed_radius_policy is not None
+            else active_config.radius_policy.to_dict()
+        ),
         ligand_coordinates_sha256=ligand_identity,
         receptor_coordinates_sha256=receptor_identity,
         ligand_atom_count=int(ligand_input.shape[0]),
@@ -3401,6 +3808,773 @@ def diagnose_pose(
         flatness_rule=flatness_rule,
         flatness_error=flatness_error,
     )
+
+
+
+def _posebusters_batch_prepare(
+    ligand_elements: Sequence[str] | None,
+    receptor_coordinates: Any | None,
+    receptor_elements: Sequence[str] | None,
+    receptor_roles: Sequence[str] | None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray] | None:
+    if receptor_coordinates is None or not receptor_elements:
+        return None
+    lig_keep = [
+        index
+        for index, element in enumerate(ligand_elements or ())
+        if str(element).strip().upper() not in {"H", "D"}
+    ]
+    rec_key = (
+        _tensor_bytes_sha256(receptor_coordinates),
+        tuple(receptor_elements),
+        tuple(receptor_roles or ()),
+    )
+    with _DIAGNOSTIC_CACHE_LOCK:
+        cached_receptor = _POSEBUSTERS_RECEPTOR_CACHE.get(rec_key)
+        if cached_receptor is not None:
+            _POSEBUSTERS_RECEPTOR_CACHE.move_to_end(rec_key)
+    if cached_receptor is None:
+        rec_roles = tuple(receptor_roles or ())
+        rec_keep: list[int] = []
+        for index, element in enumerate(receptor_elements):
+            symbol = str(element).strip().upper()
+            if symbol in {"H", "D"}:
+                continue
+            if symbol in POSEBUSTERS_INORGANIC_COFACTOR_ELEMENTS:
+                continue
+            if rec_roles:
+                role = rec_roles[index] if index < len(rec_roles) else "receptor"
+                if _contains_water_role(role) or _contains_cofactor_role(role):
+                    continue
+            rec_keep.append(index)
+        rec_keep_arr = np.asarray(rec_keep, dtype=np.int64)
+        rec_coords_np = (
+            to_numpy(receptor_coordinates, dtype=np.float64)[rec_keep_arr]
+            .astype(np.float64, copy=True)
+            if rec_keep
+            else np.zeros((0, 3), dtype=np.float64)
+        )
+        rec_radii_np = np.asarray(
+            [_pb_vdw_radius(receptor_elements[i]) for i in rec_keep],
+            dtype=np.float64,
+        )
+        cached_receptor = (rec_coords_np, rec_radii_np)
+        with _DIAGNOSTIC_CACHE_LOCK:
+            _POSEBUSTERS_RECEPTOR_CACHE[rec_key] = cached_receptor
+            while (
+                len(_POSEBUSTERS_RECEPTOR_CACHE)
+                > _POSEBUSTERS_RECEPTOR_CACHE_MAX
+            ):
+                _POSEBUSTERS_RECEPTOR_CACHE.popitem(last=False)
+    rec_coords_np, rec_radii_np = cached_receptor
+    if not lig_keep or int(rec_coords_np.shape[0]) == 0:
+        return None
+    lig_radii = np.asarray(
+        [_pb_vdw_radius(ligand_elements[i]) for i in lig_keep],
+        dtype=np.float64,
+    )
+    return (
+        np.asarray(lig_keep, dtype=np.int64),
+        lig_radii,
+        rec_coords_np,
+        rec_radii_np,
+    )
+
+
+def _batch_finalize_scope(
+    raw: Mapping[str, Any],
+    method: str,
+    evaluated: bool,
+    context: _PreparedContext,
+    config: ValidityDiagnosticConfig,
+    scope: str,
+    full_pair_count: int,
+    occupied_cells: int | None,
+) -> dict[str, object]:
+    result = _native_scope_result(raw, context, scope)
+    result["evaluated"] = bool(evaluated)
+    if scope == "receptor_ligand":
+        result["full_cartesian_pair_count"] = int(full_pair_count)
+        result["occupied_receptor_cell_count"] = (
+            int(occupied_cells)
+            if occupied_cells is not None
+            else None
+        )
+    if not evaluated:
+        result["conclusive"] = False
+        result["method"] = "sparse"
+        return result
+    if method in ("bruteforce_fallback", "bruteforce"):
+        result["conclusive"] = True
+        result["method"] = method
+        return result
+    if method == "unresolved_above_cap":
+        return _without_minimum_metrics(result)
+    result["conclusive"] = (
+        result["min_surface_gap_angstrom"] is not None
+        and float(result["min_surface_gap_angstrom"]) <= 0.0
+    )
+    result["method"] = "sparse"
+    return result
+
+
+def _diagnose_pose_batch_full_native(
+    batch: np.ndarray,
+    ligand_elements: Sequence[str] | None,
+    receptor_coordinates: object | None,
+    receptor_elements: Sequence[str] | None,
+    *,
+    ligand_roles: Sequence[str] | None,
+    receptor_roles: Sequence[str] | None,
+    excluded_nonbonded_pairs: Sequence[tuple[int, int]],
+    bond_pairs: Sequence[tuple[int, int]],
+    active_config: ValidityDiagnosticConfig,
+    algorithm: str,
+    reference_ligand_system: Any | None,
+    reference_ligand_coordinates: object | None,
+    reference_stereochemistry_profile: Mapping[str, Any] | None,
+) -> list[PoseValidityDiagnostic] | None:
+    native = _native_validity_batch_function("p0_validity_batch_full")
+    if native is None:
+        return None
+    exempt = HYDROGEN_ELEMENTS | METAL_ELEMENTS
+    if any(
+        str(element).strip().upper() in exempt
+        for element in (ligand_elements or ())
+    ) or any(
+        str(element).strip().upper() in exempt
+        for element in (receptor_elements or ())
+    ):
+        return None
+    pose_count = int(batch.shape[0])
+    try:
+        base_context = _prepare_context(
+            batch[0],
+            ligand_elements,
+            ligand_roles,
+            receptor_coordinates,
+            receptor_elements,
+            receptor_roles,
+            excluded_nonbonded_pairs,
+            bond_pairs,
+            active_config,
+        )
+        active_indices = np.asarray(
+            base_context.ligand_original_indices, dtype=np.int64
+        )
+        active_batch = np.ascontiguousarray(
+            batch[:, active_indices, :], dtype=np.float64
+        )
+        receptor_present = base_context.receptor_coordinates is not None
+        receptor_coords = np.ascontiguousarray(
+            base_context.receptor_coordinates
+            if receptor_present
+            else np.zeros((0, 3), dtype=np.float64),
+            dtype=np.float64,
+        )
+        receptor_radii = np.asarray(
+            base_context.receptor_radii if receptor_present else [],
+            dtype=np.float64,
+        )
+        receptor_role_ids = np.asarray(
+            base_context.receptor_role_ids if receptor_present else [],
+            dtype=np.int64,
+        )
+        receptor_original_indices = np.asarray(
+            base_context.receptor_original_indices if receptor_present else [],
+            dtype=np.int64,
+        )
+        prepared = _posebusters_batch_prepare(
+            ligand_elements,
+            receptor_coordinates,
+            receptor_elements,
+            receptor_roles,
+        )
+        if prepared is None:
+            pb_lig_indices = np.zeros(0, dtype=np.int64)
+            pb_lig_radii = np.zeros(0, dtype=np.float64)
+            pb_rec_coords = np.zeros((0, 3), dtype=np.float64)
+            pb_rec_radii = np.zeros(0, dtype=np.float64)
+        else:
+            lig_keep, lig_radii_pb, rec_coords_pb, rec_radii_pb = prepared
+            pb_lig_indices = np.ascontiguousarray(lig_keep, dtype=np.int64)
+            pb_lig_radii = np.ascontiguousarray(lig_radii_pb, dtype=np.float64)
+            pb_rec_coords = np.ascontiguousarray(rec_coords_pb, dtype=np.float64)
+            pb_rec_radii = np.ascontiguousarray(rec_radii_pb, dtype=np.float64)
+        dg_first = np.zeros(0, dtype=np.int64)
+        dg_second = np.zeros(0, dtype=np.int64)
+        dg_bounds = np.zeros(0, dtype=np.float64)
+        dg_topology = None
+        dg_key = None
+        try:
+            dg_key, dg_topology = _get_internal_dg_topology(
+                ligand_elements or (),
+                bond_pairs,
+                reference_ligand_system,
+            )
+            if (
+                dg_key is not None
+                and isinstance(dg_topology, Mapping)
+                and bool(dg_topology.get("checked"))
+                and int(np.asarray(dg_topology["pair_first"]).size) > 0
+            ):
+                dg_first = np.ascontiguousarray(
+                    dg_topology["pair_first"], dtype=np.int64
+                )
+                dg_second = np.ascontiguousarray(
+                    dg_topology["pair_second"], dtype=np.int64
+                )
+                dg_bounds = np.ascontiguousarray(
+                    dg_topology["lower_bounds"], dtype=np.float64
+                )
+        except Exception:
+            dg_first = np.zeros(0, dtype=np.int64)
+            dg_second = np.zeros(0, dtype=np.int64)
+            dg_bounds = np.zeros(0, dtype=np.float64)
+            dg_topology = None
+            dg_key = None
+        receptor_input_batch = (
+            None
+            if receptor_coordinates is None
+            else _coords(
+                receptor_coordinates,
+                name="receptor_coordinates",
+                require_nonempty=True,
+            )
+        )
+        receptor_identity_batch = (
+            None
+            if receptor_input_batch is None
+            else coordinate_identity_sha256(receptor_input_batch)
+        )
+        precomputed_config_fingerprint = active_config.fingerprint_sha256
+        precomputed_radius_policy = _freeze(active_config.radius_policy.to_dict())
+        identity_native = _native_validity_batch_function(
+            "p0_validity_batch_coordinate_identities"
+        )
+        ligand_identities_batch = (
+            list(identity_native(batch, P0_COORDINATE_IDENTITY_SCHEMA_ID))
+            if identity_native is not None
+            else None
+        )
+        rows = native(
+            active_batch,
+            batch,
+            np.ascontiguousarray(base_context.ligand_radii, dtype=np.float64),
+            np.ascontiguousarray(base_context.ligand_role_ids, dtype=np.int64),
+            len(base_context.ligand_role_labels),
+            np.ascontiguousarray(
+                base_context.ligand_excluded_matrix, dtype=bool
+            ).view(np.uint8),
+            receptor_coords,
+            receptor_radii,
+            receptor_role_ids,
+            len(base_context.receptor_role_labels),
+            np.asarray(base_context.ligand_original_indices, dtype=np.int64),
+            receptor_original_indices,
+            bool(receptor_present),
+            float(active_config.cell_size_angstrom),
+            int(active_config.neighbor_cell_radius),
+            int(active_config.max_ligand_pair_checks),
+            int(active_config.max_receptor_candidate_pairs),
+            float(active_config.severe_overlap_scale),
+            float(active_config.contact_cutoff_angstrom),
+            int(active_config.max_reported_pairs),
+            pb_lig_indices,
+            pb_lig_radii,
+            pb_rec_coords,
+            pb_rec_radii,
+            float(POSEBUSTERS_CLASH_CUTOFF),
+            dg_first,
+            dg_second,
+            dg_bounds,
+            float(INTERNAL_DG_CLASH_THRESHOLD),
+        )
+        results: list[PoseValidityDiagnostic] = []
+        for pose_index in range(pose_count):
+            row = rows[pose_index]
+            internal_raw = row["internal"]
+            cross_raw = row["cross"]
+            if internal_raw.get("cap_exceeded") is not None:
+                raise ValidityCapError(
+                    "max_ligand_pair_checks",
+                    active_config.max_ligand_pair_checks,
+                    int(internal_raw["cap_exceeded"]),
+                )
+            if (
+                cross_raw is not None
+                and cross_raw.get("cap_exceeded") is not None
+            ):
+                raise ValidityCapError(
+                    "max_receptor_candidate_pairs",
+                    active_config.max_receptor_candidate_pairs,
+                    int(cross_raw["cap_exceeded"]),
+                )
+            context_pose = replace(
+                base_context,
+                ligand_coordinates=np.ascontiguousarray(active_batch[pose_index]),
+            )
+            internal = _batch_finalize_scope(
+                internal_raw,
+                str(row["internal_method"]),
+                bool(row["internal_evaluated"]),
+                context_pose,
+                active_config,
+                "ligand_ligand",
+                base_context.ligand_ligand_full_pair_count,
+                None,
+            )
+            cross = None
+            if cross_raw is not None:
+                cross = _batch_finalize_scope(
+                    cross_raw,
+                    str(row["cross_method"]),
+                    bool(row["cross_evaluated"]),
+                    context_pose,
+                    active_config,
+                    "receptor_ligand",
+                    base_context.receptor_ligand_full_pair_count,
+                    row.get("cross_occupied_receptor_cell_count"),
+                )
+            pb_raw = row.get("posebusters")
+            posebusters = None
+            if pb_raw is not None and prepared is not None:
+                md = float(pb_raw["min_distance_angstrom"])
+                mr = float(pb_raw["min_ratio"])
+                posebusters = {
+                    "checked": True,
+                    "passed": bool(mr >= POSEBUSTERS_CLASH_CUTOFF - 1.0e-12),
+                    "min_distance_angstrom": md,
+                    "min_ratio": mr,
+                    "clash_pair_count": int(pb_raw["clash_pair_count"]),
+                    "ligand_atom_count": int(prepared[0].size),
+                    "receptor_atom_count": int(prepared[2].shape[0]),
+                    "rule": "posebusters_redock_vdw_ratio_ge_0.75",
+                }
+            dg_raw = row.get("dg")
+            dg_internal = None
+            if dg_raw is not None and dg_key is not None and dg_topology is not None:
+                dg_internal = {
+                    "checked": True,
+                    "passed": bool(dg_raw["passed"]),
+                    "clash_pair_count": int(dg_raw["clash_pair_count"]),
+                    "min_bound_percent_error": float(
+                        dg_raw["min_bound_percent_error"]
+                    ),
+                    "topology_sha256": str(dg_key[-1]),
+                    "heavy_atom_count": int(dg_topology.get("heavy_atom_count", 0)),
+                    "evaluated_pair_count": int(dg_first.size),
+                }
+            results.append(
+                diagnose_pose(
+                    batch[pose_index],
+                    ligand_elements,
+                    receptor_coordinates,
+                    receptor_elements,
+                    ligand_roles=ligand_roles,
+                    receptor_roles=receptor_roles,
+                    excluded_nonbonded_pairs=excluded_nonbonded_pairs,
+                    bond_pairs=bond_pairs,
+                    config=active_config,
+                    algorithm=algorithm,
+                    reference_ligand_system=reference_ligand_system,
+                    reference_ligand_coordinates=reference_ligand_coordinates,
+                    reference_stereochemistry_profile=reference_stereochemistry_profile,
+                    _precomputed_context=context_pose,
+                    _precomputed_internal=internal,
+                    _precomputed_cross=cross,
+                    _precomputed_posebusters=posebusters,
+                    _precomputed_dg_internal=dg_internal,
+                    _precomputed_ligand_input=np.ascontiguousarray(batch[pose_index]),
+                    _precomputed_receptor_input=receptor_input_batch,
+                    _precomputed_receptor_identity=receptor_identity_batch,
+                    _precomputed_ligand_identity=(
+                        ligand_identities_batch[pose_index]
+                        if ligand_identities_batch is not None
+                        else None
+                    ),
+                    _precomputed_config_fingerprint=precomputed_config_fingerprint,
+                    _precomputed_radius_policy=precomputed_radius_policy,
+                )
+            )
+        return results
+    except ValidityCapError:
+        raise
+    except Exception:
+        return None
+
+
+def diagnose_pose_batch(
+    ligand_coordinates: object,
+    ligand_elements: Sequence[str] | None,
+    receptor_coordinates: object | None = None,
+    receptor_elements: Sequence[str] | None = None,
+    *,
+    ligand_roles: Sequence[str] | None = None,
+    receptor_roles: Sequence[str] | None = None,
+    excluded_nonbonded_pairs: Sequence[tuple[int, int]] = (),
+    bond_pairs: Sequence[tuple[int, int]] = (),
+    config: ValidityDiagnosticConfig | None = None,
+    algorithm: str = "sparse",
+    reference_ligand_system: Any | None = None,
+    reference_ligand_coordinates: object | None = None,
+    reference_stereochemistry_profile: Mapping[str, Any] | None = None,
+) -> list[PoseValidityDiagnostic]:
+    """Batch form of ``diagnose_pose`` using a single Rust/Rayon call.
+
+    The batch path computes the expensive internal/cross sparse and brute-force
+    scope metrics for all poses in one native call, then assembles the same
+    ``PoseValidityDiagnostic`` objects as the per-pose reference.  Missing
+    native symbols, a disabled toggle, non-sparse algorithms, or any native
+    error fall back losslessly to the per-pose Python loop.
+    """
+    if algorithm not in ALLOWED_ALGORITHMS:
+        raise ValidityDiagnosticError(
+            "invalid_algorithm",
+            "algorithm must be 'sparse' or 'brute_force'",
+        )
+    active_config = config or ValidityDiagnosticConfig()
+    try:
+        batch = np.asarray(ligand_coordinates, dtype=np.float64)
+    except Exception as exc:
+        raise ValidityDiagnosticError(
+            "invalid_coordinates",
+            "ligand_coordinates batch is not convertible to coordinates",
+        ) from exc
+    if (
+        batch.ndim != 3
+        or int(batch.shape[-1]) != 3
+        or int(batch.shape[1]) < 1
+    ):
+        raise ValidityDiagnosticError(
+            "invalid_coordinates",
+            "ligand_coordinates batch must have shape [P,N,3]",
+        )
+    if not bool(np.isfinite(batch).all()):
+        raise ValidityDiagnosticError(
+            "non_finite_coordinates",
+            "ligand_coordinates batch must contain finite coordinates",
+        )
+    batch = np.ascontiguousarray(batch, dtype=np.float64)
+    pose_count = int(batch.shape[0])
+    if pose_count == 0:
+        return []
+
+    if algorithm == "sparse":
+        full_results = _diagnose_pose_batch_full_native(
+            batch,
+            ligand_elements,
+            receptor_coordinates,
+            receptor_elements,
+            ligand_roles=ligand_roles,
+            receptor_roles=receptor_roles,
+            excluded_nonbonded_pairs=excluded_nonbonded_pairs,
+            bond_pairs=bond_pairs,
+            active_config=active_config,
+            algorithm=algorithm,
+            reference_ligand_system=reference_ligand_system,
+            reference_ligand_coordinates=reference_ligand_coordinates,
+            reference_stereochemistry_profile=reference_stereochemistry_profile,
+        )
+        if full_results is not None:
+            return full_results
+
+    def _fallback() -> list[PoseValidityDiagnostic]:
+        return [
+            diagnose_pose(
+                batch[index],
+                ligand_elements,
+                receptor_coordinates,
+                receptor_elements,
+                ligand_roles=ligand_roles,
+                receptor_roles=receptor_roles,
+                excluded_nonbonded_pairs=excluded_nonbonded_pairs,
+                bond_pairs=bond_pairs,
+                config=active_config,
+                algorithm=algorithm,
+                reference_ligand_system=reference_ligand_system,
+                reference_ligand_coordinates=reference_ligand_coordinates,
+                reference_stereochemistry_profile=reference_stereochemistry_profile,
+            )
+            for index in range(pose_count)
+        ]
+
+    native = _native_validity_function("p0_validity_batch_sparse")
+    if native is None or algorithm != "sparse":
+        return _fallback()
+    try:
+        base_context = _prepare_context(
+            batch[0],
+            ligand_elements,
+            ligand_roles,
+            receptor_coordinates,
+            receptor_elements,
+            receptor_roles,
+            excluded_nonbonded_pairs,
+            bond_pairs,
+            active_config,
+        )
+        if _cross_exemption_requires_python(base_context):
+            return _fallback()
+        active_indices = np.asarray(
+            base_context.ligand_original_indices, dtype=np.int64
+        )
+        active_batch = np.ascontiguousarray(
+            batch[:, active_indices, :], dtype=np.float64
+        )
+        receptor_present = base_context.receptor_coordinates is not None
+        receptor_coords = np.ascontiguousarray(
+            base_context.receptor_coordinates
+            if receptor_present
+            else np.zeros((0, 3), dtype=np.float64),
+            dtype=np.float64,
+        )
+        receptor_radii = np.asarray(
+            base_context.receptor_radii
+            if receptor_present
+            else [],
+            dtype=np.float64,
+        )
+        receptor_role_ids = np.asarray(
+            base_context.receptor_role_ids
+            if receptor_present
+            else [],
+            dtype=np.int64,
+        )
+        receptor_original_indices = np.asarray(
+            base_context.receptor_original_indices
+            if receptor_present
+            else [],
+            dtype=np.int64,
+        )
+        posebusters_batch: list[dict[str, object]] | None = None
+        posebusters_native = _native_validity_function(
+            "p0_validity_batch_posebusters"
+        )
+        if posebusters_native is not None:
+            try:
+                prepared = _posebusters_batch_prepare(
+                    ligand_elements,
+                    receptor_coordinates,
+                    receptor_elements,
+                    receptor_roles,
+                )
+                if prepared is not None:
+                    lig_keep, lig_radii_pb, rec_coords_pb, rec_radii_pb = prepared
+                    lig_coords_pb = np.ascontiguousarray(
+                        batch[:, lig_keep, :], dtype=np.float64
+                    )
+                    min_d, min_r, clashes = posebusters_native(
+                        lig_coords_pb,
+                        lig_radii_pb,
+                        rec_coords_pb,
+                        rec_radii_pb,
+                        float(POSEBUSTERS_CLASH_CUTOFF),
+                    )
+                    posebusters_batch = []
+                    for pose_index in range(pose_count):
+                        md = float(min_d[pose_index])
+                        mr = float(min_r[pose_index])
+                        posebusters_batch.append(
+                            {
+                                "checked": True,
+                                "passed": bool(
+                                    mr
+                                    >= POSEBUSTERS_CLASH_CUTOFF - 1.0e-12
+                                ),
+                                "min_distance_angstrom": md,
+                                "min_ratio": mr,
+                                "clash_pair_count": int(clashes[pose_index]),
+                                "ligand_atom_count": len(lig_keep),
+                                "receptor_atom_count": int(rec_coords_pb.shape[0]),
+                                "rule": "posebusters_redock_vdw_ratio_ge_0.75",
+                            }
+                        )
+            except Exception:
+                posebusters_batch = None
+        receptor_input_batch = (
+            None
+            if receptor_coordinates is None
+            else _coords(
+                receptor_coordinates,
+                name="receptor_coordinates",
+                require_nonempty=True,
+            )
+        )
+        receptor_identity_batch = (
+            None
+            if receptor_input_batch is None
+            else coordinate_identity_sha256(receptor_input_batch)
+        )
+        dg_batch: list[dict[str, object]] | None = None
+        dg_native = _native_validity_function(
+            "p0_validity_batch_dg_steric_clash"
+        )
+        if dg_native is not None:
+            try:
+                dg_key, dg_topology = _get_internal_dg_topology(
+                    ligand_elements or (),
+                    bond_pairs,
+                    reference_ligand_system,
+                )
+                if (
+                    dg_key is not None
+                    and isinstance(dg_topology, Mapping)
+                    and bool(dg_topology.get("checked"))
+                    and int(np.asarray(dg_topology["pair_first"]).size) > 0
+                ):
+                    pair_first_dg = np.ascontiguousarray(
+                        dg_topology["pair_first"], dtype=np.int64
+                    )
+                    pair_second_dg = np.ascontiguousarray(
+                        dg_topology["pair_second"], dtype=np.int64
+                    )
+                    lower_bounds_dg = np.ascontiguousarray(
+                        dg_topology["lower_bounds"], dtype=np.float64
+                    )
+                    passed, clashes, min_bpes = dg_native(
+                        batch,
+                        pair_first_dg,
+                        pair_second_dg,
+                        lower_bounds_dg,
+                        float(INTERNAL_DG_CLASH_THRESHOLD),
+                    )
+                    dg_batch = []
+                    for pose_index in range(pose_count):
+                        dg_batch.append(
+                            {
+                                "checked": True,
+                                "passed": bool(passed[pose_index]),
+                                "clash_pair_count": int(clashes[pose_index]),
+                                "min_bound_percent_error": float(
+                                    min_bpes[pose_index]
+                                ),
+                                "topology_sha256": str(dg_key[-1]),
+                                "heavy_atom_count": int(
+                                    dg_topology.get("heavy_atom_count", 0)
+                                ),
+                                "evaluated_pair_count": int(pair_first_dg.size),
+                            }
+                        )
+            except Exception:
+                dg_batch = None
+        rows = native(
+            active_batch,
+            np.ascontiguousarray(
+                base_context.ligand_radii, dtype=np.float64
+            ),
+            np.ascontiguousarray(
+                base_context.ligand_role_ids, dtype=np.int64
+            ),
+            len(base_context.ligand_role_labels),
+            np.ascontiguousarray(
+                base_context.ligand_excluded_matrix, dtype=bool
+            ).view(np.uint8),
+            receptor_coords,
+            receptor_radii,
+            receptor_role_ids,
+            len(base_context.receptor_role_labels),
+            np.asarray(
+                base_context.ligand_original_indices, dtype=np.int64
+            ),
+            receptor_original_indices,
+            bool(receptor_present),
+            float(active_config.cell_size_angstrom),
+            int(active_config.neighbor_cell_radius),
+            int(active_config.max_ligand_pair_checks),
+            int(active_config.max_receptor_candidate_pairs),
+            float(active_config.severe_overlap_scale),
+            float(active_config.contact_cutoff_angstrom),
+            int(active_config.max_reported_pairs),
+        )
+        results: list[PoseValidityDiagnostic] = []
+        for pose_index in range(pose_count):
+            row = rows[pose_index]
+            internal_raw = row["internal"]
+            cross_raw = row["cross"]
+            if internal_raw.get("cap_exceeded") is not None:
+                raise ValidityCapError(
+                    "max_ligand_pair_checks",
+                    active_config.max_ligand_pair_checks,
+                    int(internal_raw["cap_exceeded"]),
+                )
+            if (
+                cross_raw is not None
+                and cross_raw.get("cap_exceeded") is not None
+            ):
+                raise ValidityCapError(
+                    "max_receptor_candidate_pairs",
+                    active_config.max_receptor_candidate_pairs,
+                    int(cross_raw["cap_exceeded"]),
+                )
+            context_pose = replace(
+                base_context,
+                ligand_coordinates=np.ascontiguousarray(
+                    active_batch[pose_index]
+                ),
+            )
+            internal = _batch_finalize_scope(
+                internal_raw,
+                str(row["internal_method"]),
+                bool(row["internal_evaluated"]),
+                context_pose,
+                active_config,
+                "ligand_ligand",
+                base_context.ligand_ligand_full_pair_count,
+                None,
+            )
+            cross = None
+            if cross_raw is not None:
+                cross = _batch_finalize_scope(
+                    cross_raw,
+                    str(row["cross_method"]),
+                    bool(row["cross_evaluated"]),
+                    context_pose,
+                    active_config,
+                    "receptor_ligand",
+                    base_context.receptor_ligand_full_pair_count,
+                    row.get("cross_occupied_receptor_cell_count"),
+                )
+            results.append(
+                diagnose_pose(
+                    batch[pose_index],
+                    ligand_elements,
+                    receptor_coordinates,
+                    receptor_elements,
+                    ligand_roles=ligand_roles,
+                    receptor_roles=receptor_roles,
+                    excluded_nonbonded_pairs=excluded_nonbonded_pairs,
+                    bond_pairs=bond_pairs,
+                    config=active_config,
+                    algorithm=algorithm,
+                    reference_ligand_system=reference_ligand_system,
+                    reference_ligand_coordinates=reference_ligand_coordinates,
+                    reference_stereochemistry_profile=reference_stereochemistry_profile,
+                    _precomputed_context=context_pose,
+                    _precomputed_internal=internal,
+                    _precomputed_cross=cross,
+                    _precomputed_posebusters=(
+                        posebusters_batch[pose_index]
+                        if posebusters_batch is not None
+                        else None
+                    ),
+                    _precomputed_ligand_input=np.ascontiguousarray(
+                        batch[pose_index]
+                    ),
+                    _precomputed_receptor_input=receptor_input_batch,
+                    _precomputed_receptor_identity=receptor_identity_batch,
+                    _precomputed_dg_internal=(
+                        dg_batch[pose_index]
+                        if dg_batch is not None
+                        else None
+                    ),
+                )
+            )
+        return results
+    except ValidityCapError:
+        raise
+    except Exception:
+        return _fallback()
 
 
 _COMPARABLE_METRICS = (

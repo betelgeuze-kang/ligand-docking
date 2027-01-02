@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 import hashlib
 import json
 import math
+import os
 from types import MappingProxyType
 from typing import Any
 
@@ -1558,6 +1559,248 @@ def _pick_index(length: int, *, seed: int, proposal_index: int, domain: str) -> 
     return min(length - 1, int(value * length))
 
 
+_RUST_GUIDED_PLACEMENT_DISABLE_ENV = "BETELGEUZE_DISABLE_RUST_GUIDED_PLACEMENT"
+_MULTI_ANCHOR_NATIVE_LANES = (
+    ("donor", "acceptor"),
+    ("acceptor", "donor"),
+    ("positive", "negative"),
+    ("negative", "positive"),
+    ("hydrophobic", "hydrophobic"),
+)
+
+
+def _rust_guided_placement_disabled() -> bool:
+    return os.environ.get(_RUST_GUIDED_PLACEMENT_DISABLE_ENV, "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
+def _native_guided_placement_kernel(name: str) -> Any:
+    if _rust_guided_placement_disabled():
+        return None
+    try:
+        import betelgeuze_engine_v2_native as native
+    except Exception:
+        return None
+    kernel = getattr(native, name, None)
+    return kernel if callable(kernel) else None
+
+
+def _native_multi_anchor_kernel() -> Any:
+    return _native_guided_placement_kernel("guided_multi_anchor_transform")
+
+
+def _native_anchor_distance_kernel() -> Any:
+    return _native_guided_placement_kernel("guided_anchor_distance_scores")
+
+
+def _pack_multi_anchor_feature_arrays(
+    context: GuidedPlacementContext,
+    policy: GuidedPlacementPolicy,
+) -> tuple[Any, ...]:
+    try:
+        import numpy as np
+    except Exception:
+        raise RuntimeError("numpy is unavailable")
+    ligand_indices: list[int] = []
+    ligand_offsets = [0]
+    receptor_indices: list[int] = []
+    receptor_coords: list[tuple[float, float, float]] = []
+    receptor_offsets = [0]
+    distances = [
+        float(policy.donor_acceptor_distance_angstrom),
+        float(policy.donor_acceptor_distance_angstrom),
+        float(policy.charge_anchor_distance_angstrom),
+        float(policy.charge_anchor_distance_angstrom),
+        float(policy.hydrophobic_distance_angstrom),
+    ]
+    for ligand_kind, receptor_kind in _MULTI_ANCHOR_NATIVE_LANES:
+        ligand_indices.extend(
+            int(value) for value in context.ligand_features[ligand_kind]
+        )
+        ligand_offsets.append(len(ligand_indices))
+        for row in context.receptor_feature_rows[receptor_kind]:
+            receptor_indices.append(int(row[0]))
+            coord = row[1]
+            receptor_coords.append(
+                (float(coord[0]), float(coord[1]), float(coord[2]))
+            )
+        receptor_offsets.append(len(receptor_indices))
+    return (
+        np.asarray(ligand_indices, dtype=np.int64),
+        np.asarray(ligand_offsets, dtype=np.int64),
+        np.asarray(receptor_indices, dtype=np.int64),
+        np.asarray(receptor_coords, dtype=np.float64).reshape(-1, 3),
+        np.asarray(receptor_offsets, dtype=np.int64),
+        np.asarray(distances, dtype=np.float64),
+    )
+
+
+def _multi_anchor_transform_native(
+    *,
+    context: GuidedPlacementContext,
+    policy: GuidedPlacementPolicy,
+    conformer: torch.Tensor,
+    base_rotation: torch.Tensor,
+    pocket_center: torch.Tensor,
+    translation_radius_angstrom: float,
+    seed: int,
+    proposal_index: int,
+) -> (
+    tuple[
+        torch.Tensor,
+        torch.Tensor,
+        torch.Tensor,
+        tuple[int, ...],
+        tuple[int, ...],
+        float,
+        float,
+    ]
+    | None
+):
+    kernel = _native_multi_anchor_kernel()
+    if kernel is None:
+        return None
+    if (
+        conformer.dtype != torch.float64
+        or base_rotation.dtype != torch.float64
+        or pocket_center.dtype != torch.float64
+        or conformer.device.type != "cpu"
+        or base_rotation.device.type != "cpu"
+        or pocket_center.device.type != "cpu"
+    ):
+        return None
+    try:
+        import numpy as np
+
+        arrays = _pack_multi_anchor_feature_arrays(context, policy)
+        result = kernel(
+            conformer.detach().contiguous().numpy(),
+            base_rotation.detach().contiguous().numpy(),
+            pocket_center.detach().contiguous().numpy(),
+            float(translation_radius_angstrom),
+            int(seed),
+            int(proposal_index),
+            *arrays,
+            float(policy.multi_anchor_min_separation_angstrom),
+            float(policy.multi_anchor_max_distance_mismatch_angstrom),
+            int(policy.multi_anchor_max_points),
+        )
+        coords_np, rotation_np, translation_np, ligand_indices, receptor_indices, mean_requested, mean_observed = (
+            result
+        )
+        coordinates = (
+            torch.from_numpy(np.ascontiguousarray(coords_np))
+            .to(dtype=conformer.dtype, device=conformer.device)
+            .contiguous()
+        )
+        rotation = (
+            torch.from_numpy(np.ascontiguousarray(rotation_np))
+            .to(dtype=base_rotation.dtype, device=base_rotation.device)
+            .contiguous()
+        )
+        translation = (
+            torch.from_numpy(np.ascontiguousarray(translation_np))
+            .to(dtype=pocket_center.dtype, device=pocket_center.device)
+            .contiguous()
+        )
+        return (
+            coordinates,
+            rotation,
+            translation,
+            tuple(int(value) for value in ligand_indices),
+            tuple(int(value) for value in receptor_indices),
+            float(mean_requested),
+            float(mean_observed),
+        )
+    except Exception:
+        return None
+
+
+def _multi_anchor_distance_scores_python(
+    *,
+    conformer: torch.Tensor,
+    rotation: torch.Tensor,
+    translation: torch.Tensor,
+    ligand_indices: Sequence[int],
+    receptor_coords: Sequence[Sequence[float]],
+    requested_distances: Sequence[float],
+) -> tuple[torch.Tensor, float, float, float]:
+    transformed = conformer @ rotation.T + translation
+    indices = [int(value) for value in ligand_indices]
+    receptor_tensor = torch.as_tensor(
+        receptor_coords, dtype=transformed.dtype
+    ).reshape(-1, 3)
+    requested_tensor = torch.as_tensor(
+        requested_distances, dtype=transformed.dtype
+    )
+    if not indices:
+        empty = torch.zeros((0,), dtype=transformed.dtype)
+        return empty, float("nan"), float("nan"), float("nan")
+    observed = torch.linalg.vector_norm(
+        transformed[indices] - receptor_tensor, dim=1
+    )
+    error = torch.abs(observed - requested_tensor)
+    return (
+        observed,
+        float(requested_tensor.mean().item()),
+        float(observed.mean().item()),
+        float(error.max().item()),
+    )
+
+
+def _multi_anchor_distance_scores(
+    *,
+    conformer: torch.Tensor,
+    rotation: torch.Tensor,
+    translation: torch.Tensor,
+    ligand_indices: Sequence[int],
+    receptor_coords: Sequence[Sequence[float]],
+    requested_distances: Sequence[float],
+) -> tuple[torch.Tensor, float, float, float]:
+    kernel = _native_anchor_distance_kernel()
+    if (
+        kernel is not None
+        and conformer.dtype == torch.float64
+        and rotation.dtype == torch.float64
+        and translation.dtype == torch.float64
+        and conformer.device.type == "cpu"
+    ):
+        try:
+            import numpy as np
+
+            observed_np, mean_requested, mean_observed, max_error = kernel(
+                conformer.detach().contiguous().numpy(),
+                rotation.detach().contiguous().numpy(),
+                translation.detach().contiguous().numpy(),
+                np.asarray([int(v) for v in ligand_indices], dtype=np.int64),
+                np.asarray(receptor_coords, dtype=np.float64).reshape(-1, 3),
+                np.asarray(requested_distances, dtype=np.float64),
+            )
+            observed = torch.from_numpy(
+                np.ascontiguousarray(observed_np)
+            ).to(dtype=conformer.dtype)
+            return (
+                observed,
+                float(mean_requested),
+                float(mean_observed),
+                float(max_error),
+            )
+        except Exception:
+            pass
+    return _multi_anchor_distance_scores_python(
+        conformer=conformer,
+        rotation=rotation,
+        translation=translation,
+        ligand_indices=ligand_indices,
+        receptor_coords=receptor_coords,
+        requested_distances=requested_distances,
+    )
+
+
 def _unit_toward_pocket(
     receptor_coordinate: torch.Tensor,
     pocket_center: torch.Tensor,
@@ -1760,6 +2003,18 @@ def _multi_anchor_transform(
     float,
     float,
 ]:
+    native_result = _multi_anchor_transform_native(
+        context=context,
+        policy=policy,
+        conformer=conformer,
+        base_rotation=base_rotation,
+        pocket_center=pocket_center,
+        translation_radius_angstrom=translation_radius_angstrom,
+        seed=seed,
+        proposal_index=proposal_index,
+    )
+    if native_result is not None:
+        return native_result
     matches = _multi_anchor_matches(
         context=context,
         policy=policy,

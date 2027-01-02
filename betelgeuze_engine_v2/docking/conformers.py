@@ -8,6 +8,7 @@ import hashlib
 import importlib
 import json
 import math
+import os
 import re
 from types import MappingProxyType
 from typing import Any
@@ -1148,7 +1149,30 @@ class SourceBoundPreparedConformerEnsemble:
         }
 
 
-def _heavy_atom_rmsd(
+_RUST_CONFORMERS_DISABLE_ENV = "BETELGEUZE_DISABLE_RUST_CONFORMERS"
+
+
+def _rust_conformers_disabled() -> bool:
+    return os.environ.get(_RUST_CONFORMERS_DISABLE_ENV, "").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
+def _native_conformers_kernel(name: str) -> Any:
+    if _rust_conformers_disabled():
+        return None
+    try:
+        import betelgeuze_engine_v2_native as native
+    except Exception:
+        return None
+    kernel = getattr(native, name, None)
+    return kernel if callable(kernel) else None
+
+
+def _heavy_atom_rmsd_python(
     first: torch.Tensor,
     second: torch.Tensor,
     heavy_atom_indices: tuple[int, ...],
@@ -1167,6 +1191,293 @@ def _heavy_atom_rmsd(
     return float(
         torch.sqrt(torch.mean(torch.sum((aligned - right) ** 2, dim=1))).item()
     )
+
+
+def _heavy_atom_rmsd(
+    first: torch.Tensor,
+    second: torch.Tensor,
+    heavy_atom_indices: tuple[int, ...],
+) -> float:
+    kernel = _native_conformers_kernel("conformer_kabsch_rmsd")
+    if kernel is not None:
+        try:
+            import numpy as np
+
+            first64 = (
+                first.detach()
+                .to(dtype=torch.float64, device="cpu")
+                .contiguous()
+            )
+            second64 = (
+                second.detach()
+                .to(dtype=torch.float64, device="cpu")
+                .contiguous()
+            )
+            indices = np.asarray(
+                [int(value) for value in heavy_atom_indices],
+                dtype=np.int64,
+            )
+            return float(kernel(first64.numpy(), second64.numpy(), indices))
+        except Exception:
+            pass
+    return _heavy_atom_rmsd_python(first, second, heavy_atom_indices)
+
+
+def _heavy_atom_rmsd_matrix_python(
+    coordinates: torch.Tensor,
+    heavy_atom_indices: tuple[int, ...],
+) -> torch.Tensor:
+    tensor = coordinates.detach().to(dtype=torch.float64, device="cpu")
+    count = int(tensor.shape[0])
+    matrix = torch.zeros((count, count), dtype=torch.float64)
+    for i in range(count):
+        for j in range(i):
+            value = _heavy_atom_rmsd_python(
+                tensor[i], tensor[j], heavy_atom_indices
+            )
+            matrix[i, j] = value
+            matrix[j, i] = value
+    return matrix
+
+
+def _heavy_atom_rmsd_matrix(
+    coordinates: torch.Tensor,
+    heavy_atom_indices: tuple[int, ...],
+) -> torch.Tensor:
+    kernel = _native_conformers_kernel("conformer_rmsd_matrix")
+    if kernel is not None:
+        try:
+            import numpy as np
+
+            tensor = coordinates.detach().to(
+                dtype=torch.float64, device="cpu"
+            )
+            if tensor.ndim != 3 or int(tensor.shape[2]) != 3:
+                raise ValueError("coordinates must have shape [K,N,3]")
+            indices = np.asarray(
+                [int(value) for value in heavy_atom_indices],
+                dtype=np.int64,
+            )
+            result = kernel(tensor.contiguous().numpy(), indices)
+            return (
+                torch.from_numpy(np.ascontiguousarray(result))
+                .to(dtype=torch.float64)
+                .contiguous()
+            )
+        except Exception:
+            pass
+    return _heavy_atom_rmsd_matrix_python(coordinates, heavy_atom_indices)
+
+
+def _greedy_diversity_selection_python(
+    rmsd_matrix: torch.Tensor,
+    *,
+    diversity_rmsd_angstrom: float,
+    selected_count: int,
+) -> tuple[tuple[int, ...], tuple[float | None, ...]]:
+    count = int(rmsd_matrix.shape[0])
+    selected: list[int] = []
+    minimums: list[float | None] = []
+    threshold = float(diversity_rmsd_angstrom)
+    for candidate in range(count):
+        if selected:
+            minimum = min(
+                float(rmsd_matrix[candidate, retained].item())
+                for retained in selected
+            )
+            if minimum + 1.0e-12 < threshold:
+                continue
+        else:
+            minimum = None
+        selected.append(candidate)
+        minimums.append(minimum)
+        if len(selected) >= int(selected_count):
+            break
+    return tuple(selected), tuple(minimums)
+
+
+def _conformer_rmsd_and_diversity_select(
+    coordinates: torch.Tensor,
+    heavy_atom_indices: tuple[int, ...],
+    *,
+    diversity_rmsd_angstrom: float,
+    selected_count: int,
+) -> tuple[torch.Tensor, tuple[int, ...], tuple[float | None, ...]]:
+    kernel = _native_conformers_kernel(
+        "conformer_pairwise_rmsd_and_select"
+    )
+    if kernel is not None:
+        try:
+            import numpy as np
+
+            tensor = (
+                coordinates.detach()
+                .to(dtype=torch.float64, device="cpu")
+                .contiguous()
+            )
+            indices = np.asarray(
+                [int(value) for value in heavy_atom_indices],
+                dtype=np.int64,
+            )
+            matrix_np, selected_np, minimum_np = kernel(
+                tensor.numpy(),
+                indices,
+                float(diversity_rmsd_angstrom),
+                int(selected_count),
+            )
+            matrix = (
+                torch.from_numpy(np.ascontiguousarray(matrix_np))
+                .to(dtype=torch.float64)
+                .contiguous()
+            )
+            selected = tuple(
+                int(value) for value in np.asarray(selected_np).tolist()
+            )
+            minimums = tuple(
+                None if math.isnan(float(value)) else float(value)
+                for value in np.asarray(minimum_np).tolist()
+            )
+            return matrix, selected, minimums
+        except Exception:
+            pass
+    matrix = _heavy_atom_rmsd_matrix_python(coordinates, heavy_atom_indices)
+    selected, minimums = _greedy_diversity_selection_python(
+        matrix,
+        diversity_rmsd_angstrom=diversity_rmsd_angstrom,
+        selected_count=selected_count,
+    )
+    return matrix, selected, minimums
+
+
+def _internal_clash_filter_python(
+    coordinates: torch.Tensor,
+    atom_indices: tuple[int, ...],
+    vdw_radii: tuple[float, ...],
+    excluded_pairs: tuple[tuple[int, int], ...] = (),
+    *,
+    overlap_scale: float = 0.75,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    tensor = coordinates.detach().to(dtype=torch.float64, device="cpu")
+    if tensor.ndim != 3 or int(tensor.shape[2]) != 3:
+        raise ConformerPreparationError(
+            "clash coordinates must have shape [K,N,3]"
+        )
+    atom_list = [int(value) for value in atom_indices]
+    radii = [float(value) for value in vdw_radii]
+    if len(atom_list) != len(radii) or not atom_list:
+        raise ConformerPreparationError(
+            "clash atom_indices and vdw_radii must be nonempty and aligned"
+        )
+    atom_count = int(tensor.shape[1])
+    if any(index < 0 or index >= atom_count for index in atom_list):
+        raise ConformerPreparationError("clash atom index out of bounds")
+    if any(not math.isfinite(value) or value <= 0.0 for value in radii):
+        raise ConformerPreparationError("clash vdw_radii must be positive")
+    scale = float(overlap_scale)
+    if not math.isfinite(scale) or scale <= 0.0:
+        raise ConformerPreparationError("overlap_scale must be positive")
+    excluded: set[tuple[int, int]] = set()
+    for pair in excluded_pairs:
+        a = int(pair[0])
+        b = int(pair[1])
+        if (
+            a < 0
+            or b < 0
+            or a >= len(atom_list)
+            or b >= len(atom_list)
+        ):
+            raise ConformerPreparationError("excluded pair index out of bounds")
+        excluded.add((min(a, b), max(a, b)))
+    safe_values: list[bool] = []
+    ratio_values: list[float] = []
+    count_values: list[int] = []
+    for conformer_index in range(int(tensor.shape[0])):
+        minimum_ratio = math.inf
+        clash_count = 0
+        for i in range(len(atom_list)):
+            for j in range(i + 1, len(atom_list)):
+                if (i, j) in excluded:
+                    continue
+                delta = (
+                    tensor[conformer_index, atom_list[i]]
+                    - tensor[conformer_index, atom_list[j]]
+                )
+                distance = float(torch.linalg.vector_norm(delta).item())
+                ratio = distance / (radii[i] + radii[j])
+                if ratio < minimum_ratio:
+                    minimum_ratio = ratio
+                if ratio < scale:
+                    clash_count += 1
+        safe_values.append(minimum_ratio >= scale)
+        ratio_values.append(minimum_ratio)
+        count_values.append(clash_count)
+    return (
+        torch.tensor(safe_values, dtype=torch.bool),
+        torch.tensor(ratio_values, dtype=torch.float64),
+        torch.tensor(count_values, dtype=torch.int64),
+    )
+
+
+def _internal_clash_filter(
+    coordinates: torch.Tensor,
+    atom_indices: tuple[int, ...],
+    vdw_radii: tuple[float, ...],
+    excluded_pairs: tuple[tuple[int, int], ...] = (),
+    *,
+    overlap_scale: float = 0.75,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    kernel = _native_conformers_kernel("conformer_internal_clash_filter")
+    if kernel is not None:
+        try:
+            import numpy as np
+
+            tensor = (
+                coordinates.detach()
+                .to(dtype=torch.float64, device="cpu")
+                .contiguous()
+            )
+            if tensor.ndim != 3 or int(tensor.shape[2]) != 3:
+                raise ValueError("coordinates must have shape [K,N,3]")
+            atom_array = np.asarray(
+                [int(value) for value in atom_indices], dtype=np.int64
+            )
+            radii_array = np.asarray(
+                [float(value) for value in vdw_radii], dtype=np.float64
+            )
+            pair_array = np.asarray(
+                [[int(pair[0]), int(pair[1])] for pair in excluded_pairs],
+                dtype=np.int64,
+            ).reshape(-1, 2)
+            safe_np, ratio_np, count_np = kernel(
+                tensor.numpy(),
+                atom_array,
+                radii_array,
+                pair_array,
+                float(overlap_scale),
+            )
+            return (
+                torch.from_numpy(np.ascontiguousarray(safe_np)).to(
+                    dtype=torch.bool
+                ),
+                torch.from_numpy(np.ascontiguousarray(ratio_np)).to(
+                    dtype=torch.float64
+                ),
+                torch.from_numpy(np.ascontiguousarray(count_np)).to(
+                    dtype=torch.int64
+                ),
+            )
+        except Exception:
+            pass
+    return _internal_clash_filter_python(
+        coordinates,
+        atom_indices,
+        vdw_radii,
+        excluded_pairs,
+        overlap_scale=overlap_scale,
+    )
+
+
+internal_clash_filter = _internal_clash_filter
 
 
 def _coordinates(molecule: Any, conformer_id: int) -> torch.Tensor:
@@ -1233,6 +1544,33 @@ def _aligned_to_reference(
         heavy_atom_indices,
         name="reference",
     )
+    kernel = _native_conformers_kernel("conformer_kabsch_align")
+    if kernel is not None:
+        try:
+            import numpy as np
+
+            indices = np.asarray(
+                [int(value) for value in heavy_atom_indices],
+                dtype=np.int64,
+            )
+            aligned_np, rotation_np, translation_np = kernel(
+                moving.contiguous().numpy(),
+                target.contiguous().numpy(),
+                indices,
+            )
+            return (
+                torch.from_numpy(np.ascontiguousarray(aligned_np))
+                .to(dtype=torch.float64)
+                .contiguous(),
+                torch.from_numpy(np.ascontiguousarray(rotation_np))
+                .to(dtype=torch.float64)
+                .contiguous(),
+                torch.from_numpy(np.ascontiguousarray(translation_np))
+                .to(dtype=torch.float64)
+                .contiguous(),
+            )
+        except Exception:
+            pass
     covariance = centered_moving.T @ centered_target
     try:
         u, _, vh = torch.linalg.svd(covariance)
@@ -2404,19 +2742,33 @@ def prepare_deterministic_conformer_ensemble(
     if not heavy_indices:
         raise ConformerPreparationError("ligand has no heavy atoms")
     selected: list[tuple[int, int, float, torch.Tensor, float | None]] = []
-    for source_id, status, energy, coordinates in energy_filtered:
-        rmsds = [
-            _heavy_atom_rmsd(coordinates, row[3], heavy_indices) for row in selected
-        ]
-        minimum_rmsd = min(rmsds) if rmsds else None
-        if (
-            minimum_rmsd is not None
-            and minimum_rmsd + 1.0e-12 < settings.diversity_rmsd_angstrom
-        ):
-            continue
-        selected.append((source_id, status, energy, coordinates, minimum_rmsd))
-        if len(selected) >= settings.selected_count:
-            break
+    if energy_filtered:
+        energy_filtered_coordinates = torch.stack(
+            [row[3] for row in energy_filtered]
+        )
+        (
+            _rmsd_matrix,
+            selected_indices,
+            selected_minimum_rmsds,
+        ) = _conformer_rmsd_and_diversity_select(
+            energy_filtered_coordinates,
+            heavy_indices,
+            diversity_rmsd_angstrom=settings.diversity_rmsd_angstrom,
+            selected_count=settings.selected_count,
+        )
+        for position, candidate_index in enumerate(selected_indices):
+            source_id, status, energy, coordinates = energy_filtered[
+                candidate_index
+            ]
+            selected.append(
+                (
+                    source_id,
+                    status,
+                    energy,
+                    coordinates,
+                    selected_minimum_rmsds[position],
+                )
+            )
     if not selected:
         raise ConformerPreparationError(
             "energy and diversity filters removed every conformer"
@@ -2643,6 +2995,18 @@ def prepare_source_bound_conformer_ensemble(
         ]
     ] = []
     source_pose_diversity_survivor_count = 0
+    aligned_candidates: list[
+        tuple[
+            int,
+            int,
+            float,
+            torch.Tensor,
+            torch.Tensor,
+            torch.Tensor,
+            torch.Tensor,
+            float,
+        ]
+    ] = []
     for source_id, status, energy, raw_coordinates in energy_filtered:
         aligned, rotation, translation = _aligned_to_reference(
             raw_coordinates,
@@ -2657,16 +3021,7 @@ def prepare_source_bound_conformer_ensemble(
         if source_pose_rmsd + 1.0e-12 < settings.diversity_rmsd_angstrom:
             continue
         source_pose_diversity_survivor_count += 1
-        selected_rmsds = [
-            _heavy_atom_rmsd(aligned, row[4], heavy_indices) for row in selected
-        ]
-        minimum_selected_rmsd = min(selected_rmsds) if selected_rmsds else None
-        if (
-            minimum_selected_rmsd is not None
-            and minimum_selected_rmsd + 1.0e-12 < settings.diversity_rmsd_angstrom
-        ):
-            continue
-        selected.append(
+        aligned_candidates.append(
             (
                 source_id,
                 status,
@@ -2675,12 +3030,44 @@ def prepare_source_bound_conformer_ensemble(
                 aligned,
                 rotation,
                 translation,
-                minimum_selected_rmsd,
                 source_pose_rmsd,
             )
         )
-        if len(selected) >= settings.selected_count:
-            break
+    if aligned_candidates:
+        (
+            _rmsd_matrix,
+            selected_indices,
+            selected_minimum_rmsds,
+        ) = _conformer_rmsd_and_diversity_select(
+            torch.stack([entry[4] for entry in aligned_candidates]),
+            heavy_indices,
+            diversity_rmsd_angstrom=settings.diversity_rmsd_angstrom,
+            selected_count=settings.selected_count,
+        )
+        for position, candidate_index in enumerate(selected_indices):
+            (
+                source_id,
+                status,
+                energy,
+                raw_coordinates,
+                aligned,
+                rotation,
+                translation,
+                source_pose_rmsd,
+            ) = aligned_candidates[candidate_index]
+            selected.append(
+                (
+                    source_id,
+                    status,
+                    energy,
+                    raw_coordinates,
+                    aligned,
+                    rotation,
+                    translation,
+                    selected_minimum_rmsds[position],
+                    source_pose_rmsd,
+                )
+            )
     if not selected:
         raise ConformerPreparationError(
             "source-pose and pairwise diversity filters removed every conformer"

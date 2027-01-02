@@ -11,11 +11,15 @@ from __future__ import annotations
 
 from dataclasses import InitVar, dataclass, field
 import hashlib
+import importlib
 import json
 import math
+import os
 from types import MappingProxyType
 import re
 from typing import Final, Mapping
+
+import numpy as np
 
 from betelgeuze_engine_v2.docking.geometric_admission_v2 import (
     GeometricAdmissionBatchV2,
@@ -356,6 +360,56 @@ def _reject_nested_source_authority(value: object, *, path: str) -> None:
                 nested,
                 path=f"{path}[{index}]",
             )
+
+
+
+_EVIDENCE_CORPUS_ENV_VARS = (
+    "BETELGEUZE_DISABLE_RUST_EVIDENCE_CORPUS",
+    "BETELGEUZE_DISABLE_RUST_EVIDENCE",
+    "BETELGEUZE_DISABLE_RUST",
+)
+
+
+def _evidence_corpus_native_module(*function_names: str) -> object | None:
+    for env_name in _EVIDENCE_CORPUS_ENV_VARS:
+        value = str(os.environ.get(env_name, "")).strip().lower()
+        if value in {"1", "true", "yes", "on"}:
+            return None
+    try:
+        package = importlib.import_module("betelgeuze_engine_v2_native")
+    except Exception:
+        return None
+    module = getattr(package, "betelgeuze_engine_v2_native", package)
+    for candidate in (module, package):
+        if all(callable(getattr(candidate, name, None)) for name in function_names):
+            return candidate
+    return None
+
+
+def _native_rank_orders(
+    scores: np.ndarray,
+    slot_indices: np.ndarray,
+    result_hashes: list[str],
+    eligible: np.ndarray,
+    valid: np.ndarray,
+) -> tuple[list[int], list[int]] | None:
+    native = _evidence_corpus_native_module("evidence_rank_order")
+    if native is None:
+        return None
+    try:
+        primary, valid_order = native.evidence_rank_order(
+            np.ascontiguousarray(scores, dtype=np.float64),
+            np.ascontiguousarray(slot_indices, dtype=np.int64),
+            result_hashes,
+            np.ascontiguousarray(eligible, dtype=np.uint8),
+            np.ascontiguousarray(valid, dtype=np.uint8),
+        )
+        return (
+            [int(value) for value in np.asarray(primary).tolist()],
+            [int(value) for value in np.asarray(valid_order).tolist()],
+        )
+    except Exception:
+        return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1714,16 +1768,40 @@ class PipelineCandidateEvidenceBatchV2:
                 raise PipelineCandidateEvidenceV2Error(
                     "candidate geometric admission batch evidence is cross-wired"
                 )
-        score_eligible = tuple(
-            sorted(
-                (candidate for candidate in self.candidates if candidate.rank_eligible),
-                key=lambda candidate: (
-                    float.fromhex(str(candidate.score_binary64_hex)),
-                    candidate.slot_index,
-                    str(candidate.result_proposal_sha256),
-                ),
+        rank_inputs = [
+            (
+                float.fromhex(str(candidate.score_binary64_hex))
+                if candidate.rank_eligible
+                else 0.0,
+                int(candidate.slot_index),
+                str(candidate.result_proposal_sha256),
+                1 if candidate.rank_eligible else 0,
+                1 if candidate.valid_rank_eligible else 0,
             )
+            for candidate in self.candidates
+        ]
+        native_orders = _native_rank_orders(
+            np.asarray([row[0] for row in rank_inputs], dtype=np.float64),
+            np.asarray([row[1] for row in rank_inputs], dtype=np.int64),
+            [row[2] for row in rank_inputs],
+            np.asarray([row[3] for row in rank_inputs], dtype=np.uint8),
+            np.asarray([row[4] for row in rank_inputs], dtype=np.uint8),
         )
+        if native_orders is not None:
+            score_eligible = tuple(
+                self.candidates[index] for index in native_orders[0]
+            )
+        else:
+            score_eligible = tuple(
+                sorted(
+                    (candidate for candidate in self.candidates if candidate.rank_eligible),
+                    key=lambda candidate: (
+                        float.fromhex(str(candidate.score_binary64_hex)),
+                        candidate.slot_index,
+                        str(candidate.result_proposal_sha256),
+                    ),
+                )
+            )
         if tuple(candidate.stable_rank for candidate in score_eligible) != tuple(
             range(1, len(score_eligible) + 1)
         ):
@@ -2130,23 +2208,58 @@ def build_pipeline_candidate_evidence_v2(
         raise PipelineCandidateEvidenceV2Error(
             "geometric admission batch allocation receipt is cross-wired"
         )
-    score_rankable = sorted(
-        (
-            (slot, decision, record)
-            for slot, decision, record in zip(
-                allocation.slots,
-                geometric_admission_batch.decisions,
-                records,
-                strict=True,
-            )
-            if _record_score_rank_eligible(slot, decision, record)
-        ),
-        key=lambda pair: (
-            pair[2].scorer_evidence.terms.total_score,  # type: ignore[union-attr]
-            pair[2].slot_index,
-            str(pair[2].result_proposal_sha256),
-        ),
+    candidate_pairs = list(
+        zip(
+            allocation.slots,
+            geometric_admission_batch.decisions,
+            records,
+            strict=True,
+        )
     )
+    rank_inputs = [
+        (
+            float(record.scorer_evidence.terms.total_score)
+            if _record_score_rank_eligible(slot, decision, record)
+            else 0.0,
+            int(record.slot_index),
+            str(record.result_proposal_sha256),
+            1 if _record_score_rank_eligible(slot, decision, record) else 0,
+            1
+            if (
+                _record_score_rank_eligible(slot, decision, record)
+                and record.pose_validity_receipt is not None
+                and record.pose_validity_receipt.valid
+            )
+            else 0,
+        )
+        for slot, decision, record in candidate_pairs
+    ]
+    native_orders = _native_rank_orders(
+        np.asarray([row[0] for row in rank_inputs], dtype=np.float64),
+        np.asarray([row[1] for row in rank_inputs], dtype=np.int64),
+        [row[2] for row in rank_inputs],
+        np.asarray([row[3] for row in rank_inputs], dtype=np.uint8),
+        np.asarray([row[4] for row in rank_inputs], dtype=np.uint8),
+    )
+    if native_orders is not None:
+        score_rankable = tuple(
+            candidate_pairs[index] for index in native_orders[0]
+        )
+    else:
+        score_rankable = tuple(
+            sorted(
+                (
+                    (slot, decision, record)
+                    for slot, decision, record in candidate_pairs
+                    if _record_score_rank_eligible(slot, decision, record)
+                ),
+                key=lambda pair: (
+                    pair[2].scorer_evidence.terms.total_score,  # type: ignore[union-attr]
+                    pair[2].slot_index,
+                    str(pair[2].result_proposal_sha256),
+                ),
+            )
+        )
     rank_by_slot = {
         record.slot_index: rank
         for rank, (_, _, record) in enumerate(score_rankable, start=1)
