@@ -16,6 +16,7 @@ import hashlib
 import importlib
 import json
 import math
+import os
 from pathlib import Path
 import re
 from types import MappingProxyType
@@ -96,6 +97,34 @@ _EPSILON_BY_ELEMENT = MappingProxyType(
         "Fe": 0.15,
     }
 )
+_SCORING_SIDECHAIN_ENV_VARS = (
+    "BETELGEUZE_DISABLE_RUST_SCORING_SIDECHAIN",
+    "BETELGEUZE_DISABLE_RUST_SCORING",
+    "BETELGEUZE_DISABLE_RUST",
+)
+
+
+def _native_scoring_sidechain_function(name: str):
+    """Return an installed native scoring/sidechain kernel, or None."""
+    for env_name in _SCORING_SIDECHAIN_ENV_VARS:
+        value = os.environ.get(env_name)
+        if value is not None and value.strip().lower() in {
+            "1",
+            "true",
+            "yes",
+            "on",
+        }:
+            return None
+    try:
+        package = importlib.import_module("betelgeuze_engine_v2_native")
+    except Exception:
+        return None
+    module = getattr(package, "betelgeuze_engine_v2_native", package)
+    for candidate in (module, package):
+        function = getattr(candidate, name, None)
+        if callable(function):
+            return function
+    return None
 
 
 class ScorerV1Error(DockingAuthorityError):
@@ -1400,12 +1429,187 @@ class ChemistryPoseScorerV1:
                 )
         return value, count
 
+    def _native_scoring_cache(self) -> dict[str, object]:
+        cache = getattr(self, "_scoring_sidechain_native_cache", None)
+        if cache is not None:
+            return cache
+        import numpy as np
+
+        validity = self._validity
+        context = self._context
+        config = self._config
+        policy = validity.contact_policy
+        ligand_count = len(validity.ligand_elements)
+        receptor_count = len(validity.receptor_elements)
+        ligand_hydrophobic = np.zeros(ligand_count, dtype=np.uint8)
+        if self._ligand_hydrophobic:
+            ligand_hydrophobic[list(self._ligand_hydrophobic)] = 1
+        receptor_hydrophobic = np.zeros(receptor_count, dtype=np.uint8)
+        if self._receptor_hydrophobic:
+            receptor_hydrophobic[list(self._receptor_hydrophobic)] = 1
+        ligand_polar = np.zeros(ligand_count, dtype=np.uint8)
+        polar_indices = self._ligand_acceptors | self._ligand_donor_heavy
+        if polar_indices:
+            ligand_polar[list(polar_indices)] = 1
+        ligand_acceptors = np.zeros(ligand_count, dtype=np.uint8)
+        if self._ligand_acceptors:
+            ligand_acceptors[list(self._ligand_acceptors)] = 1
+        receptor_acceptors = np.zeros(receptor_count, dtype=np.uint8)
+        if context.receptor_acceptors:
+            receptor_acceptors[list(context.receptor_acceptors)] = 1
+        ligand_donor_of_hydrogen = np.full(ligand_count, -1, dtype=np.int32)
+        for donor, hydrogen in context.ligand_donors:
+            ligand_donor_of_hydrogen[int(hydrogen)] = int(donor)
+        receptor_donor_of_hydrogen = np.full(
+            receptor_count, -1, dtype=np.int32
+        )
+        for donor, hydrogen in context.receptor_donors:
+            receptor_donor_of_hydrogen[int(hydrogen)] = int(donor)
+        excluded = np.asarray(
+            sorted(
+                (int(first), int(second))
+                for first, second in validity.excluded_nonbonded_pairs
+            ),
+            dtype=np.int32,
+        ).reshape(-1, 2)
+        cache = {
+            "receptor_coordinates": np.ascontiguousarray(
+                validity.receptor_coordinates.detach().cpu().numpy(),
+                dtype=np.float64,
+            ),
+            "ligand_radii": np.asarray(
+                [float(policy.radius(element)) for element in validity.ligand_elements],
+                dtype=np.float64,
+            ),
+            "receptor_radii": np.asarray(
+                [
+                    float(policy.radius(element))
+                    for element in validity.receptor_elements
+                ],
+                dtype=np.float64,
+            ),
+            "ligand_epsilons": np.asarray(
+                [self._epsilon(value) for value in context.ligand_atom_types],
+                dtype=np.float64,
+            ),
+            "receptor_epsilons": np.asarray(
+                [self._epsilon(value) for value in context.receptor_atom_types],
+                dtype=np.float64,
+            ),
+            "ligand_charges": np.asarray(
+                context.ligand_partial_charges_e, dtype=np.float64
+            ),
+            "receptor_charges": np.asarray(
+                context.receptor_partial_charges_e, dtype=np.float64
+            ),
+            "ligand_hydrophobic": ligand_hydrophobic,
+            "receptor_hydrophobic": receptor_hydrophobic,
+            "ligand_polar": ligand_polar,
+            "ligand_acceptors": ligand_acceptors,
+            "receptor_acceptors": receptor_acceptors,
+            "ligand_donor_of_hydrogen": ligand_donor_of_hydrogen,
+            "receptor_donor_of_hydrogen": receptor_donor_of_hydrogen,
+            "excluded_pairs": np.ascontiguousarray(excluded, dtype=np.int32),
+            "pair_cutoff": float(config.pair_cutoff_angstrom),
+            "dielectric": float(config.electrostatic_dielectric),
+            "hbond_distance_max": float(config.hbond_distance_max_angstrom),
+            "polar_burial_distance": float(config.polar_burial_distance_angstrom),
+            "max_candidate_pairs": int(config.max_receptor_candidate_pairs),
+            "max_pair_checks": int(config.max_ligand_pair_checks),
+        }
+        self._scoring_sidechain_native_cache = cache
+        return cache
+
+    def _native_receptor_pair_terms(
+        self, pose: torch.Tensor
+    ) -> tuple[float, float, float, int, int, float, int, int, int] | None:
+        function = _native_scoring_sidechain_function(
+            "scoring_batch_receptor_terms"
+        )
+        if function is None:
+            return None
+        try:
+            import numpy as np
+
+            cache = self._native_scoring_cache()
+            pose_batch = np.ascontiguousarray(
+                pose.detach().cpu().numpy().astype(np.float64, copy=False)[
+                    None, :, :
+                ],
+                dtype=np.float64,
+            )
+            result = function(
+                pose_batch,
+                cache["receptor_coordinates"],
+                cache["ligand_radii"],
+                cache["receptor_radii"],
+                cache["ligand_epsilons"],
+                cache["receptor_epsilons"],
+                cache["ligand_charges"],
+                cache["receptor_charges"],
+                cache["ligand_hydrophobic"],
+                cache["receptor_hydrophobic"],
+                cache["ligand_polar"],
+                cache["ligand_acceptors"],
+                cache["receptor_acceptors"],
+                cache["ligand_donor_of_hydrogen"],
+                cache["receptor_donor_of_hydrogen"],
+                cache["pair_cutoff"],
+                cache["dielectric"],
+                cache["hbond_distance_max"],
+                cache["polar_burial_distance"],
+                cache["max_candidate_pairs"],
+            )
+            return (
+                float(np.asarray(result[0])[0]),
+                float(np.asarray(result[1])[0]),
+                float(np.asarray(result[2])[0]),
+                int(np.asarray(result[3])[0]),
+                int(np.asarray(result[4])[0]),
+                float(np.asarray(result[5])[0]),
+                int(np.asarray(result[6])[0]),
+                int(np.asarray(result[7])[0]),
+                int(np.asarray(result[8])[0]),
+            )
+        except Exception:
+            return None
+
+    def _native_ligand_internal_vdw(
+        self, pose: torch.Tensor
+    ) -> tuple[float, int] | None:
+        function = _native_scoring_sidechain_function(
+            "scoring_batch_ligand_internal_vdw"
+        )
+        if function is None:
+            return None
+        try:
+            import numpy as np
+
+            cache = self._native_scoring_cache()
+            pose_batch = np.ascontiguousarray(
+                pose.detach().cpu().numpy().astype(np.float64, copy=False)[
+                    None, :, :
+                ],
+                dtype=np.float64,
+            )
+            result = function(
+                pose_batch,
+                cache["ligand_radii"],
+                cache["ligand_epsilons"],
+                cache["excluded_pairs"],
+                cache["max_pair_checks"],
+            )
+            return float(np.asarray(result[0])[0]), int(np.asarray(result[1])[0])
+        except Exception:
+            return None
+
     def _score_terms_python(self, proposal: DockingProposal) -> ScorerV1Terms:
         self._assert_proposal(proposal)
         pose = proposal.coordinates.detach().to(dtype=torch.float64, device="cpu")
         receptor = self._validity.receptor_coordinates
         policy = self._validity.contact_policy
         config = self._config
+        native_pair_terms = self._native_receptor_pair_terms(pose)
         typed_vdw_raw = 0.0
         electro_raw = 0.0
         hydrophobic_raw = 0.0
@@ -1417,7 +1621,9 @@ class ChemistryPoseScorerV1:
         receptor_hydrophobic = self._receptor_hydrophobic
         ligand_polar = self._ligand_acceptors | self._ligand_donor_heavy
         pair_rows: dict[tuple[int, int], float] = {}
-        for ligand_index, coordinate in enumerate(pose):
+        for ligand_index, coordinate in (
+            [] if native_pair_terms is not None else enumerate(pose)
+        ):
             center = _cell_key(coordinate, config.pair_cutoff_angstrom)
             for x in range(center[0] - 1, center[0] + 2):
                 for y in range(center[1] - 1, center[1] + 2):
@@ -1520,7 +1726,27 @@ class ChemistryPoseScorerV1:
                     hbond_count += 1
                     polar_satisfied.add(ligand_index)
 
-        current_internal, ligand_pair_count = self._ligand_internal_vdw(pose)
+        if native_pair_terms is not None:
+            (
+                typed_vdw_raw,
+                electro_raw,
+                hydrophobic_raw,
+                hydrophobic_count,
+                candidate_count,
+                hbond_raw,
+                hbond_count,
+                buried_polar_count,
+                desolvation_count,
+            ) = native_pair_terms
+            desolvation_raw = float(desolvation_count)
+        else:
+            buried_polar_count = len(polar_buried)
+            desolvation_raw = float(len(polar_buried - polar_satisfied))
+        native_ligand_vdw = self._native_ligand_internal_vdw(pose)
+        if native_ligand_vdw is not None:
+            current_internal, ligand_pair_count = native_ligand_vdw
+        else:
+            current_internal, ligand_pair_count = self._ligand_internal_vdw(pose)
         strain_raw = max(0.0, current_internal - self._reference_internal_vdw)
         pose_dihedrals = (_dihedral_angle(pose, quad) for quad in self._rotor_quads)
         torsion_raw = math.fsum(
@@ -1547,7 +1773,6 @@ class ChemistryPoseScorerV1:
             ).item()
         )
         pocket_raw = (centroid_distance / self._authority.pocket.radius_angstrom) ** 2
-        desolvation_raw = float(len(polar_buried - polar_satisfied))
         terms = {
             "typed_vdw": config.typed_vdw_weight * typed_vdw_raw,
             "electrostatics": config.electrostatics_weight * electro_raw,
@@ -1570,7 +1795,7 @@ class ChemistryPoseScorerV1:
             ligand_pair_count=ligand_pair_count,
             hbond_count=hbond_count,
             hydrophobic_contact_count=hydrophobic_count,
-            buried_polar_count=len(polar_buried),
+            buried_polar_count=buried_polar_count,
             **terms,
         )
         self._assert_proposal(proposal)

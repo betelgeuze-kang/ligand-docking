@@ -7,6 +7,7 @@ import atexit
 import datetime as dt
 import fcntl
 import hashlib
+import importlib
 import json
 import math
 import os
@@ -16,6 +17,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -26,7 +28,15 @@ from betelgeuze_engine.product.selection_score_authority import (
     SelectionScoreAuthority,
     authority_from_summary_payload,
 )
-from betelgeuze_ai_md.contracts.serialization import parse_finite_json_float
+try:
+    from betelgeuze_ai_md.contracts.serialization import parse_finite_json_float
+except ImportError:  # optional contract dependency in standalone worktrees
+    def parse_finite_json_float(value: str) -> float:
+        """Parse a JSON float token and reject overflow to infinity."""
+        numeric = float(value)
+        if not math.isfinite(numeric):
+            raise ValueError(f"non-finite JSON number is forbidden: {value}")
+        return numeric
 from betelgeuze_engine.product.implementation_provenance import (
     build_implementation_source_manifest,
     validate_implementation_source_manifest,
@@ -49,6 +59,185 @@ try:
     from tools.update_closeout_latest import write_closeout as _write_closeout_latest
 except Exception:  # pragma: no cover
     _write_closeout_latest = None
+
+_RUST_HTVS_ENV_VARS = (
+    "BETELGEUZE_DISABLE_RUST_HTVS",
+    "BETELGEUZE_DISABLE_RUST_HTVS_PIPELINE",
+)
+
+
+def _native_htvs_function(name: str) -> Any | None:
+    """Return an installed native HTVS kernel, or None for Python fallback."""
+    for env_name in _RUST_HTVS_ENV_VARS:
+        value = os.environ.get(env_name)
+        if value is not None and value.strip().lower() in {"1", "true", "yes", "on"}:
+            return None
+    try:
+        native = importlib.import_module("betelgeuze_engine_v2_native")
+    except Exception:
+        return None
+    function = getattr(native, name, None)
+    return function if callable(function) else None
+
+
+def _htvs_filter_rank_aggregate_python(
+    scores: Sequence[float],
+    distances: Sequence[float],
+    valid_mask: Sequence[int],
+    *,
+    lower_better: bool,
+    top_k: int,
+) -> tuple[list[int], int, int, float, float, float, float, float]:
+    """Python reference for batch candidate filter/rank/top-k aggregation."""
+    score_values = np.asarray(scores, dtype=np.float64)
+    distance_values = np.asarray(distances, dtype=np.float64)
+    mask_values = np.asarray(valid_mask, dtype=np.uint8)
+    if (
+        score_values.ndim != 1
+        or distance_values.ndim != 1
+        or mask_values.ndim != 1
+        or score_values.size != distance_values.size
+        or score_values.size != mask_values.size
+    ):
+        raise ValueError("htvs filter/rank array lengths mismatch")
+    if not bool(np.isfinite(score_values).all()) or not bool(
+        np.isfinite(distance_values).all()
+    ):
+        raise ValueError("htvs scores and distances must be finite")
+    candidates = [
+        (float(score_values[index]), int(index))
+        for index in range(int(score_values.size))
+        if int(mask_values[index]) != 0
+    ]
+    candidates.sort(
+        key=lambda item: (
+            item[0] if lower_better else -item[0],
+            item[1],
+        )
+    )
+    filtered_count = len(candidates)
+    top_count = max(0, min(int(top_k), filtered_count))
+    top_distances = [
+        float(distance_values[index])
+        for _, index in candidates[:top_count]
+    ]
+    if top_distances:
+        mean_distance = float(sum(top_distances) / len(top_distances))
+        min_distance = float(min(top_distances))
+        max_distance = float(max(top_distances))
+    else:
+        mean_distance = float("nan")
+        min_distance = float("nan")
+        max_distance = float("nan")
+    if candidates:
+        first_score = float(candidates[0][0])
+        last_score = float(candidates[-1][0])
+        score_min, score_max = (
+            (first_score, last_score)
+            if lower_better
+            else (last_score, first_score)
+        )
+    else:
+        score_min = float("nan")
+        score_max = float("nan")
+    return (
+        [index for _, index in candidates],
+        int(filtered_count),
+        int(top_count),
+        mean_distance,
+        min_distance,
+        max_distance,
+        score_min,
+        score_max,
+    )
+
+
+def _htvs_filter_rank_aggregate(
+    scores: Sequence[float],
+    distances: Sequence[float],
+    valid_mask: Sequence[int],
+    *,
+    lower_better: bool,
+    top_k: int,
+) -> tuple[list[int], int, int, float, float, float, float, float]:
+    native = _native_htvs_function("htvs_filter_rank_aggregate")
+    if native is not None:
+        try:
+            score_values = np.ascontiguousarray(scores, dtype=np.float64)
+            distance_values = np.ascontiguousarray(
+                distances, dtype=np.float64
+            )
+            mask_values = np.ascontiguousarray(valid_mask, dtype=np.uint8)
+            result = native(
+                score_values,
+                distance_values,
+                mask_values,
+                bool(lower_better),
+                int(top_k),
+            )
+            return (
+                [int(value) for value in np.asarray(result[0]).tolist()],
+                int(result[1]),
+                int(result[2]),
+                float(result[3]),
+                float(result[4]),
+                float(result[5]),
+                float(result[6]),
+                float(result[7]),
+            )
+        except Exception:
+            pass
+    return _htvs_filter_rank_aggregate_python(
+        scores,
+        distances,
+        valid_mask,
+        lower_better=lower_better,
+        top_k=top_k,
+    )
+
+
+def _gate_distance_topk_native(
+    frame: pd.DataFrame,
+    score_col: str,
+    *,
+    lower_better: bool,
+    top_k: int,
+) -> tuple[int, float, float, float] | None:
+    native = _native_htvs_function("htvs_filter_rank_aggregate")
+    if native is None:
+        return None
+    try:
+        scores = pd.to_numeric(frame[score_col], errors="coerce").to_numpy(
+            dtype=np.float64
+        )
+        distances = pd.to_numeric(
+            frame["mean_min_distance_A"], errors="coerce"
+        ).to_numpy(dtype=np.float64)
+        if scores.size == 0 or not bool(np.isfinite(scores).all()):
+            return None
+        if not bool(np.isfinite(distances).all()):
+            return None
+        if int(np.unique(scores).size) != int(scores.size):
+            return None
+        mask = np.ones(scores.size, dtype=np.uint8)
+        result = native(
+            scores,
+            distances,
+            mask,
+            bool(lower_better),
+            int(top_k),
+        )
+        top_count = int(result[2])
+        if top_count <= 0:
+            return None
+        return (
+            top_count,
+            float(result[3]),
+            float(result[4]),
+            float(result[5]),
+        )
+    except Exception:
+        return None
 
 
 class _ExplicitArgumentParser(argparse.ArgumentParser):
@@ -3772,27 +3961,49 @@ def run_pipeline(args: argparse.Namespace) -> Dict[str, Any]:
                                     )
                                 for warn in [str(x) for x in override_stats.get("warnings", []) if str(x).strip()]:
                                     gate_summary["warnings"].append(warn)
-                            if score_col_for_sort and (score_col_for_sort in u.columns):
-                                u["_score_sort"] = pd.to_numeric(u[score_col_for_sort], errors="coerce")
-                                u = u.sort_values("_score_sort", ascending=lower_better_rank, na_position="last").reset_index(drop=True)
-                            dist = pd.to_numeric(u["mean_min_distance_A"], errors="coerce")
-                            if gate_distance_source == "eval_unique_topk":
-                                d_topk = int(min(gate_distance_topk, len(u)))
-                                if d_topk > 0:
-                                    gate_mean_d_candidate = float(pd.to_numeric(u.head(d_topk)["mean_min_distance_A"], errors="coerce").mean())
-                                    gate_mean_d_source = (
-                                        "eval_unique_topk+gate_distance_override"
-                                        if int(gate_summary.get("mean_min_distance_A_override_applied_count", 0) or 0) > 0
-                                        else "eval_unique_topk"
-                                    )
-                                    gate_mean_d_topk = int(d_topk)
-                            else:
-                                gate_mean_d_candidate = float(dist.mean())
-                                gate_mean_d_source = (
-                                    "eval_unique_mean+gate_distance_override"
-                                    if int(gate_summary.get("mean_min_distance_A_override_applied_count", 0) or 0) > 0
-                                    else "eval_unique_mean"
+                            native_topk = None
+                            if (
+                                gate_distance_source == "eval_unique_topk"
+                                and score_col_for_sort
+                                and (score_col_for_sort in u.columns)
+                            ):
+                                native_topk = _gate_distance_topk_native(
+                                    u,
+                                    score_col_for_sort,
+                                    lower_better=lower_better_rank,
+                                    top_k=gate_distance_topk,
                                 )
+                            if native_topk is not None:
+                                top_count, mean_d, _min_d, _max_d = native_topk
+                                gate_mean_d_candidate = float(mean_d)
+                                gate_mean_d_source = (
+                                    "eval_unique_topk+gate_distance_override"
+                                    if int(gate_summary.get("mean_min_distance_A_override_applied_count", 0) or 0) > 0
+                                    else "eval_unique_topk"
+                                )
+                                gate_mean_d_topk = int(top_count)
+                            else:
+                                if score_col_for_sort and (score_col_for_sort in u.columns):
+                                    u["_score_sort"] = pd.to_numeric(u[score_col_for_sort], errors="coerce")
+                                    u = u.sort_values("_score_sort", ascending=lower_better_rank, na_position="last").reset_index(drop=True)
+                                dist = pd.to_numeric(u["mean_min_distance_A"], errors="coerce")
+                                if gate_distance_source == "eval_unique_topk":
+                                    d_topk = int(min(gate_distance_topk, len(u)))
+                                    if d_topk > 0:
+                                        gate_mean_d_candidate = float(pd.to_numeric(u.head(d_topk)["mean_min_distance_A"], errors="coerce").mean())
+                                        gate_mean_d_source = (
+                                            "eval_unique_topk+gate_distance_override"
+                                            if int(gate_summary.get("mean_min_distance_A_override_applied_count", 0) or 0) > 0
+                                            else "eval_unique_topk"
+                                        )
+                                        gate_mean_d_topk = int(d_topk)
+                                else:
+                                    gate_mean_d_candidate = float(dist.mean())
+                                    gate_mean_d_source = (
+                                        "eval_unique_mean+gate_distance_override"
+                                        if int(gate_summary.get("mean_min_distance_A_override_applied_count", 0) or 0) > 0
+                                        else "eval_unique_mean"
+                                    )
                         else:
                             gate_summary["warnings"].append(
                                 "gate_mean_min_distance_source requested unique distance, but unique_csv lacks mean_min_distance_A"

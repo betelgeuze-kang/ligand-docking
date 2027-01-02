@@ -14,10 +14,10 @@ The bytes were taken from commit
 `a0c06c20cd182741258d73b4218214bbdd4928e4`, tree
 `0acd4a1b16d0f3cd3c2ce584a833235982ba4a7e`. `manifest.json` binds every
 original Engine V2 Python file, the original public redocking runner, and the
-four additional configuration files consumed by the verifier. The five source
-files that are changing in the P0/P1 branch are retained verbatim as `.py.txt`
-data. The remaining files are shared with the checkout only while their exact
-size and SHA-256 still match the original manifest; any drift or absence fails.
+four additional configuration files consumed by the verifier. Source files that changed after the snapshot commit (P0/P1 and Step 13
+work) are retained verbatim as `.py.txt` data. The remaining files are shared
+with the checkout only while their exact size and SHA-256 still match the
+original manifest; any drift or absence fails.
 
 The verifier authenticates the manifest against its independently fixed raw
 SHA-256, then checks all 192 file payloads before checking the original protocol.

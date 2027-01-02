@@ -5063,6 +5063,159 @@ def _stereoisomer_sort_key(item: Mapping[str, Any]) -> tuple[int, float, int, st
     )
 
 
+_APP_PIPELINE_ENV_VARS = (
+    "BETELGEUZE_DISABLE_RUST_APP_PIPELINE",
+    "BETELGEUZE_DISABLE_RUST_APP",
+    "BETELGEUZE_DISABLE_RUST",
+)
+
+
+def _rust_app_pipeline_module(*function_names: str) -> Any | None:
+    for env_name in _APP_PIPELINE_ENV_VARS:
+        value = str(os.environ.get(env_name, "")).strip().lower()
+        if value in {"1", "true", "yes", "on"}:
+            return None
+    try:
+        package = importlib.import_module("betelgeuze_engine_v2_native")
+    except Exception:
+        return None
+    module = getattr(package, "betelgeuze_engine_v2_native", package)
+    for candidate in (module, package):
+        if all(
+            callable(getattr(candidate, name, None))
+            for name in function_names
+        ):
+            return candidate
+    return None
+
+
+def _sort_poses_native(
+    items: list[dict[str, Any]],
+    *,
+    score_key: str | None = None,
+    stereoisomer: bool = False,
+) -> None:
+    if len(items) < 2:
+        return
+    native = _rust_app_pipeline_module(
+        "app_rank_stereoisomer"
+        if stereoisomer
+        else "app_rank_evaluated"
+    )
+    if native is not None:
+        try:
+            valid_flags = np.asarray(
+                [
+                    1
+                    if (
+                        isinstance(item.get("validity"), Mapping)
+                        and item.get("validity", {}).get("valid") is True
+                    )
+                    else 0
+                    for item in items
+                ],
+                dtype=np.uint8,
+            )
+            candidate_ids = [
+                str(item.get("candidate_id", "")) for item in items
+            ]
+            if stereoisomer:
+                ranking_scores = np.asarray(
+                    [_pose_ranking_score(item) for item in items],
+                    dtype=np.float64,
+                )
+                isomer_indices = np.asarray(
+                    [int(item.get("isomer_index", 0)) for item in items],
+                    dtype=np.int64,
+                )
+                order = native.app_rank_stereoisomer(
+                    valid_flags,
+                    ranking_scores,
+                    isomer_indices,
+                    candidate_ids,
+                )
+            else:
+                key = "score" if score_key is None else score_key
+                scores = np.asarray(
+                    [float(item.get(key, float("inf"))) for item in items],
+                    dtype=np.float64,
+                )
+                if bool(np.isnan(scores).any()):
+                    raise ValueError("NaN score")
+                order = native.app_rank_evaluated(
+                    valid_flags, scores, candidate_ids
+                )
+            order_list = [int(value) for value in np.asarray(order).tolist()]
+            if sorted(order_list) != list(range(len(items))):
+                raise ValueError("rank permutation invalid")
+            items[:] = [items[index] for index in order_list]
+            return
+        except Exception:
+            pass
+    if stereoisomer:
+        items.sort(key=_stereoisomer_sort_key)
+    elif score_key is None:
+        items.sort(key=_evaluated_sort_key)
+    else:
+        items.sort(
+            key=lambda item: (
+                0
+                if (
+                    isinstance(item.get("validity"), Mapping)
+                    and item.get("validity", {}).get("valid") is True
+                )
+                else 1,
+                float(item.get(score_key, float("inf"))),
+                str(item.get("candidate_id", "")),
+            )
+        )
+
+
+def _native_dedup_rmsd_filter(
+    heavy_coordinates: Any,
+    threshold: float,
+    max_count: int,
+) -> list[int] | None:
+    native = _rust_app_pipeline_module(
+        "app_pairwise_rmsd_centroid_filter"
+    )
+    if native is None:
+        return None
+    try:
+        result = native.app_pairwise_rmsd_centroid_filter(
+            np.asarray(heavy_coordinates, dtype=np.float64),
+            float(threshold),
+            float("inf"),
+            int(max_count),
+        )
+        return [int(value) for value in np.asarray(result).tolist()]
+    except Exception:
+        return None
+
+
+def _combined_rescore_scores(
+    items: Sequence[Mapping[str, Any]],
+    delta_scores: Any,
+) -> np.ndarray | None:
+    native = _rust_app_pipeline_module("app_combine_scores")
+    if native is None:
+        return None
+    try:
+        base_scores = np.asarray(
+            [float(item["score"]) for item in items],
+            dtype=np.float64,
+        )
+        deltas = np.asarray(delta_scores, dtype=np.float64)
+        if deltas.shape != base_scores.shape:
+            return None
+        return np.asarray(
+            native.app_combine_scores(base_scores, deltas),
+            dtype=np.float64,
+        )
+    except Exception:
+        return None
+
+
 def _write_top_poses_sdf(
     path: Path,
     ligand: AllAtomSystem,
@@ -6064,7 +6217,7 @@ def _run_stereoisomer_docking_pipeline(
             }
             iso_poses.append(merged_pose)
             all_candidates.append(merged_pose)
-        iso_poses.sort(key=_stereoisomer_sort_key)
+        _sort_poses_native(iso_poses, stereoisomer=True)
         isomer_runs.append(
             {
                 "isomer_index": iso_idx,
@@ -6096,7 +6249,7 @@ def _run_stereoisomer_docking_pipeline(
             error_code=first_error_code,
         )
 
-    all_candidates.sort(key=_stereoisomer_sort_key)
+    _sort_poses_native(all_candidates, stereoisomer=True)
     succeeded_runs = [r for r in isomer_runs if r["status"] == "ok" and r["poses"]]
     if top_k >= len(succeeded_runs):
         # Guarantee each succeeded stereoisomer's best pose is represented in
@@ -6114,7 +6267,7 @@ def _run_stereoisomer_docking_pipeline(
             if cid not in selected_ids:
                 selected.append(pose)
                 selected_ids.add(cid)
-        selected.sort(key=_stereoisomer_sort_key)
+        _sort_poses_native(selected, stereoisomer=True)
     else:
         selected = all_candidates[: min(top_k, len(all_candidates))]
 
@@ -8106,31 +8259,59 @@ def run_docking_pipeline(
                     i for i, h in enumerate(nested_topology.heavy_mask) if h
                 ]
                 deduped: list[dict[str, Any]] = []
-                for p in all_rust_poses:
-                    if len(deduped) >= int(ils_n_polish):
-                        break
-                    c_h = np.asarray(p["coordinates"], dtype=np.float64)[heavy_idx_arr]
-                    if all(
-                        float(
-                            np.sqrt(
-                                np.mean(
-                                    np.sum(
-                                        (
-                                            c_h
-                                            - np.asarray(
-                                                d["coordinates"], dtype=np.float64
-                                            )[heavy_idx_arr]
+                selected_indices: list[int] | None = None
+                try:
+                    heavy_coords = np.asarray(
+                        [
+                            np.asarray(
+                                p["coordinates"], dtype=np.float64
+                            )[heavy_idx_arr]
+                            for p in all_rust_poses
+                        ],
+                        dtype=np.float64,
+                    )
+                    selected_indices = _native_dedup_rmsd_filter(
+                        heavy_coords,
+                        0.75,
+                        int(ils_n_polish),
+                    )
+                except Exception:
+                    selected_indices = None
+                if selected_indices is not None:
+                    deduped = [
+                        all_rust_poses[index]
+                        for index in selected_indices
+                        if 0 <= index < len(all_rust_poses)
+                    ]
+                else:
+                    for p in all_rust_poses:
+                        if len(deduped) >= int(ils_n_polish):
+                            break
+                        c_h = np.asarray(
+                            p["coordinates"], dtype=np.float64
+                        )[heavy_idx_arr]
+                        if all(
+                            float(
+                                np.sqrt(
+                                    np.mean(
+                                        np.sum(
+                                            (
+                                                c_h
+                                                - np.asarray(
+                                                    d["coordinates"],
+                                                    dtype=np.float64,
+                                                )[heavy_idx_arr]
+                                            )
+                                            ** 2,
+                                            axis=1,
                                         )
-                                        ** 2,
-                                        axis=1,
                                     )
                                 )
                             )
-                        )
-                        >= 0.75
-                        for d in deduped
-                    ):
-                        deduped.append(p)
+                            >= 0.75
+                            for d in deduped
+                        ):
+                            deduped.append(p)
                 selected_rust_poses = deduped or all_rust_poses[: int(ils_n_polish)]
             else:
                 selected_rust_poses = all_rust_poses[: int(ils_n_polish)]
@@ -8322,6 +8503,11 @@ def run_docking_pipeline(
                     if r2_model is not None
                     else None
                 )
+                combined_scores = (
+                    _combined_rescore_scores(evaluated, delta_scores)
+                    if delta_scores is not None
+                    else None
+                )
                 for index, item in enumerate(evaluated):
                     raw = raw_feature_dicts[index]
                     item["rescorer_r2_features"] = [
@@ -8335,22 +8521,21 @@ def run_docking_pipeline(
                     )
                     if delta_scores is not None:
                         item["rescore_delta"] = float(delta_scores[index])
-                        item["rescore_score"] = float(
-                            item["score"] + delta_scores[index]
-                        )
+                        if combined_scores is not None:
+                            item["rescore_score"] = float(
+                                combined_scores[index]
+                            )
+                        else:
+                            item["rescore_score"] = float(
+                                item["score"] + delta_scores[index]
+                            )
                 timings["rescorer_r2"] = time.perf_counter() - phase
                 if delta_scores is not None:
-                    evaluated.sort(
-                        key=lambda item: (
-                            0
-                            if item.get("validity", {}).get("valid") is True
-                            else 1,
-                            float(item.get("rescore_score", float("inf"))),
-                            str(item.get("candidate_id", "")),
-                        )
+                    _sort_poses_native(
+                        evaluated, score_key="rescore_score"
                     )
                 else:
-                    evaluated.sort(key=_evaluated_sort_key)
+                    _sort_poses_native(evaluated)
                 rescorer_r2_summary = {
                     "enabled": True,
                     "model_applied": r2_model is not None,
@@ -8411,18 +8596,8 @@ def run_docking_pipeline(
                                 )
                             item["rescorer_r3_delta"] = float(r3_delta)
                             item["rescorer_r3_score"] = anchor_score + float(r3_delta)
-                        evaluated.sort(
-                            key=lambda item: (
-                                0
-                                if item.get("validity", {}).get("valid") is True
-                                else 1,
-                                float(
-                                    item.get(
-                                        "rescorer_r3_score", float("inf")
-                                    )
-                                ),
-                                str(item.get("candidate_id", "")),
-                            )
+                        _sort_poses_native(
+                            evaluated, score_key="rescorer_r3_score"
                         )
                     timings["rescorer_r3_context"] = phase_ctx - phase_r3
                     timings["rescorer_r3_extract"] = phase_extract - phase_ctx
@@ -8454,7 +8629,7 @@ def run_docking_pipeline(
             else:
                 rescorer_r2_summary = {"enabled": False}
                 rescorer_r3_summary = {"enabled": False}
-                evaluated.sort(key=_evaluated_sort_key)
+                _sort_poses_native(evaluated)
             all_evaluated_count = len(evaluated)
             baseline_selection_started = time.perf_counter()
             evaluated_top = evaluated[: min(top_k, len(evaluated))]
@@ -10147,7 +10322,7 @@ def run_docking_pipeline(
             )
         timings["evaluate"] = time.perf_counter() - phase
 
-        evaluated.sort(key=_evaluated_sort_key)
+        _sort_poses_native(evaluated)
         trace_all_evaluated = list(evaluated) if trace_state is not None else None
         evaluated = evaluated[: min(top_k, len(evaluated))]
         ranking: list[dict[str, Any]] = []
@@ -10731,6 +10906,11 @@ def _finalize_hip_ils_batch_case(
         delta_scores = (
             r2_model.predict(feature_matrix) if r2_model is not None else None
         )
+        combined_scores = (
+            _combined_rescore_scores(evaluated, delta_scores)
+            if delta_scores is not None
+            else None
+        )
         for index, item in enumerate(evaluated):
             raw = raw_feature_dicts[index]
             item["rescorer_r2_features"] = [
@@ -10744,22 +10924,19 @@ def _finalize_hip_ils_batch_case(
             )
             if delta_scores is not None:
                 item["rescore_delta"] = float(delta_scores[index])
-                item["rescore_score"] = float(
-                    item["score"] + delta_scores[index]
-                )
+                if combined_scores is not None:
+                    item["rescore_score"] = float(combined_scores[index])
+                else:
+                    item["rescore_score"] = float(
+                        item["score"] + delta_scores[index]
+                    )
         timings["rescorer_r2"] = time.perf_counter() - phase
         if delta_scores is not None:
-            evaluated.sort(
-                key=lambda item: (
-                    0
-                    if item.get("validity", {}).get("valid") is True
-                    else 1,
-                    float(item.get("rescore_score", float("inf"))),
-                    str(item.get("candidate_id", "")),
-                )
+            _sort_poses_native(
+                evaluated, score_key="rescore_score"
             )
         else:
-            evaluated.sort(key=_evaluated_sort_key)
+            _sort_poses_native(evaluated)
         rescorer_r2_summary = {
             "enabled": True,
             "model_applied": r2_model is not None,
@@ -10822,18 +10999,8 @@ def _finalize_hip_ils_batch_case(
                     item["rescorer_r3_score"] = float(
                         anchor_score + float(r3_delta)
                     )
-                evaluated.sort(
-                    key=lambda item: (
-                        0
-                        if item.get("validity", {}).get("valid") is True
-                        else 1,
-                        float(
-                            item.get(
-                                "rescorer_r3_score", float("inf")
-                            )
-                        ),
-                        str(item.get("candidate_id", "")),
-                    )
+                _sort_poses_native(
+                    evaluated, score_key="rescorer_r3_score"
                 )
             phase_infer = time.perf_counter()
             timings["rescorer_r3_context"] = phase_ctx - phase_r3
@@ -10864,7 +11031,7 @@ def _finalize_hip_ils_batch_case(
                 },
             }
     else:
-        evaluated.sort(key=_evaluated_sort_key)
+        _sort_poses_native(evaluated)
     all_evaluated_count = len(evaluated)
     evaluated_top = evaluated[: min(top_k, len(evaluated))]
     if resolved_rescorer_model == "r4":

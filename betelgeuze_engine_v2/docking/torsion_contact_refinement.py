@@ -14,8 +14,11 @@ from dataclasses import dataclass, field
 import hashlib
 import json
 import math
+import os
+
+import numpy as np
 from types import MappingProxyType
-from typing import Mapping, cast
+from typing import Mapping, Sequence, cast
 
 import torch
 
@@ -88,6 +91,28 @@ INTERACTION_AWARE_TORSION_CLEARANCE_RECEIPT_V8_SCHEMA_ID = (
 
 class TorsionContactRefinementError(ClashReliefRefinementError):
     """The bounded torsion-contact evidence contract failed closed."""
+
+
+_TORSION_NATIVE_TOGGLE_ENVS = (
+    "BETELGEUZE_DISABLE_RUST_TORSION_CONTACT",
+    "BETELGEUZE_DISABLE_RUST_TORSION_CONTACT_REFINEMENT",
+)
+
+
+def _native_torsion_function(name: str):
+    """Return an installed native torsion-contact kernel, or None for fallback."""
+    for env_name in _TORSION_NATIVE_TOGGLE_ENVS:
+        value = os.environ.get(env_name)
+        if value is not None and value.strip().lower() in {"1", "true", "yes", "on"}:
+            return None
+    try:
+        import importlib
+
+        native = importlib.import_module("betelgeuze_engine_v2_native")
+    except Exception:
+        return None
+    function = getattr(native, name, None)
+    return function if callable(function) else None
 
 
 def _canonical_bytes(value: object) -> bytes:
@@ -582,6 +607,40 @@ def _receptor_clearance_statistics(
     ):
         raise TorsionContactRefinementError(
             "torsion-clearance receptor geometry is invalid"
+        )
+    native = _native_torsion_function("p0_torsion_receptor_clearance")
+    if native is not None:
+        raw = native(
+            ligand.detach().cpu().numpy().astype("float64", copy=False),
+            ligand_radius.detach().cpu().numpy().astype("float64", copy=False),
+            receptor.detach().cpu().numpy().astype("float64", copy=False),
+            receptor_radius.detach().cpu().numpy().astype("float64", copy=False),
+            tuple(int(index) for index in receptor_atom_indices),
+        )
+        return _ReceptorClearanceStatistics(
+            minimum_distance_angstrom=float(raw["minimum_distance_angstrom"]),
+            minimum_distance_ligand_atom_index=int(
+                raw["minimum_distance_ligand_atom_index"]
+            ),
+            minimum_distance_receptor_atom_index=int(
+                raw["minimum_distance_receptor_atom_index"]
+            ),
+            minimum_vdw_surface_gap_angstrom=float(
+                raw["minimum_vdw_surface_gap_angstrom"]
+            ),
+            minimum_vdw_surface_gap_ligand_atom_index=int(
+                raw["minimum_vdw_surface_gap_ligand_atom_index"]
+            ),
+            minimum_vdw_surface_gap_receptor_atom_index=int(
+                raw["minimum_vdw_surface_gap_receptor_atom_index"]
+            ),
+            minimum_vdw_ratio=float(raw["minimum_vdw_ratio"]),
+            minimum_vdw_ratio_ligand_atom_index=int(
+                raw["minimum_vdw_ratio_ligand_atom_index"]
+            ),
+            minimum_vdw_ratio_receptor_atom_index=int(
+                raw["minimum_vdw_ratio_receptor_atom_index"]
+            ),
         )
     minimum_distance: tuple[float, int, int] | None = None
     minimum_gap: tuple[float, int, int] | None = None
@@ -1429,6 +1488,21 @@ class InteractionAwareTorsionContactEnsembleRefinerV7:
         )
 
     def _receptor_penalty_by_atom(self, coordinates: torch.Tensor) -> torch.Tensor:
+        native = _native_torsion_function("p0_torsion_receptor_penalty_by_atom")
+        if native is not None:
+            raw = native(
+                coordinates.detach().cpu().numpy().astype("float64", copy=False),
+                self._ligand_radii.detach().cpu().numpy().astype("float64", copy=False),
+                self._receptor_coordinates.detach().cpu().numpy().astype(
+                    "float64", copy=False
+                ),
+                self._receptor_radii.detach().cpu().numpy().astype(
+                    "float64", copy=False
+                ),
+                float(self._config.epsilon_angstrom),
+                float(self._config.receptor_overlap_scale),
+            )
+            return torch.from_numpy(raw)
         per_atom = torch.zeros(len(coordinates), dtype=torch.float64)
         for start in range(0, len(self._receptor_coordinates), 4096):
             stop = min(start + 4096, len(self._receptor_coordinates))
@@ -1448,6 +1522,21 @@ class InteractionAwareTorsionContactEnsembleRefinerV7:
     def _internal_pair_penalties(self, coordinates: torch.Tensor) -> torch.Tensor:
         if not len(self._internal_first):
             return torch.zeros(0, dtype=torch.float64)
+        native = _native_torsion_function("p0_torsion_internal_pair_penalties")
+        if native is not None:
+            raw = native(
+                coordinates.detach().cpu().numpy().astype("float64", copy=False),
+                self._internal_first.detach().cpu().numpy().astype(
+                    "int64", copy=False
+                ),
+                self._internal_second.detach().cpu().numpy().astype(
+                    "int64", copy=False
+                ),
+                self._ligand_radii.detach().cpu().numpy().astype("float64", copy=False),
+                float(self._config.epsilon_angstrom),
+                float(self._config.internal_overlap_scale),
+            )
+            return torch.from_numpy(raw)
         delta = coordinates[self._internal_first] - coordinates[self._internal_second]
         distance = torch.linalg.vector_norm(delta, dim=-1).clamp_min(
             self._config.epsilon_angstrom
@@ -1508,6 +1597,16 @@ class InteractionAwareTorsionContactEnsembleRefinerV7:
             )
         axis = axis / norm
         indices = self._descendant_index_tensors[rotor]
+        native = _native_torsion_function("p0_torsion_rotated_subtree")
+        if native is not None:
+            raw = native(
+                coordinates.detach().cpu().numpy().astype("float64", copy=False),
+                int(parent),
+                int(rotor),
+                indices.detach().cpu().numpy().astype("int64", copy=False),
+                float(delta_radians),
+            )
+            return torch.from_numpy(raw)
         vectors = coordinates[indices] - origin
         cosine = math.cos(delta_radians)
         sine = math.sin(delta_radians)
@@ -2136,6 +2235,374 @@ class InteractionAwareTorsionContactEnsembleRefinerV7:
             final_penalty_binary64_hex=final_combined.hex(),
         )
         return refined
+
+
+    def _batch_config_arrays(self) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        v6 = self._v6
+        v2 = v6._v2._config
+        v3 = v6._v3._config
+        clearance = v6._clearance_v3._config
+        v7 = self._config
+        v2_params = np.asarray(
+            [
+                v2.overlap_scale,
+                v2.maximum_step_angstrom,
+                v2.minimum_step_angstrom,
+                v2.maximum_total_translation_angstrom,
+                v2.maximum_backtracking_evaluations,
+                v2.penalty_tolerance,
+                v2.epsilon_angstrom,
+            ],
+            dtype=np.float64,
+        )
+        v3_params = np.asarray(
+            [
+                v3.overlap_scale,
+                v3.maximum_step_angstrom,
+                v3.minimum_step_angstrom,
+                v3.maximum_total_translation_angstrom,
+                v3.maximum_rotation_step_radians,
+                v3.minimum_rotation_step_radians,
+                v3.maximum_total_rotation_radians,
+                v3.maximum_rotation_steps,
+                v3.minimum_rotation_relative_penalty_reduction,
+                v3.maximum_centroid_offset_angstrom,
+                v3.maximum_backtracking_evaluations,
+                v3.penalty_tolerance,
+                v3.epsilon_angstrom,
+            ],
+            dtype=np.float64,
+        )
+        clearance_params = np.asarray(
+            [
+                clearance.overlap_scale,
+                clearance.maximum_step_angstrom,
+                clearance.minimum_step_angstrom,
+                clearance.maximum_total_translation_angstrom,
+                clearance.maximum_rotation_step_radians,
+                clearance.minimum_rotation_step_radians,
+                clearance.maximum_total_rotation_radians,
+                clearance.maximum_rotation_steps,
+                clearance.minimum_rotation_relative_penalty_reduction,
+                clearance.maximum_centroid_offset_angstrom,
+                clearance.maximum_backtracking_evaluations,
+                clearance.penalty_tolerance,
+                clearance.epsilon_angstrom,
+            ],
+            dtype=np.float64,
+        )
+        v7_params = np.asarray(
+            [
+                v7.receptor_overlap_scale,
+                v7.internal_overlap_scale,
+                v7.internal_overlap_weight,
+                v7.maximum_baseline_v6_steps,
+                v7.maximum_torsions_evaluated,
+                v7.maximum_torsion_steps,
+                v7.maximum_backtracking_evaluations,
+                v7.maximum_torsion_step_radians,
+                v7.minimum_torsion_step_radians,
+                v7.maximum_total_torsion_path_radians,
+                v7.maximum_centroid_offset_angstrom,
+                v7.minimum_selected_final_receptor_penalty,
+                v7.maximum_selected_final_receptor_penalty,
+                v7.penalty_tolerance,
+                v7.epsilon_angstrom,
+            ],
+            dtype=np.float64,
+        )
+        return v2_params, v3_params, clearance_params, v7_params
+
+    def _batch_supported(self, proposals: tuple[DockingProposal, ...], max_steps: int) -> bool:
+        if not proposals or self._development_observer is not None:
+            return False
+        if self._source_paired_torsion_rescue_profile:
+            return False
+        if type(max_steps) is not int or not 1 <= max_steps <= 10_000:
+            return False
+        fingerprints = [proposal.fingerprint_sha256 for proposal in proposals]
+        if len(fingerprints) != len(set(fingerprints)):
+            return False
+        if any(fingerprint in self._receipts for fingerprint in fingerprints):
+            return False
+        for proposal in proposals:
+            try:
+                proposal.assert_integrity()
+            except Exception:
+                return False
+            if proposal.search_space_fingerprint_sha256 != (
+                self._search_space.fingerprint_sha256
+            ):
+                return False
+        return True
+
+    def refine_batch(
+        self,
+        proposals: Sequence[DockingProposal],
+        *,
+        max_steps: int,
+    ) -> tuple[DockingProposal, ...]:
+        """Refine multiple proposals in one native batch call when available.
+
+        The native path performs the complete V6/V7 external loops in a single
+        Rust/Rayon call.  Missing native functions, unsupported profiles, or
+        the environment toggle fall back losslessly to the Python loops.
+        """
+        ordered = tuple(proposals)
+        if not ordered:
+            return ()
+        native = _native_torsion_function("p0_torsion_contact_batch_refine")
+        if native is None or not self._batch_supported(ordered, max_steps):
+            return tuple(
+                self.refine(proposal, max_steps=max_steps)
+                for proposal in ordered
+            )
+        coordinates_np = np.ascontiguousarray(
+            np.stack(
+                [
+                    proposal.coordinates.to(dtype=torch.float64, device="cpu")
+                    .detach()
+                    .cpu()
+                    .numpy()
+                    for proposal in ordered
+                ]
+            ),
+            dtype=np.float64,
+        )
+        angles_np = np.ascontiguousarray(
+            np.stack(
+                [
+                    proposal.torsion_angles.to(dtype=torch.float64, device="cpu")
+                    .detach()
+                    .cpu()
+                    .numpy()
+                    for proposal in ordered
+                ]
+            ),
+            dtype=np.float64,
+        )
+        rotor_indices = list(self._rotor_indices)
+        descendants = [
+            [int(index) for index in self._descendants[rotor]]
+            for rotor in rotor_indices
+        ]
+        cross_pairs = [
+            [int(index) for index in self._cross_internal_pair_indices[rotor]]
+            for rotor in rotor_indices
+        ]
+        v3_mask = np.asarray(
+            [proposal.proposal_index in self._v3_proposal_index_set for proposal in ordered],
+            dtype=np.uint8,
+        )
+        torsion_eligible_mask = np.asarray(
+            [
+                proposal.proposal_index in self._torsion_eligible_proposal_index_set
+                for proposal in ordered
+            ],
+            dtype=np.uint8,
+        )
+        v2_params, v3_params, clearance_params, v7_params = self._batch_config_arrays()
+        raw = native(
+            coordinates_np,
+            angles_np,
+            np.ascontiguousarray(self._ligand_radii.detach().cpu().numpy(), dtype=np.float64),
+            np.ascontiguousarray(
+                self._internal_first.detach().cpu().numpy(), dtype=np.int64
+            ),
+            np.ascontiguousarray(
+                self._internal_second.detach().cpu().numpy(), dtype=np.int64
+            ),
+            np.ascontiguousarray(
+                self._receptor_coordinates.detach().cpu().numpy(), dtype=np.float64
+            ),
+            np.ascontiguousarray(
+                self._receptor_radii.detach().cpu().numpy(), dtype=np.float64
+            ),
+            np.ascontiguousarray(
+                self._search_space.parent.detach().cpu().numpy(), dtype=np.int64
+            ),
+            np.asarray(rotor_indices, dtype=np.int64),
+            descendants,
+            cross_pairs,
+            v3_mask,
+            torsion_eligible_mask,
+            np.ascontiguousarray(
+                self._authority.pocket.center.to(dtype=torch.float64).cpu().numpy(),
+                dtype=np.float64,
+            ),
+            float(self._authority.pocket.radius_angstrom),
+            int(max_steps),
+            v2_params,
+            v3_params,
+            clearance_params,
+            v7_params,
+        )
+        final_coordinates = np.asarray(raw["final_coordinates"], dtype=np.float64)
+        baseline_coordinates = np.asarray(raw["baseline_coordinates"], dtype=np.float64)
+        optimized_coordinates = np.asarray(raw["optimized_coordinates"], dtype=np.float64)
+        final_angles = np.asarray(raw["final_torsion_angles"], dtype=np.float64)
+        optimized_angles = np.asarray(raw["optimized_torsion_angles"], dtype=np.float64)
+        stats_list = list(raw["stats"])
+        refined_results: list[DockingProposal] = []
+        for index, proposal in enumerate(ordered):
+            stats = dict(stats_list[index])
+            v6_stats = dict(stats["v6_selected"])
+            v6_receipt_payload = {
+                "schema_id": (
+                    "betelgeuze.engine_v2_interaction_aware_rigid_hybrid_clearance_ensemble_receipt/6.0.0"
+                ),
+                "source_proposal_sha256": proposal.fingerprint_sha256,
+                "config_sha256": self._v6.config_fingerprint_sha256,
+                "lane": str(stats["v6_lane"]),
+                "selection_reason": str(stats["v6_selection_reason"]),
+                "baseline_duplicate_of_v2_refinement": bool(stats["baseline_duplicate"]),
+                "clearance_evaluated": bool(stats["clearance_evaluated"]),
+                "clearance_selected": bool(stats["clearance_selected"]),
+                "accepted_steps": int(v6_stats["accepted_steps"]),
+                "accepted_translation_steps": int(
+                    v6_stats["accepted_translation_steps"]
+                ),
+                "accepted_rotation_steps": int(v6_stats["accepted_rotation_steps"]),
+                "initial_penalty_binary64_hex": float(
+                    v6_stats["initial_penalty"]
+                ).hex(),
+                "final_penalty_binary64_hex": float(
+                    v6_stats["final_penalty"]
+                ).hex(),
+                "native_batch_stats_only": True,
+            }
+            v6_receipt_payload["receipt_sha256"] = _sha256(v6_receipt_payload)
+            selected_optimized = bool(stats["torsion_selected"])
+            receipt: dict[str, object] = {
+                "schema_id": INTERACTION_AWARE_TORSION_CONTACT_RECEIPT_V7_SCHEMA_ID,
+                "source_proposal_sha256": proposal.fingerprint_sha256,
+                "config_sha256": self.config_fingerprint_sha256,
+                "lane": (
+                    "torsion_contact_v7_rescue"
+                    if selected_optimized
+                    else "rigid_v6_retained"
+                ),
+                "selection_reason": str(stats["selection_reason"]),
+                "native_batch": True,
+                "native_batch_kernel_id": "betelgeuze.engine_v2_native.torsion_contact_refinement.rust/1.0.0",
+                "source_lane_retained": True,
+                "scientifically_validated": False,
+                "ranking_score_reused_as_physical_energy": False,
+                "posebusters_or_rmsd_used_for_selection": False,
+                "baseline_v6_receipt_sha256": v6_receipt_payload["receipt_sha256"],
+                "baseline_v6_receipt_payload": v6_receipt_payload,
+                "torsion_evaluated": bool(stats["torsion_evaluated"]),
+                "torsion_variant_available": bool(stats["torsion_variant_available"]),
+                "torsion_selected": selected_optimized,
+                "torsion_evaluation_skip_reason": str(stats["torsion_skip_reason"]),
+                "accepted_torsion_steps": (
+                    int(stats["accepted_torsion_steps"])
+                    if selected_optimized
+                    else 0
+                ),
+                "evaluated_torsion_steps": int(stats["evaluated_torsion_steps"]),
+                "torsion_trial_objective_evaluation_count": int(
+                    stats["torsion_trial_count"]
+                ),
+                "objective_evaluation_count": int(stats["evaluation_count"]),
+                "accepted_steps": int(v6_stats["accepted_steps"])
+                + (
+                    int(stats["accepted_torsion_steps"])
+                    if selected_optimized
+                    else 0
+                ),
+                "initial_receptor_penalty_binary64_hex": float(
+                    stats["source_receptor"]
+                ).hex(),
+                "baseline_v6_receptor_penalty_binary64_hex": float(
+                    stats["baseline_receptor"]
+                ).hex(),
+                "optimized_receptor_penalty_binary64_hex": float(
+                    stats["optimized_receptor"]
+                ).hex(),
+                "final_receptor_penalty_binary64_hex": float(
+                    stats["final_receptor"]
+                ).hex(),
+                "initial_internal_penalty_binary64_hex": float(
+                    stats["source_internal"]
+                ).hex(),
+                "baseline_v6_internal_penalty_binary64_hex": float(
+                    stats["baseline_internal"]
+                ).hex(),
+                "optimized_internal_penalty_binary64_hex": float(
+                    stats["optimized_internal"]
+                ).hex(),
+                "final_internal_penalty_binary64_hex": float(
+                    stats["final_internal"]
+                ).hex(),
+                "initial_combined_penalty_binary64_hex": float(
+                    stats["source_combined"]
+                ).hex(),
+                "baseline_v6_combined_penalty_binary64_hex": float(
+                    stats["baseline_combined"]
+                ).hex(),
+                "optimized_combined_penalty_binary64_hex": float(
+                    stats["optimized_combined"]
+                ).hex(),
+                "final_combined_penalty_binary64_hex": float(
+                    stats["final_combined"]
+                ).hex(),
+                "total_torsion_path_radians_binary64_hex": float(
+                    stats["total_torsion_path"]
+                ).hex(),
+                "torsion_step_budget": int(stats["torsion_step_budget"]),
+                "evaluation_stopped_after_selection_window_became_unreachable": bool(
+                    stats["stopped_unreachable"]
+                ),
+                "evaluated_torsion_moves": [
+                    {
+                        "rotatable_child_atom_index": int(move[0]),
+                        "delta_radians_binary64_hex": float(move[1]).hex(),
+                        "receptor_penalty_binary64_hex": float(move[2]).hex(),
+                        "internal_penalty_binary64_hex": float(move[3]).hex(),
+                        "combined_penalty_binary64_hex": float(move[4]).hex(),
+                    }
+                    for move in stats["moves"]
+                ],
+                "accepted_rotation_steps_include_torsion": True,
+                "historical_receptor_penalty_window_enabled": False,
+                "batch_stats": stats,
+            }
+            receipt["accepted_torsion_moves"] = (
+                receipt["evaluated_torsion_moves"] if selected_optimized else []
+            )
+            receipt_sha256 = _sha256(receipt)
+            receipt["receipt_sha256"] = receipt_sha256
+            final_coords_tensor = torch.from_numpy(
+                final_coordinates[index].copy()
+            ).to(dtype=proposal.coordinates.dtype)
+            final_angles_tensor = torch.from_numpy(
+                final_angles[index].copy()
+            ).to(dtype=proposal.torsion_angles.dtype)
+            refined = proposal.with_refined_coordinates(
+                final_coords_tensor,
+                refiner_id=self.refiner_id,
+                refiner_version=self.refiner_version,
+                refinement_receipt_sha256=receipt_sha256,
+                torsion_angles=final_angles_tensor,
+            )
+            self._baseline_states[proposal.fingerprint_sha256] = _TorsionOptimizedState(
+                coordinates=torch.from_numpy(
+                    baseline_coordinates[index].copy()
+                ).to(dtype=proposal.coordinates.dtype),
+                torsion_angles=proposal.torsion_angles.clone(),
+            )
+            self._optimized_states[proposal.fingerprint_sha256] = _TorsionOptimizedState(
+                coordinates=torch.from_numpy(
+                    optimized_coordinates[index].copy()
+                ).to(dtype=proposal.coordinates.dtype),
+                torsion_angles=torch.from_numpy(
+                    optimized_angles[index].copy()
+                ).to(dtype=proposal.torsion_angles.dtype),
+            )
+            self._receipts[proposal.fingerprint_sha256] = MappingProxyType(receipt)
+            refined_results.append(refined)
+        return tuple(refined_results)
 
 
 class InteractionAwareTorsionClearanceEnsembleRefinerV8:

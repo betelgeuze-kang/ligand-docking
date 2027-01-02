@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import hashlib
+import importlib
 import json
 import math
+import os
 from types import MappingProxyType
 from typing import Mapping
 
+import numpy as np
 import torch
 
 from betelgeuze_engine_v2.molecular import AllAtomSystem, canonical_system_sha256
@@ -24,6 +27,55 @@ CLASH_RELIEF_REFINER_VERSION = "1.0.0"
 CLASH_RELIEF_CONFIG_SCHEMA_ID = (
     "betelgeuze.engine_v2_receptor_clash_relief_config/1.0.0"
 )
+_RUST_INTERACTION_ENV_VARS = (
+    "BETELGEUZE_DISABLE_RUST_INTERACTION_REFINEMENT",
+    "BETELGEUZE_DISABLE_RUST_INTERACTION",
+    "BETELGEUZE_DISABLE_RUST",
+)
+_RUST_INTERACTION_KERNEL_ID = (
+    "betelgeuze.engine_v2_post_relax_interaction/1.0.0"
+)
+
+
+def _rust_interaction_module(
+    *function_names: str,
+) -> object | None:
+    for env_name in _RUST_INTERACTION_ENV_VARS:
+        value = str(os.environ.get(env_name, "")).strip().lower()
+        if value in {"1", "true", "yes", "on"}:
+            return None
+    try:
+        package = importlib.import_module(
+            "betelgeuze_engine_v2_native"
+        )
+    except Exception:
+        return None
+    module = getattr(
+        package, "betelgeuze_engine_v2_native", package
+    )
+    for candidate in (module, package):
+        if all(
+            callable(getattr(candidate, name, None))
+            for name in function_names
+        ):
+            return candidate
+    return None
+
+
+_RUST_INTERACTION_BATCH_ENV_VARS = (
+    "BETELGEUZE_DISABLE_RUST_INTERACTION_BATCH",
+    "BETELGEUZE_DISABLE_RUST_INTERACTION_OUTER_BATCH",
+)
+
+
+def _rust_interaction_batch_module(*function_names: str) -> object | None:
+    for env_name in _RUST_INTERACTION_BATCH_ENV_VARS:
+        value = str(os.environ.get(env_name, "")).strip().lower()
+        if value in {"1", "true", "yes", "on"}:
+            return None
+    return _rust_interaction_module(*function_names)
+
+
 INTERACTION_AWARE_RIGID_REFINER_V2_ID = (
     "betelgeuze.engine_v2_interaction_aware_rigid_refiner"
 )
@@ -439,6 +491,18 @@ class ReceptorClashReliefRefiner:
         self._receptor_coordinates = receptor_coordinates.contiguous()
         self._receptor_radii = receptor_radii
         self._ligand_radii = ligand_radii
+        self._rust_receptor_coordinates_np = np.ascontiguousarray(
+            receptor_coordinates.detach().cpu().numpy(),
+            dtype=np.float64,
+        )
+        self._rust_receptor_radii_np = np.ascontiguousarray(
+            receptor_radii.detach().cpu().numpy(),
+            dtype=np.float64,
+        )
+        self._rust_ligand_radii_np = np.ascontiguousarray(
+            ligand_radii.detach().cpu().numpy(),
+            dtype=np.float64,
+        )
         self._config = selected_config
         self._implementation_source_sha256 = implementation_source_sha256
         self._component_config_fingerprint_sha256 = _sha256(
@@ -473,6 +537,32 @@ class ReceptorClashReliefRefiner:
     def _penalty_and_direction(
         self, coordinates: torch.Tensor
     ) -> tuple[float, torch.Tensor]:
+        native = _rust_interaction_module(
+            "interaction_penalty_direction"
+        )
+        if native is not None:
+            try:
+                coords_np = np.ascontiguousarray(
+                    coordinates.detach().cpu().numpy(),
+                    dtype=np.float64,
+                )
+                penalty, direction_np = (
+                    native.interaction_penalty_direction(
+                        coords_np,
+                        self._rust_ligand_radii_np,
+                        self._rust_receptor_coordinates_np,
+                        self._rust_receptor_radii_np,
+                        float(self._config.overlap_scale),
+                        float(self._config.epsilon_angstrom),
+                    )
+                )
+                direction = torch.tensor(
+                    np.asarray(direction_np, dtype=np.float64),
+                    dtype=torch.float64,
+                )
+                return float(penalty), direction
+            except Exception:
+                pass
         penalty = 0.0
         direction = torch.zeros(3, dtype=torch.float64)
         for start in range(0, len(self._receptor_coordinates), 4096):
@@ -583,6 +673,31 @@ class InteractionAwareRigidRefinerV2(ReceptorClashReliefRefiner):
         self,
         coordinates: torch.Tensor,
     ) -> torch.Tensor:
+        native = _rust_interaction_module(
+            "interaction_max_penetration_direction"
+        )
+        if native is not None:
+            try:
+                coords_np = np.ascontiguousarray(
+                    coordinates.detach().cpu().numpy(),
+                    dtype=np.float64,
+                )
+                direction_np = (
+                    native.interaction_max_penetration_direction(
+                        coords_np,
+                        self._rust_ligand_radii_np,
+                        self._rust_receptor_coordinates_np,
+                        self._rust_receptor_radii_np,
+                        float(self._config.overlap_scale),
+                        float(self._config.epsilon_angstrom),
+                    )
+                )
+                return torch.tensor(
+                    np.asarray(direction_np, dtype=np.float64),
+                    dtype=torch.float64,
+                )
+            except Exception:
+                pass
         best_penetration = -1.0
         best_ligand_index = 0
         best_receptor_index = 0
@@ -798,6 +913,31 @@ class InteractionAwareRigidRefinerV3(ReceptorClashReliefRefiner):
         self,
         coordinates: torch.Tensor,
     ) -> torch.Tensor:
+        native = _rust_interaction_module(
+            "interaction_max_penetration_direction"
+        )
+        if native is not None:
+            try:
+                coords_np = np.ascontiguousarray(
+                    coordinates.detach().cpu().numpy(),
+                    dtype=np.float64,
+                )
+                direction_np = (
+                    native.interaction_max_penetration_direction(
+                        coords_np,
+                        self._rust_ligand_radii_np,
+                        self._rust_receptor_coordinates_np,
+                        self._rust_receptor_radii_np,
+                        float(self._config.overlap_scale),
+                        float(self._config.epsilon_angstrom),
+                    )
+                )
+                return torch.tensor(
+                    np.asarray(direction_np, dtype=np.float64),
+                    dtype=torch.float64,
+                )
+            except Exception:
+                pass
         best_penetration = -1.0
         best_ligand_index = 0
         best_receptor_index = 0
@@ -849,6 +989,29 @@ class InteractionAwareRigidRefinerV3(ReceptorClashReliefRefiner):
         return direction
 
     def _rotation_torque(self, coordinates: torch.Tensor) -> torch.Tensor:
+        native = _rust_interaction_module(
+            "interaction_rotation_torque"
+        )
+        if native is not None:
+            try:
+                coords_np = np.ascontiguousarray(
+                    coordinates.detach().cpu().numpy(),
+                    dtype=np.float64,
+                )
+                torque_np = native.interaction_rotation_torque(
+                    coords_np,
+                    self._rust_ligand_radii_np,
+                    self._rust_receptor_coordinates_np,
+                    self._rust_receptor_radii_np,
+                    float(self._config.overlap_scale),
+                    float(self._config.epsilon_angstrom),
+                )
+                return torch.tensor(
+                    np.asarray(torque_np, dtype=np.float64),
+                    dtype=torch.float64,
+                )
+            except Exception:
+                pass
         centroid = coordinates.mean(dim=0)
         lever = coordinates - centroid
         torque = torch.zeros(3, dtype=torch.float64)
@@ -877,6 +1040,30 @@ class InteractionAwareRigidRefinerV3(ReceptorClashReliefRefiner):
         coordinates: torch.Tensor,
         rotation_vector: torch.Tensor,
     ) -> torch.Tensor:
+        native = _rust_interaction_module(
+            "interaction_rotate_about_centroid"
+        )
+        if native is not None:
+            try:
+                coords_np = np.ascontiguousarray(
+                    coordinates.detach().cpu().numpy(),
+                    dtype=np.float64,
+                )
+                rv_np = np.ascontiguousarray(
+                    rotation_vector.detach().cpu().numpy(),
+                    dtype=np.float64,
+                )
+                updated = native.interaction_rotate_about_centroid(
+                    coords_np,
+                    rv_np,
+                    float(self._config.epsilon_angstrom),
+                )
+                return torch.tensor(
+                    np.asarray(updated, dtype=np.float64),
+                    dtype=torch.float64,
+                )
+            except Exception:
+                pass
         angle = float(torch.linalg.vector_norm(rotation_vector).item())
         if angle <= self._config.epsilon_angstrom:
             return coordinates.clone()
@@ -1557,6 +1744,217 @@ class InteractionAwareRigidHybridClearanceEnsembleRefinerV6(
         )
         self._receipts[proposal.fingerprint_sha256] = MappingProxyType(receipt)
         return refined
+
+
+    def refine_batch(
+        self,
+        proposals: tuple[DockingProposal, ...],
+        *,
+        max_steps: int,
+    ) -> tuple[DockingProposal, ...]:
+        """Refine multiple proposals in one native batch call when available."""
+        ordered = tuple(proposals)
+        if not ordered:
+            return ()
+        native = _rust_interaction_batch_module("interaction_batch_refine")
+        if (
+            native is None
+            or type(max_steps) is not int
+            or not 1 <= max_steps <= 128
+            or len({p.fingerprint_sha256 for p in ordered}) != len(ordered)
+            or any(p.fingerprint_sha256 in self._receipts for p in ordered)
+        ):
+            return tuple(
+                self.refine(proposal, max_steps=max_steps) for proposal in ordered
+            )
+        for proposal in ordered:
+            try:
+                proposal.assert_integrity()
+            except Exception:
+                return tuple(
+                    self.refine(item, max_steps=max_steps) for item in ordered
+                )
+            if proposal.problem_fingerprint_sha256 != self.problem_fingerprint_sha256:
+                return tuple(
+                    self.refine(item, max_steps=max_steps) for item in ordered
+                )
+        coordinates_np = np.ascontiguousarray(
+            np.stack(
+                [
+                    proposal.coordinates.to(dtype=torch.float64, device="cpu")
+                    .detach()
+                    .cpu()
+                    .numpy()
+                    for proposal in ordered
+                ]
+            ),
+            dtype=np.float64,
+        )
+        v2 = self._v2._config
+        v3 = self._v3._config
+        clearance = self._clearance_v3._config
+        v2_params = np.asarray(
+            [
+                v2.overlap_scale,
+                v2.maximum_step_angstrom,
+                v2.minimum_step_angstrom,
+                v2.maximum_total_translation_angstrom,
+                v2.maximum_backtracking_evaluations,
+                v2.penalty_tolerance,
+                v2.epsilon_angstrom,
+            ],
+            dtype=np.float64,
+        )
+        v3_params = np.asarray(
+            [
+                v3.overlap_scale,
+                v3.maximum_step_angstrom,
+                v3.minimum_step_angstrom,
+                v3.maximum_total_translation_angstrom,
+                v3.maximum_rotation_step_radians,
+                v3.minimum_rotation_step_radians,
+                v3.maximum_total_rotation_radians,
+                v3.maximum_rotation_steps,
+                v3.minimum_rotation_relative_penalty_reduction,
+                v3.maximum_centroid_offset_angstrom,
+                v3.maximum_backtracking_evaluations,
+                v3.penalty_tolerance,
+                v3.epsilon_angstrom,
+            ],
+            dtype=np.float64,
+        )
+        clearance_params = np.asarray(
+            [
+                clearance.overlap_scale,
+                clearance.maximum_step_angstrom,
+                clearance.minimum_step_angstrom,
+                clearance.maximum_total_translation_angstrom,
+                clearance.maximum_rotation_step_radians,
+                clearance.minimum_rotation_step_radians,
+                clearance.maximum_total_rotation_radians,
+                clearance.maximum_rotation_steps,
+                clearance.minimum_rotation_relative_penalty_reduction,
+                clearance.maximum_centroid_offset_angstrom,
+                clearance.maximum_backtracking_evaluations,
+                clearance.penalty_tolerance,
+                clearance.epsilon_angstrom,
+            ],
+            dtype=np.float64,
+        )
+        v3_mask = np.asarray(
+            [proposal.proposal_index in self._v3_proposal_index_set for proposal in ordered],
+            dtype=np.uint8,
+        )
+        raw = native.interaction_batch_refine(
+            coordinates_np,
+            np.ascontiguousarray(self._v2._rust_ligand_radii_np, dtype=np.float64),
+            np.ascontiguousarray(
+                self._v2._rust_receptor_coordinates_np, dtype=np.float64
+            ),
+            np.ascontiguousarray(
+                self._v2._rust_receptor_radii_np, dtype=np.float64
+            ),
+            v2_params,
+            v3_params,
+            clearance_params,
+            int(max_steps),
+            np.ascontiguousarray(
+                self._v3._pocket_center.detach().cpu().numpy(), dtype=np.float64
+            ),
+            float(self._v3._authority.pocket.radius_angstrom),
+            v3_mask,
+        )
+        result_coordinates = np.asarray(raw["coordinates"], dtype=np.float64)
+        stats_list = list(raw["stats"])
+        refined_results: list[DockingProposal] = []
+        for index, proposal in enumerate(ordered):
+            stats = dict(stats_list[index])
+            selected = dict(stats["selected"])
+            nested_refiner = (
+                self._clearance_v3
+                if bool(stats["clearance_selected"])
+                else self._v3
+            )
+            nested_receipt_payload = {
+                "schema_id": "betelgeuze.engine_v2_interaction_aware_rigid_refinement_receipt/3.0.0",
+                "source_proposal_sha256": proposal.fingerprint_sha256,
+                "config_sha256": nested_refiner.config_fingerprint_sha256,
+                "initial_penalty_binary64_hex": float(
+                    selected["initial_penalty"]
+                ).hex(),
+                "final_penalty_binary64_hex": float(selected["final_penalty"]).hex(),
+                "accepted_steps": int(selected["accepted_steps"]),
+                "accepted_translation_steps": int(
+                    selected["accepted_translation_steps"]
+                ),
+                "accepted_rotation_steps": int(selected["accepted_rotation_steps"]),
+                "line_search_evaluation_count": int(selected["line_search_count"]),
+                "fallback_direction_step_count": int(selected["fallback_count"]),
+                "native_batch_stats_only": True,
+            }
+            nested_receipt_payload["receipt_sha256"] = _sha256(
+                nested_receipt_payload
+            )
+            receipt: dict[str, object] = {
+                "schema_id": self.receipt_schema_id,
+                "source_proposal_sha256": proposal.fingerprint_sha256,
+                "config_sha256": self.config_fingerprint_sha256,
+                "lane": str(stats["v6_lane"]),
+                "selection_reason": str(stats["v6_selection_reason"]),
+                "baseline_duplicate_of_v2_refinement": bool(
+                    stats["baseline_duplicate"]
+                ),
+                "clearance_evaluated": bool(stats["clearance_evaluated"]),
+                "clearance_selected": bool(stats["clearance_selected"]),
+                "baseline_final_penalty_binary64_hex": float(
+                    stats["baseline_penalty"]
+                ).hex(),
+                "near_clear_penalty_binary64_hex": float(2.0**-12).hex(),
+                "nested_refiner_id": nested_refiner.refiner_id,
+                "nested_refiner_version": nested_refiner.refiner_version,
+                "nested_receipt_sha256": nested_receipt_payload["receipt_sha256"],
+                "initial_penalty_binary64_hex": float(
+                    selected["initial_penalty"]
+                ).hex(),
+                "final_penalty_binary64_hex": float(selected["final_penalty"]).hex(),
+                "accepted_steps": int(selected["accepted_steps"]),
+                "accepted_translation_steps": int(
+                    selected["accepted_translation_steps"]
+                ),
+                "accepted_rotation_steps": int(selected["accepted_rotation_steps"]),
+                "line_search_evaluation_count": int(selected["line_search_count"]),
+                "fallback_direction_step_count": int(selected["fallback_count"]),
+                "total_translation_binary64_hex": [
+                    float(value).hex() for value in selected["total_shift"]
+                ],
+                "total_rotation_vector_binary64_hex": [
+                    float(value).hex()
+                    for value in selected["total_rotation_vector"]
+                ],
+                "total_rotation_path_radians_binary64_hex": float(
+                    selected["total_rotation_path"]
+                ).hex(),
+                "native_batch": True,
+                "batch_stats": stats,
+                "ranking_score_reused_as_physical_energy": False,
+                "source_lane_retained": True,
+                "scientifically_validated": False,
+            }
+            receipt_sha256 = _sha256(receipt)
+            receipt["receipt_sha256"] = receipt_sha256
+            final_coords_tensor = torch.from_numpy(
+                result_coordinates[index].copy()
+            ).to(dtype=proposal.coordinates.dtype)
+            refined = proposal.with_refined_coordinates(
+                final_coords_tensor,
+                refiner_id=self.refiner_id,
+                refiner_version=self.refiner_version,
+                refinement_receipt_sha256=receipt_sha256,
+                torsion_angles=proposal.torsion_angles,
+            )
+            self._receipts[proposal.fingerprint_sha256] = MappingProxyType(receipt)
+            refined_results.append(refined)
+        return tuple(refined_results)
 
 
 __all__ = [

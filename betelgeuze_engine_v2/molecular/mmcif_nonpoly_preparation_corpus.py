@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import lru_cache
 import hashlib
+import importlib
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,8 @@ import re
 import tempfile
 from types import MappingProxyType
 from typing import Any, Mapping
+
+import numpy as np
 
 from betelgeuze_engine_v2.parameter_source_provenance import (
     PARAMETER_SOURCE_PROVENANCE_PROFILE_ID,
@@ -349,6 +352,155 @@ class MmcifPreparationCorpusCaseResult:
             ],
             "signals": list(self.signals),
         }
+
+
+_EVIDENCE_CORPUS_ENV_VARS = (
+    "BETELGEUZE_DISABLE_RUST_EVIDENCE_CORPUS",
+    "BETELGEUZE_DISABLE_RUST_EVIDENCE",
+    "BETELGEUZE_DISABLE_RUST",
+)
+
+
+def _evidence_corpus_native_module(*function_names: str) -> object | None:
+    for env_name in _EVIDENCE_CORPUS_ENV_VARS:
+        value = str(os.environ.get(env_name, "")).strip().lower()
+        if value in {"1", "true", "yes", "on"}:
+            return None
+    try:
+        package = importlib.import_module("betelgeuze_engine_v2_native")
+    except Exception:
+        return None
+    module = getattr(package, "betelgeuze_engine_v2_native", package)
+    for candidate in (module, package):
+        if all(callable(getattr(candidate, name, None)) for name in function_names):
+            return candidate
+    return None
+
+
+def _native_label_counts(labels: list[str]) -> dict[str, int] | None:
+    native = _evidence_corpus_native_module("evidence_label_counts")
+    if native is None:
+        return None
+    try:
+        rows = native.evidence_label_counts(list(labels))
+        return {str(label): int(count) for label, count in rows}
+    except Exception:
+        return None
+
+
+def _dedupe_strings_preserve_order(values: list[str]) -> list[str]:
+    native = _evidence_corpus_native_module(
+        "corpus_dedupe_strings_preserve_order"
+    )
+    if native is not None:
+        try:
+            return [
+                str(value)
+                for value in native.corpus_dedupe_strings_preserve_order(
+                    list(values)
+                )
+            ]
+        except Exception:
+            pass
+    return list(dict.fromkeys(values))
+
+
+def corpus_atom_distance_matrix(coordinates: Any) -> np.ndarray:
+    values = np.ascontiguousarray(np.asarray(coordinates, dtype=np.float64))
+    if values.ndim != 2 or values.shape[1] != 3:
+        raise ValueError("coordinates must have shape [N,3]")
+    native = _evidence_corpus_native_module(
+        "evidence_corpus_pairwise_distance_matrix"
+    )
+    if native is not None:
+        try:
+            return np.asarray(
+                native.evidence_corpus_pairwise_distance_matrix(values),
+                dtype=np.float64,
+            )
+        except Exception:
+            pass
+    delta = values[:, None, :] - values[None, :, :]
+    return np.sqrt(np.sum(delta * delta, axis=-1))
+
+
+def corpus_atom_contact_filter(
+    coordinates: Any,
+    receptor_coordinates: Any,
+    ligand_radii: Any,
+    receptor_radii: Any,
+    *,
+    cutoff: float = 0.75,
+) -> tuple[np.ndarray, np.ndarray]:
+    poses = np.ascontiguousarray(np.asarray(coordinates, dtype=np.float64))
+    if poses.ndim != 3 or poses.shape[2] != 3:
+        raise ValueError("coordinates must have shape [P,N,3]")
+    receptor = np.ascontiguousarray(
+        np.asarray(receptor_coordinates, dtype=np.float64)
+    )
+    lig_radii = np.ascontiguousarray(np.asarray(ligand_radii, dtype=np.float64))
+    rec_radii = np.ascontiguousarray(np.asarray(receptor_radii, dtype=np.float64))
+    native = _evidence_corpus_native_module(
+        "evidence_corpus_contact_clash_filter"
+    )
+    if native is not None:
+        try:
+            mins, clashes = native.evidence_corpus_contact_clash_filter(
+                poses, receptor, lig_radii, rec_radii, float(cutoff)
+            )
+            return (
+                np.asarray(mins, dtype=np.float64),
+                np.asarray(clashes, dtype=np.int64),
+            )
+        except Exception:
+            pass
+    mins = []
+    clashes = []
+    for pose in poses:
+        delta = pose[:, None, :] - receptor[None, :, :]
+        distances = np.sqrt(np.sum(delta * delta, axis=-1))
+        mins.append(float(np.min(distances)) if distances.size else float("inf"))
+        threshold = float(cutoff) * (
+            lig_radii[:, None] + rec_radii[None, :]
+        )
+        clashes.append(int(np.count_nonzero(distances < threshold)))
+    return np.asarray(mins, dtype=np.float64), np.asarray(clashes, dtype=np.int64)
+
+
+def corpus_atom_component_cluster_select(
+    coordinates: Any,
+    *,
+    threshold: float,
+    max_count: int,
+) -> list[int]:
+    values = np.ascontiguousarray(np.asarray(coordinates, dtype=np.float64))
+    if values.ndim != 2 or values.shape[1] != 3:
+        raise ValueError("coordinates must have shape [N,3]")
+    native = _evidence_corpus_native_module(
+        "evidence_corpus_component_cluster_select"
+    )
+    if native is not None:
+        try:
+            return [
+                int(value)
+                for value in np.asarray(
+                    native.evidence_corpus_component_cluster_select(
+                        values, float(threshold), int(max_count)
+                    )
+                ).tolist()
+            ]
+        except Exception:
+            pass
+    selected: list[int] = []
+    for index in range(values.shape[0]):
+        if len(selected) >= int(max_count):
+            break
+        if all(
+            float(np.linalg.norm(values[index] - values[other])) >= threshold
+            for other in selected
+        ):
+            selected.append(index)
+    return selected
 
 
 @dataclass(frozen=True, slots=True, repr=False)
